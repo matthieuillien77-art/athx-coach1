@@ -3,7 +3,7 @@
 // - pages : réseau d'abord, puis cache, puis page /offline
 // - API : jamais mises en cache
 
-const VERSION = "athx-v3";
+const VERSION = "sthenos-v4";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const PRECACHE = ["/", "/programme", "/journal", "/tests", "/reglages", "/coach", "/progres", "/offline", "/manifest.webmanifest"];

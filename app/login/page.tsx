@@ -24,7 +24,7 @@ export default function LoginPage() {
   return (
     <div style={{ minHeight: "80vh", display: "flex", flexDirection: "column", justifyContent: "center" }}>
       <div className="brand" style={{ marginBottom: 24 }}>
-        <span className="brand-mark">X</span> ATHX COACH
+        <span className="brand-mark" aria-hidden>σ</span> σθένος
       </div>
       <h1 className="display">On y va.</h1>
       <p className="muted">App perso : entre ton mot de passe.</p>

@@ -1,4 +1,6 @@
-# ATHX Coach
+# σθένος (sthénos)
+
+« La force », en grec. App d'entraînement ATHX.
 
 PWA perso (Next.js) pour préparer ATHX Paris (14 février 2027) et Madrid (mai 2027) :
 programme jour par jour avec charges calculées, journal de séances, tests, import Strava,

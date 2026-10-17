@@ -13,7 +13,7 @@ export const KIND_LABEL: Record<SessionKind, string> = {
 };
 
 export const kindColor = (k: SessionKind) =>
-  k === "competition" ? "var(--accent)" : `var(--${k})`;
+  k === "competition" ? "var(--gold)" : `var(--${k})`;
 
 export default function SessionCard({ session }: { session: PlanSession }) {
   return (

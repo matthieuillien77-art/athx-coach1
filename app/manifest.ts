@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ATHX Coach",
-    short_name: "ATHX",
+    name: "σθένος",
+    short_name: "σθένος",
     description: "Programme, journal et tests pour ATHX Paris et Madrid 2027.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0b0b0c",
-    theme_color: "#0b0b0c",
+    background_color: "#0f1130",
+    theme_color: "#0f1130",
     lang: "fr",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

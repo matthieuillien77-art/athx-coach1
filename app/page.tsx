@@ -10,6 +10,7 @@ import { IconCheck, IconChevron } from "./components/Icons";
 import FinishSheet from "./components/FinishSheet";
 import LiveSession from "./components/LiveSession";
 import LogSheet from "./components/LogSheet";
+import VerseCard from "./components/VerseCard";
 import TopBar from "./components/TopBar";
 
 export default function TodayPage() {
@@ -58,12 +59,14 @@ export default function TodayPage() {
       )}
       {!plan.block && <div style={{ height: 16 }} />}
 
+      <VerseCard date={today} />
+
       <div className="grid2" style={{ marginBottom: 14 }}>
-        <div className={`count ${paris <= 30 ? "hot" : ""}`}>
+        <div className={`count paris ${paris <= 30 ? "hot" : ""}`}>
           <div className="eyebrow">Paris · 14 fév</div>
           <div className="value" style={{ marginTop: 6 }}>J−{paris}</div>
         </div>
-        <div className="count">
+        <div className="count madrid">
           <div className="eyebrow">Madrid · mai</div>
           <div className="value" style={{ marginTop: 6 }}>J−{madrid}</div>
         </div>

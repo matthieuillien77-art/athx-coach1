@@ -39,7 +39,7 @@ export default function LiveSession({
     });
 
   return (
-    <article className="card session">
+    <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
       <div className="session-head">
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <span className="pill">
@@ -127,7 +127,7 @@ function Row({
             </div>
             <div className="item-detail">{item.detail}</div>
             {done && checkSummary(check) && (
-              <div className="item-detail" style={{ color: "var(--accent)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
+              <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}
             {tracked && interactive && !done && !open && (
               <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta charge et ton ressenti</div>

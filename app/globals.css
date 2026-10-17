@@ -1,23 +1,26 @@
 :root {
-  --bg: #0b0b0c;
-  --surface: #151517;
-  --surface-2: #1d1d20;
-  --line: #2a2a2e;
-  --text: #f4f4f2;
-  --muted: #9a9aa2;
-  --faint: #6a6a72;
-  --accent: #d7ff3a;
-  --accent-ink: #0b0b0c;
-  --danger: #ff5a4e;
-  --force: #ff8a3d;
-  --endurance: #4cc9f0;
-  --mixte: #d7ff3a;
-  --mobilite: #b69cff;
-  --test: #ffd23f;
-  --repos: #6a6a72;
-  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  /* σθένος — stade de nuit : bleu nuit profond, couleurs vives par type d'effort */
+  --bg: #0f1130;
+  --surface: #181b44;
+  --surface-2: #222658;
+  --line: #2f3470;
+  --text: #f6f4ff;
+  --muted: #aeb1dc;
+  --faint: #7c80b0;
+  --accent: #ff5b2e;      /* flamme : l'action principale */
+  --accent-ink: #1a0a05;
+  --done: #3ddc97;        /* fait, validé */
+  --gold: #ffc53d;        /* victoire, verset du jour */
+  --danger: #ff5a6a;
+  --force: #ff5b2e;
+  --endurance: #3ea6ff;
+  --mixte: #ffb020;
+  --mobilite: #a979ff;
+  --test: #ff4d8d;
+  --repos: #7c80b0;
+  --display: "Fira Sans Extra Condensed", "Arial Narrow", sans-serif;
   --body: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --radius: 14px;
+  --radius: 16px;
   --nav-h: 68px;
   color-scheme: dark;
 }
@@ -25,7 +28,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  background: var(--bg);
+  background: radial-gradient(120% 55% at 50% -12%, #3a2470 0%, rgba(15, 17, 48, 0) 62%) no-repeat, var(--bg);
   color: var(--text);
   font-family: var(--body);
   font-size: 15px;
@@ -44,26 +47,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ── Typo ─────────────────────────────── */
 .eyebrow {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .display {
   font-family: var(--display);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
+  font-style: italic;
+  letter-spacing: -0.01em;
   line-height: 0.95;
   margin: 0;
 }
-h1.display { font-size: 44px; }
-h2.display { font-size: 26px; }
-h3.display { font-size: 20px; }
+h1.display { font-size: 52px; }
+h2.display { font-size: 30px; }
+h3.display { font-size: 23px; }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
-.num { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.num { font-family: var(--display); font-weight: 800; font-style: italic; font-variant-numeric: tabular-nums; }
 
 /* ── Topbar ───────────────────────────── */
 .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
@@ -246,3 +247,71 @@ details > summary::-webkit-details-marker { display: none; }
 .chart .bar.now { fill: var(--accent); }
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
 .status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+
+/* ── Identité σθένος ─────────────────── */
+.brand { font-size: 26px; letter-spacing: 0; font-style: italic; gap: 10px; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; font-size: 21px; font-style: italic;
+  background: linear-gradient(135deg, var(--accent), var(--test)); color: #fff;
+  font-family: var(--display); font-weight: 800; line-height: 1; padding-bottom: 3px;
+}
+.load { font-family: var(--display); font-style: italic; color: var(--accent); }
+.count .value { font-family: var(--display); font-style: italic; }
+.count.paris { background: linear-gradient(150deg, rgba(62, 166, 255, 0.28), var(--surface) 70%); border-color: rgba(62, 166, 255, 0.45); }
+.count.madrid { background: linear-gradient(150deg, rgba(255, 91, 46, 0.28), var(--surface) 70%); border-color: rgba(255, 91, 46, 0.45); }
+.count.paris .value { color: #8fcaff; }
+.count.madrid .value { color: #ff9a7a; }
+.count.hot { box-shadow: 0 0 0 2px var(--endurance); }
+.count.hot .value { color: #8fcaff; }
+
+.progress { height: 6px; background: var(--surface-2); }
+.progress > span { background: linear-gradient(90deg, var(--accent), var(--gold)); }
+
+/* La séance du jour : l'en-tête prend la couleur du type d'effort */
+.session { border-color: color-mix(in srgb, var(--kind, var(--line)) 45%, var(--line)); }
+.session .session-head {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--kind, var(--accent)) 42%, var(--surface)) 0%, var(--surface) 75%);
+  border-bottom-color: color-mix(in srgb, var(--kind, var(--line)) 40%, var(--line));
+}
+.session .session-head h2.display { font-size: 40px; }
+.session .session-block .eyebrow { color: color-mix(in srgb, var(--kind, var(--muted)) 70%, var(--text)); }
+
+.check.on { background: var(--done); border-color: var(--done); color: #052b1a; }
+.pill.accent { background: var(--gold); border-color: var(--gold); color: #2a1d00; }
+.prio { background: var(--gold); color: #2a1d00; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), #ff7a2e); border-color: transparent; color: #fff; font-weight: 700; }
+.btn.primary:disabled { background: var(--surface-2); color: var(--faint); }
+.notice { border-left-color: var(--gold); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.on small { color: #fff; }
+.feel.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.feel.on b { color: var(--accent); }
+.seg button.on { background: var(--accent); color: #fff; }
+.nav { background: rgba(15, 17, 48, 0.92); }
+.nav a.on { color: var(--text); }
+.nav a.on svg { color: var(--accent); }
+.input:focus { border-color: var(--accent); }
+input[type="range"] { accent-color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+
+/* Verset du jour */
+.verse.long blockquote { font-size: 18px; line-height: 1.2; }
+.verse {
+  position: relative; margin: 0 0 14px; padding: 16px 16px 14px 18px; border-radius: var(--radius);
+  background: linear-gradient(150deg, rgba(255, 197, 61, 0.16), rgba(255, 197, 61, 0.03) 60%), var(--surface);
+  border: 1px solid rgba(255, 197, 61, 0.35);
+}
+.verse blockquote {
+  margin: 0; font-family: var(--display); font-style: italic; font-weight: 700;
+  font-size: 22px; line-height: 1.15; color: #fff3d6; text-wrap: pretty;
+}
+.verse figcaption { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+.verse figcaption cite { font-style: normal; font-weight: 700; color: var(--gold); }
+.verse figcaption span { color: var(--faint); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
