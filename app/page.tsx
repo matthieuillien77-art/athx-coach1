@@ -83,13 +83,13 @@ export default function TodayPage() {
 
         {items.length > 0 && (
           <ul className="preview">
-            {items.slice(0, 4).map(({ it, key }) => (
+            {items.filter((x) => !x.it.warmup).slice(0, 4).map(({ it, key }) => (
               <li key={key} className={checks[key]?.done ? "done" : ""}>
                 <span>{it.name}</span>
-                {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint" style={{ flex: "none", fontSize: 13 }}>{it.detail.split("·")[0].slice(0, 22)}</span>}
+                {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint" style={{ flex: "none", fontSize: 14 }}>{it.detail.split("·")[0].slice(0, 22)}</span>}
               </li>
             ))}
-            {items.length > 4 && <li><span className="faint">+ {items.length - 4} exercice{items.length - 4 > 1 ? "s" : ""}</span></li>}
+            {items.filter((x) => !x.it.warmup).length > 4 && <li><span className="faint">+ {items.filter((x) => !x.it.warmup).length - 4} autres</span></li>}
           </ul>
         )}
 
@@ -102,7 +102,7 @@ export default function TodayPage() {
             {logged && <IconCheck size={18} />} {cta.label}
           </Link>
         ) : plan.kind === "repos" ? (
-          <p className="faint" style={{ margin: "12px 0 0", fontSize: 13 }}>
+          <p className="faint" style={{ margin: "12px 0 0", fontSize: 14 }}>
             Le repos fait partie du plan : cette journée compte dans ta série.
           </p>
         ) : null}

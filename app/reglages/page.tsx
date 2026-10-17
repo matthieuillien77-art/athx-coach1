@@ -68,7 +68,8 @@ export default function ReglagesPage() {
   return (
     <>
       <TopBar />
-      <h1 className="display" style={{ marginTop: 6 }}>Profil</h1>
+      <div className="eyebrow">Profil</div>
+      <h1 className="display" style={{ marginTop: 6 }}>Toi &amp; tes données</h1>
 
       <ProfileCard data={data} />
 
@@ -101,7 +102,7 @@ export default function ReglagesPage() {
       <div className="card stack">
         <div className="between">
           <span className="muted" style={{ fontSize: 14 }}>Synchro Supabase</span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: sync === "ok" ? "var(--accent)" : sync === "error" ? "var(--danger)" : "var(--muted)" }}>
+          <span style={{ fontSize: 14, fontWeight: 600, color: sync === "ok" ? "var(--accent)" : sync === "error" ? "var(--danger)" : "var(--muted)" }}>
             {SYNC_LABEL[sync]}
           </span>
         </div>
@@ -156,7 +157,7 @@ function HistoryImport({ auto }: { auto: boolean }) {
       ) : state === "error" ? (
         <div className="notice err">Import interrompu ({read} activités lues). Strava limite les requêtes : réessaie dans 15 minutes, l'import reprendra sans doublons.</div>
       ) : (
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           {data.stravaHistoryAt
             ? `Historique importé (${runs} courses). Les nouvelles activités arrivent toutes seules.`
             : "Importe tout ton historique pour calculer tes allures de course et tes zones cardio."}
@@ -202,7 +203,7 @@ function ProfileCard({ data }: { data: AppData }) {
         <div className="avatar" aria-hidden>{(p.firstName[0] ?? "") + (p.lastName[0] ?? "")}</div>
         <div>
           <div className="display" style={{ fontSize: 28 }}>{p.firstName} {p.lastName}</div>
-          <div className="muted" style={{ fontSize: 13 }}>
+          <div className="muted" style={{ fontSize: 14 }}>
             {p.heightCm ? `${(p.heightCm / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} m` : ""}
             {p.heightCm && p.weightKg ? " · " : ""}
             {p.weightKg ? `${p.weightKg.toLocaleString("fr-FR")} kg` : ""}

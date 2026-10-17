@@ -28,9 +28,9 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
   return (
     <div className="stack">
       <div className="grid3">
-        <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 11 }}>4 dernières sem.</div></div>
-        <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 11 }}>km, 4 sem.</div></div>
-        <div className="count"><div className="eyebrow">Historique</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.total}</div><div className="faint" style={{ fontSize: 11 }}>{sum.totalKm.toLocaleString("fr-FR")} km</div></div>
+        <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 12 }}>4 dernières sem.</div></div>
+        <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 12 }}>km, 4 sem.</div></div>
+        <div className="count"><div className="eyebrow">Historique</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.total}</div><div className="faint" style={{ fontSize: 12 }}>{sum.totalKm.toLocaleString("fr-FR")} km</div></div>
       </div>
 
       <div className="card">
@@ -49,12 +49,12 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
             ].map((r) => (
               <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
                 <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l}</span>
-                <span className="num" style={{ fontSize: 20 }}>{r.v}<small className="muted" style={{ fontSize: 12 }}> /km</small></span>
+                <span className="num" style={{ fontSize: 22 }}>{r.v}<small className="muted" style={{ fontSize: 12 }}> /km</small></span>
               </div>
             ))}
           </>
         ) : (
-          <p className="muted" style={{ fontSize: 13, margin: "6px 0 0" }}>
+          <p className="muted" style={{ fontSize: 14, margin: "6px 0 0" }}>
             Pas de course de 2,5 km ou plus ces 4 derniers mois : fais le test 3 km pour obtenir tes allures.
           </p>
         )}
@@ -82,7 +82,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
         ].map((r) => (
           <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
             <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l}</span>
-            <span className="num" style={{ fontSize: 20 }}>{r.v[0]}–{r.v[1]}<small className="muted" style={{ fontSize: 12 }}> bpm</small></span>
+            <span className="num" style={{ fontSize: 22 }}>{r.v[0]}–{r.v[1]}<small className="muted" style={{ fontSize: 12 }}> bpm</small></span>
           </div>
         ))}
       </div>

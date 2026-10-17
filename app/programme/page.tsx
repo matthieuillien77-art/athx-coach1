@@ -32,10 +32,10 @@ export default function ProgrammePage() {
 
       <div className="card" style={{ marginTop: 16 }}>
         <div className="between">
-          <span className="muted" style={{ fontSize: 13 }}>
+          <span className="muted" style={{ fontSize: 14 }}>
             {current ? current.name : today < BLOCKS[0].start ? "Démarrage lundi 19 octobre" : "Programme terminé"}
           </span>
-          <span className="num" style={{ fontSize: 18 }}>{Math.round(progressInProgram(today) * 100)} %</span>
+          <span className="num" style={{ fontSize: 22 }}>{Math.round(progressInProgram(today) * 100)} %</span>
         </div>
         <div className="timeline" aria-hidden>
           {BLOCKS.map((b) => {
@@ -44,7 +44,7 @@ export default function ProgrammePage() {
             return <div key={b.id} className={cls} style={{ width: `${w}%` }} />;
           })}
         </div>
-        <div className="between faint" style={{ fontSize: 11, marginTop: 6 }}>
+        <div className="between faint" style={{ fontSize: 12, marginTop: 6 }}>
           <span>19 oct</span><span>Paris 14 fév</span><span>Madrid mai</span>
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function ProgrammePage() {
         <div>
           <h2 className="display">Semaine du {formatShort(monday)}</h2>
           {shown && (
-            <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+            <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>
               {shown.name}
               {blockFor(monday) ? ` · semaine ${Math.floor(diffDays(shown.start, monday) / 7) + 1}/${blockWeeks(shown)}` : ""}
             </div>
@@ -77,7 +77,7 @@ export default function ProgrammePage() {
           return (
             <div key={s.date} className={`day ${isToday ? "today" : ""}`}>
               <div className="day-date">
-                <div className="eyebrow" style={{ fontSize: 10 }}>
+                <div className="eyebrow" style={{ fontSize: 12 }}>
                   {["lun", "mar", "mer", "jeu", "ven", "sam", "dim"][(d.getUTCDay() + 6) % 7]}
                 </div>
                 <div className="d">{d.getUTCDate()}</div>
@@ -91,6 +91,7 @@ export default function ProgrammePage() {
                 <div className="item-detail">
                   {s.sections
                     .flatMap((sec) => sec.items)
+                    .filter((i) => !i.warmup)
                     .slice(0, 3)
                     .map((i) => (i.load ? `${i.name} ${i.load} kg` : i.name))
                     .join(" · ")}

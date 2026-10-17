@@ -17,7 +17,7 @@ export interface TestDef {
 export const TESTS: TestDef[] = [
   {
     id: "s2oh_1rm",
-    name: "Shoulder to overhead",
+    name: "Shoulder to overhead 1RM",
     family: "Strength",
     protocol: "1RM en 5 min, tout style (push jerk / split jerk conseillé).",
     unit: "kg",
@@ -27,7 +27,7 @@ export const TESTS: TestDef[] = [
   },
   {
     id: "squat_2rm",
-    name: "Back squat",
+    name: "Back squat 2RM",
     family: "Strength",
     protocol: "2RM en 5 min. Montée de charges préparée à l'avance.",
     unit: "kg",

@@ -61,11 +61,11 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
               <div className="row" style={{ gap: 10, flex: "none" }}>
                 <Spark stat={s} />
                 <div style={{ textAlign: "right" }}>
-                  <div className="load" style={{ fontSize: 24 }}>
+                  <div className="load" style={{ fontSize: 28 }}>
                     {s.weighted ? fr(s.best?.e1rm ?? 0) : s.best?.reps ?? "–"}
                     <small>{s.weighted ? "kg" : "reps"}</small>
                   </div>
-                  <div className="faint" style={{ fontSize: 11 }}>
+                  <div className="faint" style={{ fontSize: 12 }}>
                     {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
                     {s.weighted ? "1RM estimé" : "record"}
                   </div>
@@ -77,9 +77,9 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
             <div style={{ marginTop: 10 }}>
               {s.perfs.map((p) => (
                 <div key={p.id} className="item" style={{ padding: "6px 0", alignItems: "center" }}>
-                  <span className="muted" style={{ fontSize: 13 }}>{formatShort(p.date)} · {p.source === "seance" ? "séance" : "ajout"}</span>
+                  <span className="muted" style={{ fontSize: 14 }}>{formatShort(p.date)} · {p.source === "seance" ? "séance" : "ajout"}</span>
                   <span className="row" style={{ gap: 8 }}>
-                    <span style={{ fontSize: 13 }}>{formatPerf(p)}{p.e1rm ? <span className="faint"> → {fr(p.e1rm)}</span> : null}</span>
+                    <span style={{ fontSize: 14 }}>{formatPerf(p)}{p.e1rm ? <span className="faint"> → {fr(p.e1rm)}</span> : null}</span>
                     <button className="btn small ghost danger" style={{ height: 28, padding: "0 8px" }} aria-label="Supprimer"
                       onClick={() => confirm("Supprimer cette perf ?") && update((d) => ({ ...d, exPerfs: d.exPerfs.filter((x) => x.id !== p.id) }))}>
                       ✕

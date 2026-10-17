@@ -7,7 +7,7 @@ export default function StravaOkPage() {
         <span className="brand-mark" aria-hidden>σ</span> σθένος
       </div>
       <h1 className="display">Strava est connecté</h1>
-      <p className="muted" style={{ fontSize: 15 }}>
+      <p className="muted" style={{ fontSize: 16 }}>
         Ferme cette fenêtre (croix en haut à gauche) et reviens dans l'app : l'import de ton historique démarre tout seul
         dans Réglages.
       </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { formatLong, mondayOf, formatShort } from "@/lib/dates";
 import { update, useData } from "@/lib/store";
@@ -46,7 +47,7 @@ export default function JournalPage() {
       <TopBar />
       <div className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="eyebrow">Journal</div>
+          <Link href="/progres" className="eyebrow back">‹ Progrès · Journal</Link>
           <h1 className="display" style={{ marginTop: 6 }}>Tes séances</h1>
         </div>
       </div>
@@ -75,7 +76,7 @@ export default function JournalPage() {
             <div className="between section-title">
               <h3 className="display">Semaine du {formatShort(monday)}</h3>
               <span className="faint" style={{ fontSize: 12 }}>
-                {list.length} séances · {Math.floor(minutes / 60)} h {String(minutes % 60).padStart(2, "0")}
+                {list.length} séance{list.length > 1 ? "s" : ""} · {Math.floor(minutes / 60)} h {String(minutes % 60).padStart(2, "0")}
                 {km > 0 ? ` · ${km.toFixed(1)} km` : ""}
               </span>
             </div>

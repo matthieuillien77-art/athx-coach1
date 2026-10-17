@@ -37,7 +37,8 @@ export default function ProgresPage() {
   return (
     <>
       <TopBar />
-      <h1 className="display" style={{ marginTop: 6 }}>Progrès</h1>
+      <div className="eyebrow">Progrès</div>
+      <h1 className="display" style={{ marginTop: 6 }}>Ta progression</h1>
 
       <div className="grid2" style={{ marginTop: 16 }}>
         <Link href="/journal" className="card between" style={{ margin: 0 }}>
@@ -96,7 +97,7 @@ export default function ProgresPage() {
           La zone rouge (8 à 10) plusieurs semaines de suite, c'est le signal pour lever le pied.
         </p>
         {weeks.some((w) => w.avgRpe !== null) ? <RpeChart weeks={weeks} /> : (
-          <p className="muted" style={{ fontSize: 13 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
+          <p className="muted" style={{ fontSize: 14 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
         )}
       </div>
 
@@ -158,7 +159,7 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
         {current || maxSeries(data, liftKey).length ? (
           <LiftChart points={maxSeries(data, liftKey)} today={today} current={current} goal={goal} />
         ) : (
-          <p className="muted" style={{ fontSize: 13, margin: 0 }}>Fais le test Strength ou renseigne ton max pour voir ta courbe.</p>
+          <p className="muted" style={{ fontSize: 14, margin: 0 }}>Fais le test Strength ou renseigne ton max pour voir ta courbe.</p>
         )}
       </div>
 
@@ -167,8 +168,8 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
           <div className="eyebrow">Dernières perfs</div>
           {perfs.map((p) => (
             <div key={p.id} className="item" style={{ padding: "6px 0" }}>
-              <span className="muted" style={{ fontSize: 13 }}>{formatShort(p.date)} · {p.source === "test" ? "test" : "séance"}</span>
-              <span style={{ fontSize: 13 }}>
+              <span className="muted" style={{ fontSize: 14 }}>{formatShort(p.date)} · {p.source === "test" ? "test" : "séance"}</span>
+              <span style={{ fontSize: 14 }}>
                 {fr(p.load)} kg × {p.reps}{p.rpe ? ` @${p.rpe}` : ""} <span className="faint">→ {fr(p.e1rm)}</span>
               </span>
             </div>
@@ -255,7 +256,7 @@ function Ambitions({ data }: { data: AppData }) {
     <>
       <h2 className="display section-title">Ce que je veux travailler</h2>
       <div className="card stack">
-        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+        <p className="muted" style={{ fontSize: 14, margin: 0 }}>
           Tes envies et tes priorités (ex. « progresser au SkiErg », « plus de gym le samedi », « genou fragile »).
           Le coach IA en tient compte dans chacune de ses réponses.
         </p>

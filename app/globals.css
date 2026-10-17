@@ -77,7 +77,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--body);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -107,9 +107,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   margin: 0;
   text-wrap: balance;
 }
-h1.display { font-size: 42px; }
-h2.display { font-size: 27px; }
+/* Échelle typographique : 40 · 28 · 22 (Didot) — 16 · 14 · 12 (Plex) */
+h1.display { font-size: 40px; }
+h2.display { font-size: 28px; }
 h3.display { font-size: 22px; }
+.text-sm { font-size: 14px; }
+.caption { font-size: 12px; }
+p { text-wrap: pretty; }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
 .num { font-family: var(--display); font-variant-numeric: lining-nums tabular-nums; }
@@ -149,7 +153,7 @@ h3.display { font-size: 22px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .grid2 > *, .grid3 > * { min-width: 0; }
-.section-title { margin: 28px 0 12px; }
+.section-title { margin: 32px 0 12px; }
 
 .count {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -181,9 +185,9 @@ h3.display { font-size: 22px; }
 .item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .item + .item { border-top: 1px dashed var(--line); }
 .item-name { font-weight: 600; }
-.item-detail { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.item-detail { color: var(--muted); font-size: 14px; margin-top: 2px; line-height: 1.4; }
 .load {
-  font-family: var(--display); font-size: 26px; line-height: 1;
+  font-family: var(--display); font-size: 28px; line-height: 1;
   color: var(--accent); white-space: nowrap; text-align: right; font-variant-numeric: lining-nums;
 }
 .load small { font-family: var(--body); font-size: 12px; color: var(--muted); margin-left: 3px; }
@@ -220,7 +224,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent-fill); }
 
 .notice {
   border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px;
-  padding: 10px 12px; font-size: 13px; color: var(--muted); background: var(--surface);
+  padding: 10px 12px; font-size: 14px; color: var(--muted); background: var(--surface);
 }
 .notice.warn { border-left-color: var(--endurance); }
 .notice.err { border-left-color: var(--danger); }
@@ -301,7 +305,7 @@ details > summary::-webkit-details-marker { display: none; }
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0; min-height: 48px; justify-content: center;
   border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer;
 }
-.chip b { font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1; }
+.chip b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; }
 .chip small { font-size: 10px; color: var(--muted); }
 .chip.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); }
 .chip.on small { color: var(--accent-ink); opacity: .85; }
@@ -329,10 +333,10 @@ details > summary::-webkit-details-marker { display: none; }
 /* ── Verset du jour : une ligne, dépliable ─ */
 .verse { margin: 0 0 16px; border-bottom: 1px solid var(--line); }
 .verse summary {
-  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px;
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 48px;
   font-size: 14px; color: var(--muted);
 }
-.verse summary .vtext { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--display); font-size: 17px; color: var(--text); }
+.verse summary .vtext { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--display); font-size: 18px; color: var(--text); }
 .verse summary cite { flex: none; font-style: normal; font-size: 12px; font-weight: 600; color: var(--gold); }
 .verse[open] summary .vtext { display: none; }
 .verse[open] summary::before { content: "Verset du jour"; flex: 1; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
@@ -378,10 +382,10 @@ details > summary::-webkit-details-marker { display: none; }
 .today-card { border-top: 4px solid var(--kind, var(--accent)); }
 .today-card h2.display { font-size: 32px; margin-top: 10px; }
 .preview { margin: 12px 0 0; padding: 0; list-style: none; }
-.preview li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 14px; border-top: 1px dashed var(--line); }
+.preview li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; font-size: 16px; border-top: 1px dashed var(--line); }
 .preview li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview li.done span:first-child { color: var(--muted); text-decoration: line-through; }
-.preview li b { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--accent); flex: none; }
+.preview li b { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--accent); flex: none; }
 
 /* Série de semaines tenues */
 .streak { display: flex; gap: 5px; margin-top: 10px; }
@@ -411,3 +415,13 @@ details > summary::-webkit-details-marker { display: none; }
 }
 .rest .num { font-size: 56px; line-height: 1; }
 .rest.over .num { color: var(--gold); }
+
+/* ── Harmonisation ───────────────────── */
+.page-head { margin-bottom: 20px; }
+.page-head .eyebrow { margin-bottom: 6px; }
+.page-head p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.card .item-name + .item-detail { margin-top: 2px; }
+.sheet h3.display { margin-bottom: 4px; }
+b, strong { font-weight: 600; }
+.eyebrow.back { display: inline-flex; align-items: center; min-height: 32px; }
+.eyebrow.back:hover { color: var(--accent); }

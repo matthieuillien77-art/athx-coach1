@@ -100,8 +100,8 @@ function Activity({ a, max, plan, linked, onUse }: {
 
       {open && (
         <div style={{ marginTop: 12 }}>
-          {stream === undefined && <p className="muted" style={{ fontSize: 13 }}>Chargement du cardio…</p>}
-          {stream === null && <p className="muted" style={{ fontSize: 13 }}>Pas de fréquence cardiaque sur cette activité.</p>}
+          {stream === undefined && <p className="muted" style={{ fontSize: 14 }}>Chargement du cardio…</p>}
+          {stream === null && <p className="muted" style={{ fontSize: 14 }}>Pas de fréquence cardiaque sur cette activité.</p>}
           {stream && <HrPanel s={stream} max={max} />}
         </div>
       )}
@@ -144,7 +144,7 @@ function HrPanel({ s, max }: { s: HrStream; max: number }) {
         <text x={W - R} y={H - 4} textAnchor="end">{Math.round(tMax / 60)} min</text>
       </svg>
 
-      <p className="muted" style={{ fontSize: 13, margin: "6px 0 10px" }}>
+      <p className="muted" style={{ fontSize: 14, margin: "6px 0 10px" }}>
         {efforts.length
           ? `${efforts.length} pic${efforts.length > 1 ? "s" : ""} d'effort au-dessus de ${Math.round(max * 0.85)} bpm (85 % de ta FC max) : en force ou en metcon, chacun correspond en général à une série ou un round.`
           : `Aucun passage au-dessus de ${Math.round(max * 0.85)} bpm : séance restée sous le seuil.`}

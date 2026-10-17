@@ -101,6 +101,8 @@ export interface PlanItem {
   sets?: number;
   reps?: number;
   priority?: boolean;
+  /** Série de montée en charge : à cocher, rien à noter. */
+  warmup?: boolean;
 }
 
 export interface PlanSection {
@@ -142,14 +144,26 @@ const MOBILITE_QUOTIDIENNE: PlanSection = {
   ],
 };
 
+/** Repos entre séries selon le nombre de reps : plus c'est lourd, plus on récupère. */
+function restFor(reps: number | undefined): string {
+  if (!reps) return "repos 2 min";
+  if (reps <= 3) return "repos 3 min";
+  if (reps <= 6) return "repos 2 min";
+  return "repos 90 s";
+}
+
+const fmtKg = (n: number) => `${n.toLocaleString("fr-FR")} kg`;
+const frPct = (n: number) => `${n.toLocaleString("fr-FR")} %`;
+
 function lift(ctx: Ctx, name: string, key: MaxKey, pct: number, scheme: string, factor = 1): PlanItem {
   const load = pctLoad(ctx.data.maxes, key, pct, factor);
-  const pctLabel = factor === 1 ? `${pct} %` : `${pct} % (réf. ${Math.round(factor * 100)} % du max)`;
+  const pctLabel = factor === 1 ? frPct(pct) : `${frPct(pct)} (réf. ${Math.round(factor * 100)} % du max)`;
   const m = scheme.match(/^(\d+)\s*×\s*(\d+)/);
   const tracked = factor === 1 && !name.startsWith("Front");
+  const rest = restFor(m ? Number(m[2]) : undefined);
   return {
     name,
-    detail: load ? `${scheme} · ${pctLabel}` : `${scheme} · ${pctLabel} — renseigne ton max dans Progrès`,
+    detail: load ? `${scheme} · ${pctLabel} · ${rest}` : `${scheme} · ${pctLabel} · ${rest} — renseigne ton max dans Progrès`,
     load,
     liftKey: tracked ? key : undefined,
     sets: m ? Number(m[1]) : undefined,
@@ -157,13 +171,107 @@ function lift(ctx: Ctx, name: string, key: MaxKey, pct: number, scheme: string, 
   };
 }
 
+/** Montée en charge avant les séries de travail : quelques paliers, sans fatigue. */
+function warmup(ctx: Ctx, name: string, key: MaxKey, workPct: number, factor = 1): PlanItem {
+  const steps: [number, number][] = workPct >= 80
+    ? [[40, 5], [55, 3], [70, 2], [workPct - 7.5, 1]]
+    : workPct >= 65 ? [[40, 5], [55, 3], [workPct - 10, 2]] : [[40, 5], [workPct - 10, 3]];
+  const parts = steps.map(([pct, reps]) => {
+    const kg = pctLoad(ctx.data.maxes, key, pct, factor);
+    return `${kg ? fmtKg(kg) : frPct(pct)} × ${reps}`;
+  });
+  return {
+    name: `Montée en charge · ${name}`,
+    detail: `barre × 8 · ${parts.join(" · ")} · repos 1 min`,
+    sets: 1,
+    warmup: true,
+  };
+}
+
+type TestKind = { key: MaxKey; lift: string; reps: 1 | 2 | 3; testId: string };
+const MAX_TESTS: Record<MaxKey, TestKind> = {
+  s2oh: { key: "s2oh", lift: "Shoulder to overhead", reps: 1, testId: "s2oh_1rm" },
+  squat: { key: "squat", lift: "Back squat", reps: 2, testId: "squat_2rm" },
+  deadlift: { key: "deadlift", lift: "Deadlift", reps: 3, testId: "deadlift_3rm" },
+};
+
+/** Paliers d'un test de max, en % du 1RM estimé : montée, puis tentatives. */
+const LADDER: Record<1 | 2 | 3, { ramp: [number, number, string][]; tries: [number, string][] }> = {
+  1: {
+    ramp: [[40, 5, "1 min"], [55, 3, "90 s"], [70, 2, "2 min"], [80, 1, "2 min"], [87.5, 1, "3 min"], [92.5, 1, "3 min"]],
+    tries: [[97.5, "tentative sûre"], [100, "ton max actuel"], [102.5, "si la précédente est passée vite"]],
+  },
+  2: {
+    ramp: [[40, 5, "1 min"], [55, 3, "90 s"], [67.5, 2, "2 min"], [77.5, 2, "2 min"], [85, 1, "3 min"]],
+    tries: [[90, "2 reps propres"], [94, "ton 2RM attendu"], [97, "si la précédente est passée vite"]],
+  },
+  3: {
+    ramp: [[40, 5, "1 min"], [55, 3, "90 s"], [67.5, 3, "2 min"], [77.5, 2, "2 min"], [82.5, 1, "3 min"]],
+    tries: [[87.5, "3 reps propres"], [91, "ton 3RM attendu"], [94, "si la précédente est passée vite"]],
+  },
+};
+
+/** Une séance entière pour UN seul max : échauffement, montée en charge, tentatives, retour au calme. */
+function maxTestSession(ctx: Ctx, key: MaxKey, why: string): PlanSession {
+  const t = MAX_TESTS[key];
+  const kg = (pct: number) => pctLoad(ctx.data.maxes, key, pct);
+  const label = (pct: number) => (kg(pct) ? fmtKg(kg(pct)!) : `${frPct(pct)} du max estimé`);
+  const lad = LADDER[t.reps];
+  const repsTxt = (n: number) => `${n} rep${n > 1 ? "s" : ""}`;
+  const general: PlanItem[] = key === "s2oh"
+    ? [
+        { name: "Rameur ou SkiErg facile", detail: "5 min" },
+        { name: "Épaules : dislocations, rotations, thoracique", detail: "5 min" },
+        { name: "Barre à vide : press, push press, jerk", detail: "2 × 5 de chaque, repos 1 min" },
+      ]
+    : key === "squat"
+      ? [
+          { name: "Vélo ou rameur facile", detail: "5 min" },
+          { name: "Hanches et chevilles : 90/90, genou au mur", detail: "5 min" },
+          { name: "Goblet squat tenu en bas", detail: "2 × 8, repos 1 min" },
+        ]
+      : [
+          { name: "Rameur facile", detail: "5 min" },
+          { name: "Charnière : good morning bâton, hip hinge", detail: "2 × 10" },
+          { name: "Gainage dynamique : dead bug, bird dog", detail: "2 × 8/côté, repos 1 min" },
+        ];
+  return {
+    date: ctx.date, kind: "test", durationMin: 60,
+    title: `Test ${t.lift} ${t.reps}RM`,
+    focus: `${why} Un seul max aujourd'hui : on monte progressivement, chaque palier doit sembler facile jusqu'à 85 %.`,
+    sections: [
+      { title: "Échauffement général (12 min)", items: general },
+      { title: "Montée en charge", items: lad.ramp.map(([pct, reps, rest], i) => ({
+        name: kg(pct) ? `Palier ${i + 1}` : `Palier ${i + 1} · ${label(pct)}`,
+        detail: `${repsTxt(reps)} · ${frPct(pct)} · repos ${rest}`,
+        load: kg(pct), sets: 1, warmup: true,
+      })) },
+      { title: `Tentatives ${t.reps}RM (repos 3 à 4 min)`, items: lad.tries.map(([pct, note], i) => ({
+        name: kg(pct) ? `Essai ${i + 1}` : `Essai ${i + 1} · ${label(pct)}`,
+        detail: `${repsTxt(t.reps)} · ${frPct(pct)} · ${note} · repos 4 min`,
+        load: kg(pct), sets: 1, warmup: true,
+      })) },
+      { title: "Après le test", items: [
+        { name: "Note ton meilleur essai", detail: "touche « Saisir le résultat » ci-dessus : ton max et toutes tes charges se recalent", testId: t.testId },
+        { name: key === "s2oh" ? "Tractions + rowing" : key === "squat" ? "Fentes marchées légères" : "Hip thrust léger", detail: "2 × 10, repos 90 s" },
+        { name: "Retour au calme + mobilité", detail: "8 min" },
+      ]},
+    ],
+  };
+}
+
+/** Semaine de tests en fin d'intensification : un max par séance, jamais deux le même jour. */
+function isMaxWeek(ctx: Ctx): boolean {
+  return ctx.block.type === "intensification" && ctx.week === blockWeeks(ctx.block);
+}
+
 /** Série bonus pour le lift prioritaire (celui dont l'objectif est le plus exigeant). */
 function bonus(ctx: Ctx, key: MaxKey, name: string): PlanItem[] {
   if (ctx.deload || !["accumulation", "intensification", "specifique"].includes(ctx.block.type)) return [];
   if (priorityLift(ctx.data, ctx.date) !== key) return [];
   const pct = ctx.block.type === "accumulation" ? 75 : 80;
-  const item = lift(ctx, `${name} · séries bonus objectif`, key, pct, "2 × 5");
-  return [{ ...item, detail: `${item.detail} · lift prioritaire pour ton objectif`, priority: true }];
+  const item = lift(ctx, `${name} · séries bonus`, key, pct, "2 × 5");
+  return [{ ...item, priority: true }];
 }
 
 // Paramètres de force selon le bloc et la semaine
@@ -201,22 +309,7 @@ function testsSession(ctx: Ctx): PlanSession {
   const s2oh = ctx.data.maxes.s2oh;
   switch (key) {
     case "1-1":
-      return {
-        ...base, title: "Test Strength", durationMin: 75,
-        focus: "Format compétition : 5 min S2OH, 5 min squat, puis deadlift en 2 fenêtres.",
-        sections: [
-          { title: "Échauffement (15 min)", items: [
-            { name: "Rameur facile", detail: "5 min" },
-            { name: "Mobilité épaules, hanches", detail: "5 min" },
-            { name: "Barre à vide : press, push press, jerk, squat", detail: "2 tours" },
-          ]},
-          { title: "Tests", items: [
-            { name: "1RM Shoulder to overhead", detail: "5 min, tout style", testId: "s2oh_1rm" },
-            { name: "2RM Back squat", detail: "5 min", testId: "squat_2rm" },
-            { name: "3RM Deadlift", detail: "2 min d'échauffement, 2 fenêtres de 1 min", testId: "deadlift_3rm" },
-          ]},
-        ],
-      };
+      return maxTestSession(ctx, "s2oh", "Premier chiffre de référence.");
     case "1-2":
       return {
         ...base, kind: "mobilite", title: "Zone 2 + tests mobilité", durationMin: 60,
@@ -244,17 +337,7 @@ function testsSession(ctx: Ctx): PlanSession {
         ],
       };
     case "1-4":
-      return {
-        ...base, kind: "mobilite", title: "Technique jerk + mobilité", durationMin: 45,
-        focus: "Séance légère : on installe le jerk comme une compétence.",
-        sections: [
-          { title: "Jerk", items: [
-            { name: "Drills : dip & drive, réception split", detail: "10 min, bâton puis barre" },
-            { name: "Push jerk", detail: "5 × 3 léger, réception stable", load: s2oh ? Math.round(s2oh * 0.5 / 2.5) * 2.5 : undefined },
-          ]},
-          MOBILITE_QUOTIDIENNE,
-        ],
-      };
+      return maxTestSession(ctx, "squat", "Trois jours après le S2OH, jambes fraîches.");
     case "1-5":
       return {
         ...base, title: "Test SkiErg 12 min", durationMin: 50,
@@ -278,16 +361,7 @@ function testsSession(ctx: Ctx): PlanSession {
         ]}],
       };
     case "2-1":
-      return {
-        ...base, kind: "force", title: "Force modérée", durationMin: 60,
-        focus: "Reprise des charges calculées sur tes tests.",
-        sections: [{ title: "Force", items: [
-          lift(ctx, "Back squat", "squat", 70, "4 × 5"),
-          lift(ctx, "Deadlift", "deadlift", 70, "3 × 5"),
-          { name: "Sandbag squats", detail: `3 × 12 · ${ctx.data.settings.sandbagKg} kg` },
-          { name: "Gainage planche + hollow", detail: "3 × 45 s" },
-        ]}],
-      };
+      return maxTestSession(ctx, "deadlift", "Dernier test de force du bloc.");
     case "2-2":
       return {
         ...base, title: "Test rameur + zone 2", durationMin: 55,
@@ -352,15 +426,16 @@ function lowerBody(ctx: Ctx): PlanSession {
     focus: `Squat ${p.heavy}. Sandbag en séries longues pour le Metcon X.`,
     sections: [
       { title: "Force", items: [
+        warmup(ctx, "Back squat", "squat", p.pct),
         lift(ctx, "Back squat", "squat", p.pct, p.scheme),
         ...bonus(ctx, "squat", "Back squat"),
         ctx.block.type === "accumulation" || ctx.deload
-          ? { name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${ctx.data.settings.dbKg} kg` }
+          ? { name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${ctx.data.settings.dbKg} kg · repos 90 s` }
           : lift(ctx, "Front squat", "squat", Math.max(p.pct - 15, 60), "3 × 3"),
       ]},
       { title: "Endurance musculaire", items: [
         { name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` },
-        { name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s" },
+        { name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" },
       ]},
     ],
   };
@@ -411,15 +486,16 @@ function upperBody(ctx: Ctx): PlanSession {
     sections: [
       { title: "Technique", items: [{ name: "Drills jerk", detail: "8 min : dip & drive, réception" }] },
       { title: "Force", items: [
+        warmup(ctx, ctx.block.type === "accumulation" ? "Push jerk" : "Split jerk", "s2oh", p.pct),
         lift(ctx, ctx.block.type === "accumulation" ? "Push jerk" : "Split jerk", "s2oh", p.pct, ctx.block.type === "accumulation" ? "5 × 3" : p.scheme),
         ...bonus(ctx, "s2oh", "Push jerk"),
         lift(ctx, "Strict press", "s2oh", Math.max(p.pct - 5, 60), "3 × 6", 0.75),
-        { name: "Tractions lestées ou strictes", detail: "4 × 5-8" },
+        { name: "Tractions lestées ou strictes", detail: "4 × 5-8 · repos 2 min" },
       ]},
       { title: "Endurance musculaire", items: [
-        { name: "DB bench", detail: `${benchScheme} · ${db} kg` },
-        { name: "DB ground to overhead", detail: `${ctx.deload ? "2 × 10" : "3 × 12"} · ${db} kg` },
-        { name: "Rowing haltère", detail: "3 × 12/côté" },
+        { name: "DB bench", detail: `${benchScheme} · ${db} kg · repos 90 s` },
+        { name: "DB ground to overhead", detail: `${ctx.deload ? "2 × 10" : "3 × 12"} · ${db} kg · repos 90 s` },
+        { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
       ]},
     ],
   };
@@ -462,9 +538,10 @@ function posterior(ctx: Ctx): PlanSession {
     focus: "Deadlift puis un morceau de Metcon X à allure compétition.",
     sections: [
       { title: "Force", items: [
+        warmup(ctx, "Deadlift", "deadlift", ctx.block.type === "specifique" ? 85 : p.pct),
         deadlift,
         ...bonus(ctx, "deadlift", "Deadlift"),
-        { name: "Hip thrust", detail: ctx.deload ? "2 × 10" : "3 × 10" },
+        { name: "Hip thrust", detail: `${ctx.deload ? "2 × 10" : "3 × 10"} · repos 90 s` },
       ]},
       { title: "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "10 min EMOM à 60 %" } : metcon] },
     ],
@@ -502,13 +579,19 @@ function specific(ctx: Ctx): PlanSession {
   }
   // spécifique : rotation des trois simulations
   const sims: PlanSession[] = [
-    { ...base, date: ctx.date, kind: "test", title: "Simulation Strength",
-      focus: "Format exact : montées de charges calées à l'avance.",
-      sections: [{ title: "Simulation", items: [
-        { name: "1RM Shoulder to overhead", detail: "5 min", testId: "s2oh_1rm" },
-        { name: "2RM Back squat", detail: "5 min", testId: "squat_2rm" },
-        { name: "3RM Deadlift", detail: "2 fenêtres de 1 min", testId: "deadlift_3rm" },
-      ]}] },
+    { ...base, date: ctx.date, kind: "force", title: "Répétition format Strength",
+      focus: "On répète le timing de la compétition, mais sans aller au max : le dernier palier s'arrête à ta charge d'ouverture.",
+      sections: [
+        { title: "S2OH · fenêtre de 5 min", items: [
+          { name: "Montée jusqu'à l'ouverture", detail: `5 paliers jusqu'à 92,5 %${pctLoad(ctx.data.maxes, "s2oh", 92.5) ? ` (${fmtKg(pctLoad(ctx.data.maxes, "s2oh", 92.5)!)})` : ""}`, warmup: true },
+        ]},
+        { title: "Back squat · fenêtre de 5 min", items: [
+          { name: "Montée jusqu'à l'ouverture", detail: `2 reps à 87,5 %${pctLoad(ctx.data.maxes, "squat", 87.5) ? ` (${fmtKg(pctLoad(ctx.data.maxes, "squat", 87.5)!)})` : ""}`, warmup: true },
+        ]},
+        { title: "Deadlift · 2 fenêtres de 1 min", items: [
+          { name: "Ouverture", detail: `3 reps à 85 %${pctLoad(ctx.data.maxes, "deadlift", 85) ? ` (${fmtKg(pctLoad(ctx.data.maxes, "deadlift", 85)!)})` : ""}, singles rapides`, warmup: true },
+        ]},
+      ] },
     { ...base, date: ctx.date, kind: "test", title: "Simulation Endurance",
       focus: "3 km puis ski jusqu'à 24 min.",
       sections: [{ title: "Simulation", items: [{ name: "3 km + SkiErg", detail: "mètres", testId: "endurance_sim" }] }] },
@@ -603,7 +686,11 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
     const byDay: Record<number, (c: Ctx) => PlanSession> = {
       1: lowerBody, 2: intervals, 3: upperBody, 4: zone2, 5: posterior, 6: specific, 7: REST,
     };
-    s = byDay[wd](ctx);
+    if (isMaxWeek(ctx) && wd === 1) s = maxTestSession(ctx, "squat", "Fin du bloc lourd : on mesure ce qu'il a donné.");
+    else if (isMaxWeek(ctx) && wd === 3) s = maxTestSession(ctx, "s2oh", "Deux jours après le squat.");
+    else if (isMaxWeek(ctx) && wd === 5) s = maxTestSession(ctx, "deadlift", "Dernier max de la semaine.");
+    else if (isMaxWeek(ctx) && wd === 6) s = zone2(ctx);
+    else s = byDay[wd](ctx);
   }
   return { ...s, block, week, deload: ctx.deload };
 }

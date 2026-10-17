@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { estimate1RM, roundTo, warmupLadder } from "@/lib/calc";
 import { formatShort } from "@/lib/dates";
@@ -45,23 +46,23 @@ export default function TestsPage() {
   return (
     <>
       <TopBar />
-      <div className="eyebrow">Tests</div>
+      <Link href="/progres" className="eyebrow back">‹ Progrès · Tests</Link>
       <h1 className="display" style={{ marginTop: 6 }}>Tes chiffres</h1>
 
       <div className="grid3" style={{ marginTop: 16 }}>
         {(Object.keys(MAX_LABEL) as MaxKey[]).map((k) => (
           <div key={k} className="count">
-            <div className="eyebrow" style={{ fontSize: 10 }}>{MAX_LABEL[k]}</div>
+            <div className="eyebrow" style={{ fontSize: 12 }}>{MAX_LABEL[k]}</div>
             <div className="value" style={{ fontSize: 28, marginTop: 6 }}>
               {data.maxes[k] ? Math.round(data.maxes[k]!) : "–"}
-              <small className="muted" style={{ fontSize: 13, marginLeft: 2 }}>kg</small>
+              <small className="muted" style={{ fontSize: 14, marginLeft: 2 }}>kg</small>
             </div>
-            <div className="faint" style={{ fontSize: 11 }}>1RM estimé</div>
+            <div className="faint" style={{ fontSize: 12 }}>1RM estimé</div>
           </div>
         ))}
       </div>
       <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>
-        Ces maxima pilotent toutes les charges du programme. Ils se mettent à jour à chaque test Strength.
+        Ces maxima pilotent toutes les charges du programme. Ils se mettent à jour à chaque test de max et après chaque séance de force notée.
       </p>
 
       {families.map((fam) => (
@@ -157,7 +158,7 @@ function TestCard({ def, data, today, open, onToggle }: {
 
       {open && (
         <div style={{ marginTop: 14 }} className="stack">
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>{def.protocol}</p>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>{def.protocol}</p>
           {def.targets && (
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               <span className="pill">Objectif Paris : {def.targets.paris}</span>
@@ -199,7 +200,7 @@ function TestCard({ def, data, today, open, onToggle }: {
               {list.map((r) => (
                 <div key={r.id} className="item" style={{ alignItems: "center" }}>
                   <div>
-                    <div className="num" style={{ fontSize: 18 }}>{formatValue(r.value, def.unit)}</div>
+                    <div className="num" style={{ fontSize: 22 }}>{formatValue(r.value, def.unit)}</div>
                     <div className="item-detail">{formatShort(r.date)}{r.note ? ` · ${r.note}` : ""}</div>
                   </div>
                   <button className="btn small ghost danger" onClick={() => remove(r.id)} aria-label="Supprimer">✕</button>

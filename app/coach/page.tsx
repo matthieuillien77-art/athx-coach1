@@ -106,7 +106,7 @@ export default function CoachPage() {
           </button>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 13, margin: "10px 0 12px" }}>{m.hint}</p>
+      <p className="muted" style={{ fontSize: 14, margin: "10px 0 12px" }}>{m.hint}</p>
 
       {configured === false && (
         <div className="notice warn" style={{ marginBottom: 12 }}>
@@ -175,7 +175,7 @@ function Verdict({ v, score }: { v: keyof typeof VERDICT; score: number }) {
   return (
     <div className="between" style={{ marginBottom: 10 }}>
       <span className="pill" style={{ borderColor: meta.color, color: meta.color }}>{meta.label}</span>
-      <span className="num" style={{ fontSize: 30, color: meta.color }}>{score}<small className="muted" style={{ fontSize: 14 }}>/100</small></span>
+      <span className="num" style={{ fontSize: 28, color: meta.color }}>{score}<small className="muted" style={{ fontSize: 14 }}>/100</small></span>
     </div>
   );
 }
@@ -232,7 +232,7 @@ function EntryView({ entry, fresh }: { entry: CoachEntry; fresh?: boolean }) {
           {r.exercices.map((x, i) => (
             <div key={i} className="item">
               <div className="item-name">{x.nom}</div>
-              <div className="muted" style={{ fontSize: 13, textAlign: "right" }}>{x.realise}</div>
+              <div className="muted" style={{ fontSize: 14, textAlign: "right" }}>{x.realise}</div>
             </div>
           ))}
         </div>
@@ -275,7 +275,7 @@ function EntryView({ entry, fresh }: { entry: CoachEntry; fresh?: boolean }) {
           <div className="card" style={{ marginTop: 14, background: "var(--bg)" }}>
             <div className="eyebrow">Version du coach · {s.duree_min} min</div>
             <h3 className="display" style={{ marginTop: 6 }}>{s.titre}</h3>
-            <p className="muted" style={{ fontSize: 13, margin: "6px 0 4px" }}>{s.focus}</p>
+            <p className="muted" style={{ fontSize: 14, margin: "6px 0 4px" }}>{s.focus}</p>
             {s.exercices.map((x, i) => (
               <div key={i} className="item">
                 <div><div className="item-name">{x.nom}</div><div className="item-detail">{x.detail}</div></div>

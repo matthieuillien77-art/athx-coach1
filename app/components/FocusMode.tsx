@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlanItem, PlanSession } from "@/lib/program";
 import type { ItemCheck } from "@/lib/types";
@@ -141,6 +142,11 @@ export default function FocusMode({
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
           <div className="focus-detail">{cur.item.detail}</div>
+          {cur.item.testId && (
+            <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>
+              Saisir le résultat
+            </Link>
+          )}
           {cur.item.load !== undefined && (
             <div className="focus-load">{cur.item.load.toLocaleString("fr-FR")}<small>kg</small></div>
           )}
@@ -194,11 +200,11 @@ export default function FocusMode({
             ) : done ? (
               <button className="btn block" onClick={() => setItemCheck(session.date, cur.key, null)}>Décocher</button>
             ) : sets > 1 ? (
-              <button className="btn primary block" style={{ minHeight: 64, fontSize: 18 }} onClick={setDone}>
+              <button className="btn primary block" style={{ minHeight: 64, fontSize: 22 }} onClick={setDone}>
                 Série {setN + 1} faite
               </button>
             ) : (
-              <button className="btn primary block" style={{ minHeight: 64, fontSize: 18 }} onClick={itemDone}>
+              <button className="btn primary block" style={{ minHeight: 64, fontSize: 22 }} onClick={itemDone}>
                 {tracked ? "Noter ma série" : "Fait"}
               </button>
             )}

@@ -103,7 +103,7 @@ function Row({
   const done = !!check?.done;
   const tracked = !!item.liftKey;
   // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
-  const loadable = !tracked && !item.testId && (item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
+  const loadable = !tracked && !item.testId && !item.warmup && (item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
 
   function toggle() {
     if (done) return onSave(null);
@@ -135,10 +135,7 @@ function Row({
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}
             {tracked && interactive && !done && !open && (
-              <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta charge et ton ressenti</div>
-            )}
-            {loadable && interactive && !done && !open && (
-              <div className="item-detail" style={{ opacity: 0.55, fontSize: 12 }}>Touche pour noter charge et reps (facultatif)</div>
+              <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta série</div>
             )}
           </button>
           {item.testId && (
