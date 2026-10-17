@@ -127,3 +127,68 @@ export function RpeChart({ weeks }: { weeks: WeekStat[] }) {
     </svg>
   );
 }
+
+/** Kilomètres courus par semaine. */
+export function KmChart({ weeks }: { weeks: { monday: string; km: number; runs: number }[] }) {
+  const H = 120, L = 26, R = 4, T = 12, B = 20;
+  const max = Math.max(10, ...weeks.map((w) => w.km));
+  const top = Math.ceil(max / 10) * 10;
+  const bw = (W - L - R) / weeks.length;
+  const y = (v: number) => T + (1 - v / top) * (H - T - B);
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Kilomètres de course par semaine">
+      {[0, top / 2, top].map((t) => (
+        <g key={t}>
+          <line className="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />
+          <text x={L - 6} y={y(t) + 4} textAnchor="end">{t}</text>
+        </g>
+      ))}
+      {weeks.map((w, i) => (
+        <g key={w.monday}>
+          {w.km > 0 && (
+            <rect x={L + i * bw + 3} y={y(w.km)} width={bw - 6} height={y(0) - y(w.km)} rx={3}
+              fill={i === weeks.length - 1 ? "var(--accent)" : "var(--endurance)"}>
+              <title>{`Semaine du ${formatShort(w.monday)} : ${w.km.toLocaleString("fr-FR")} km, ${w.runs} sortie(s)`}</title>
+            </rect>
+          )}
+          {(i === 0 || i === weeks.length - 1 || i % 3 === 0) && (
+            <text x={L + i * bw + bw / 2} y={H - 4} textAnchor="middle">{formatShort(w.monday).replace(/\.$/, "")}</text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const MOIS = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"];
+
+/** Efficacité cardio (m par battement) mois par mois. */
+export function EfficiencyChart({ points }: { points: { month: string; value: number; n: number }[] }) {
+  const H = 120, L = 30, R = 8, T = 12, B = 20;
+  const vals = points.map((p) => p.value);
+  const lo = Math.floor((Math.min(...vals) - 0.05) * 10) / 10;
+  const hi = Math.ceil((Math.max(...vals) + 0.05) * 10) / 10;
+  const x = (i: number) => L + (points.length === 1 ? (W - L - R) / 2 : (i / (points.length - 1)) * (W - L - R));
+  const y = (v: number) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+  const label = (m: string) => MOIS[Number(m.slice(5, 7)) - 1];
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Efficacité cardio par mois">
+      {[lo, hi].map((t) => (
+        <g key={t}>
+          <line className="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />
+          <text x={L - 6} y={y(t) + 4} textAnchor="end">{t.toLocaleString("fr-FR")}</text>
+        </g>
+      ))}
+      <path d={path} fill="none" stroke="var(--done)" strokeWidth={2} strokeLinejoin="round" />
+      {points.map((p, i) => (
+        <circle key={p.month} cx={x(i)} cy={y(p.value)} r={4} fill="var(--done)" stroke="var(--surface)" strokeWidth={2}>
+          <title>{`${label(p.month)} : ${p.value.toLocaleString("fr-FR")} m/battement (${p.n} sorties)`}</title>
+        </circle>
+      ))}
+      {points.map((p, i) => (i === 0 || i === points.length - 1 || points.length <= 6) && (
+        <text key={`l${p.month}`} x={x(i)} y={H - 4} textAnchor="middle">{label(p.month)}</text>
+      ))}
+    </svg>
+  );
+}

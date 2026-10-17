@@ -47,6 +47,7 @@ export interface SessionLog {
     avgHr?: number;
     maxHr?: number;
     elevationM?: number;
+    avgSpeed?: number; // m/s
   };
 }
 
@@ -127,4 +128,5 @@ export interface AppData {
   goals: Partial<Record<MaxKey, Goal>>;
   ambitions: string; // ce que Matthieu a envie de travailler, en texte libre
   stravaLastSync?: number;
+  stravaHistoryAt?: number; // date du dernier import complet de l'historique
 }

@@ -5,11 +5,13 @@ import { pull, push, replaceAll, update, useData, useSyncStatus } from "@/lib/st
 import type { AppData, Category, MaxKey } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
+import { importStravaHistory } from "@/lib/strava-client";
+import { getData } from "@/lib/store";
 
 type StravaStatus = { configured: boolean; connected: boolean; athlete: string | null };
 
 const STRAVA_MSG: Record<string, { text: string; tone?: "warn" | "err" }> = {
-  ok: { text: "Strava est connecté. Importe tes activités depuis le Journal." },
+  ok: { text: "Strava est connecté." },
   refused: { text: "Connexion Strava annulée.", tone: "warn" },
   error: { text: "La connexion Strava a échoué. Vérifie le Client ID, le secret et le domaine de callback.", tone: "err" },
   missing: { text: "Ajoute STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET dans les variables d'environnement.", tone: "warn" },
@@ -163,10 +165,13 @@ export default function ReglagesPage() {
         {!strava ? (
           <p className="muted" style={{ margin: 0 }}>Vérification…</p>
         ) : strava.connected ? (
-          <div className="between">
-            <span>Connecté{strava.athlete ? ` · ${strava.athlete}` : ""}</span>
-            <button className="btn small ghost" onClick={disconnect}>Déconnecter</button>
-          </div>
+          <>
+            <div className="between">
+              <span>Connecté{strava.athlete ? ` · ${strava.athlete}` : ""}</span>
+              <button className="btn small ghost" onClick={disconnect}>Déconnecter</button>
+            </div>
+            <HistoryImport auto={stravaParam === "ok"} />
+          </>
         ) : strava.configured ? (
           <a className="btn primary block" href="/api/strava/connect">Connecter Strava</a>
         ) : (
@@ -202,5 +207,48 @@ export default function ReglagesPage() {
         {data.sessions.length} séances · {data.tests.length} résultats de tests
       </p>
     </>
+  );
+}
+
+function HistoryImport({ auto }: { auto: boolean }) {
+  const data = useData();
+  const [state, setState] = useState<"idle" | "running" | "done" | "error">("idle");
+  const [read, setRead] = useState(0);
+  const [added, setAdded] = useState(0);
+  const runs = data.sessions.filter((s) => s.strava && ["Run", "TrailRun", "VirtualRun"].includes(s.strava.sport)).length;
+
+  async function run() {
+    setState("running");
+    setRead(0);
+    const r = await importStravaHistory(setRead);
+    if (r.ok) { setAdded(r.added); setState("done"); }
+    else setState("error");
+  }
+
+  useEffect(() => {
+    // juste après la connexion : on récupère tout l'historique une fois
+    if (auto && !getData().stravaHistoryAt) void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
+
+  return (
+    <div className="stack">
+      {state === "running" ? (
+        <div className="notice">Import de ton historique… {read} activités lues. Laisse l'app ouverte.</div>
+      ) : state === "done" ? (
+        <div className="notice">Historique importé : {read} activités lues, {added} nouvelles. Tes allures et tes zones sont dans Progrès.</div>
+      ) : state === "error" ? (
+        <div className="notice err">Import interrompu ({read} activités lues). Strava limite les requêtes : réessaie dans 15 minutes, l'import reprendra sans doublons.</div>
+      ) : (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          {data.stravaHistoryAt
+            ? `Historique importé (${runs} courses). Les nouvelles activités arrivent toutes seules.`
+            : "Importe tout ton historique pour calculer tes allures de course et tes zones cardio."}
+        </p>
+      )}
+      <button className="btn small" onClick={run} disabled={state === "running"}>
+        {data.stravaHistoryAt ? "Réimporter tout l'historique" : "Importer tout mon historique Strava"}
+      </button>
+    </div>
   );
 }

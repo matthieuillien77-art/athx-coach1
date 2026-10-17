@@ -1,6 +1,7 @@
 import { addDays, diffDays, toDate, weekday } from "./dates";
 import { pctLoad } from "./calc";
 import { priorityLift } from "./progress";
+import { fmtPace, hrZonesBpm, runPaces } from "./run-profile";
 import type { AppData, MaxKey, SessionKind } from "./types";
 
 // ─────────────────────────────────────────────────────────────
@@ -365,25 +366,33 @@ function lowerBody(ctx: Ctx): PlanSession {
   };
 }
 
+/** Allure cible entre parenthèses, si l'historique Strava ou un test 3 km permet de la calculer. */
+function pace(ctx: Ctx, which: "p3k" | "vo2" | "seuil" | "easy"): string {
+  const p = runPaces(ctx.data, ctx.date);
+  if (!p) return "";
+  if (which === "easy") return ` (${fmtPace(p.easyLo)}–${fmtPace(p.easyHi)}/km)`;
+  return ` (${fmtPace(p[which])}/km)`;
+}
+
 function intervals(ctx: Ctx): PlanSession {
   const w = ctx.week;
   let main: PlanItem;
   if (ctx.deload) main = { name: "Fartlek", detail: "30 min dont 6 × 1 min vite" };
   else if (ctx.block.type === "accumulation") {
     const reps = [4, 5, 5, 6][Math.min(w - 1, 3)];
-    main = { name: "Seuil course", detail: `${reps} × 1 km allure seuil, récup 90 s trot` };
+    main = { name: "Seuil course", detail: `${reps} × 1 km allure seuil${pace(ctx, "seuil")}, récup 90 s trot` };
   } else if (ctx.block.type === "intensification") {
     main = w % 2 === 1
-      ? { name: "VO2max course", detail: `${Math.min(4 + w, 8)} × 3 min allure 3 km, récup 2 min` }
-      : { name: "Seuil long", detail: "3 × 2 km allure seuil, récup 2 min" };
+      ? { name: "VO2max course", detail: `${Math.min(4 + w, 8)} × 3 min allure 3 km${pace(ctx, "vo2")}, récup 2 min` }
+      : { name: "Seuil long", detail: `3 × 2 km allure seuil${pace(ctx, "seuil")}, récup 2 min` };
   } else {
-    main = { name: "Allure compétition", detail: "3 × 1 km allure 3 km cible, récup 2 min" };
+    main = { name: "Allure compétition", detail: `3 × 1 km allure 3 km cible${pace(ctx, "p3k")}, récup 2 min` };
   }
   return {
     date: ctx.date, kind: "endurance", title: "Endurance intervalles", durationMin: 60,
     focus: "La qualité de course. Puis le ski sous fatigue.",
     sections: [
-      { title: "Échauffement", items: [{ name: "Footing + gammes", detail: "15 min" }] },
+      { title: "Échauffement", items: [{ name: "Footing + gammes", detail: `15 min${pace(ctx, "easy")}` }] },
       { title: "Bloc principal", items: [main] },
       { title: "Finisher", items: [
         { name: "SkiErg", detail: ctx.block.type === "accumulation" ? "8 min technique, allure régulière" : "4 × 2 min allure compétition, récup 1 min" },
@@ -422,7 +431,10 @@ function zone2(ctx: Ctx): PlanSession {
     date: ctx.date, kind: "endurance", title: "Zone 2 + mobilité", durationMin: minutes + 25,
     focus: "Conversationnel. C'est ce qui construit le moteur.",
     sections: [
-      { title: "Cardio", items: [{ name: "Course ou mixte rameur / SkiErg / course", detail: `${minutes} min zone 2` }] },
+      { title: "Cardio", items: [{
+        name: "Course ou mixte rameur / SkiErg / course",
+        detail: `${minutes} min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm)${pace(ctx, "easy") ? `, en course ${pace(ctx, "easy").replace(/^ \((.*)\)$/, "$1")}` : ""}`,
+      }] },
       { title: "Mobilité (20 min)", items: [
         { name: "Thoracique + épaules overhead", detail: "8 min" },
         { name: "Hanches : 90/90, couch stretch", detail: "6 min" },
@@ -471,7 +483,7 @@ function specific(ctx: Ctx): PlanSession {
       ? { ...base, kind: "endurance", title: "Brick course + ski",
           focus: "Apprendre à skier avec un cardio déjà haut.",
           sections: [{ title: "Brick", items: [
-            { name: "3 × (1 km allure 3 km + 1000 m SkiErg)", detail: "récup 3 min entre les tours" },
+            { name: "3 × (1 km allure 3 km + 1000 m SkiErg)", detail: `récup 3 min entre les tours${pace(ctx, "p3k") ? ` · course${pace(ctx, "p3k")}` : ""}` },
           ]}] }
       : { ...base, kind: "mixte", title: "Metcon X partiel",
           focus: "Première moitié du Metcon X, en notant les temps de passage.",
@@ -483,7 +495,7 @@ function specific(ctx: Ctx): PlanSession {
     return ctx.week % 2 === 1
       ? { ...base, kind: "endurance", title: "Brick allure compétition",
           focus: "Le 3 km à allure cible, puis le ski sans relâcher.",
-          sections: [{ title: "Brick", items: [{ name: "3 km allure cible + SkiErg 10 min", detail: "note les mètres" }] }] }
+          sections: [{ title: "Brick", items: [{ name: "3 km allure cible + SkiErg 10 min", detail: `note les mètres${pace(ctx, "p3k") ? ` · course${pace(ctx, "p3k")}` : ""}` }] }] }
       : { ...base, kind: "mixte", title: "Metcon X complet",
           focus: "Version entière, cap 25 min.", sections: [{ title: "Test", items: [
             { name: "Metcon X complet", detail: "chrono", testId: "metconx" }] }] };

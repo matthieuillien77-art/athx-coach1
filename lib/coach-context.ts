@@ -1,6 +1,7 @@
 import { addDays, dayName, mondayOf } from "./dates";
 import { daysUntil, sessionFor, type PlanSession } from "./program";
 import { goalStatus, LIFTS, priorityLift } from "./progress";
+import { fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary } from "./run-profile";
 import { TESTS, formatValue } from "./tests";
 import type { AppData } from "./types";
 
@@ -71,6 +72,16 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
     perfs_recentes: data.perfs.filter((p) => p.date >= addDays(today, -28))
       .map((p) => `${p.date} ${p.key} ${p.load}kg×${p.reps}${p.rpe ? ` @${p.rpe}` : ""} (1RM est. ${p.e1rm})`),
     ce_que_matthieu_veut_travailler: data.ambitions || undefined,
+    course_et_cardio: (() => {
+      const p = runPaces(data, today);
+      const s = runSummary(data, today);
+      return {
+        courses_importees: s.total, km_par_semaine_4sem: s.km4, plus_longue_4sem_km: s.longest4Km,
+        temps_3km_estime: p ? fmtTime(p.t3k) : null, source_estimation: p?.source,
+        allures_min_km: p ? { zone2: `${fmtPace(p.easyLo)}-${fmtPace(p.easyHi)}`, seuil: fmtPace(p.seuil), allure_3km: fmtPace(p.p3k), vo2: fmtPace(p.vo2) } : null,
+        zones_fc_bpm: hrZonesBpm(data),
+      };
+    })(),
     seance_prevue_ce_jour: compact(plan),
     semaine_programme: semaine,
     jours_suivants: prochains,

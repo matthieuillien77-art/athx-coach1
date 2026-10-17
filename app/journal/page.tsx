@@ -17,6 +17,7 @@ export default function JournalPage() {
   const [sheet, setSheet] = useState<{ log?: SessionLog } | null>(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone?: "warn" | "err" } | null>(null);
+  const [shownWeeks, setShownWeeks] = useState(8);
 
   async function importStrava() {
     setImporting(true);
@@ -66,7 +67,7 @@ export default function JournalPage() {
         </div>
       )}
 
-      {[...groups.entries()].map(([monday, list]) => {
+      {[...groups.entries()].slice(0, shownWeeks).map(([monday, list]) => {
         const minutes = list.reduce((t, s) => t + (s.durationMin ?? 0), 0);
         const km = list.reduce((t, s) => t + (s.strava?.distanceM ?? 0), 0) / 1000;
         return (
@@ -107,6 +108,12 @@ export default function JournalPage() {
           </section>
         );
       })}
+
+      {groups.size > shownWeeks && (
+        <button className="btn block" style={{ marginTop: 14 }} onClick={() => setShownWeeks((n) => n + 8)}>
+          Voir les semaines précédentes ({groups.size - shownWeeks} restantes)
+        </button>
+      )}
 
       {sheet && today && (
         <LogSheet date={sheet.log?.date ?? today} existing={sheet.log} onClose={() => setSheet(null)} />

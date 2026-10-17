@@ -9,6 +9,7 @@ import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { IconChevron } from "../components/Icons";
+import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
 
 const STATE: Record<GoalState, { label: string; color: string }> = {
@@ -55,6 +56,9 @@ export default function ProgresPage() {
         </div>
         <IconChevron size={18} />
       </Link>
+
+      <h2 className="display section-title">Course &amp; cardio</h2>
+      <RunCardio data={data} today={today} />
 
       <h2 className="display section-title">Régularité</h2>
       <div className="grid2" style={{ marginBottom: 12 }}>

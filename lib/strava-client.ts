@@ -1,12 +1,53 @@
 "use client";
 
 import { getData, uid, update } from "./store";
-import type { AppData, SessionKind, SessionLog } from "./types";
+import type { SessionKind, SessionLog } from "./types";
 
 type StravaActivity = {
   id: number; name: string; sport: string; date: string; distanceM: number;
-  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number;
+  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number; avgSpeed?: number;
 };
+
+function toLog(a: StravaActivity): SessionLog {
+  return {
+    id: uid(),
+    date: a.date,
+    title: a.name,
+    kind: stravaKind(a.sport),
+    source: "strava",
+    durationMin: Math.round(a.movingTimeS / 60),
+    strava: {
+      id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS,
+      avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM, avgSpeed: a.avgSpeed,
+    },
+  };
+}
+
+/** Ajoute les activités inconnues et complète celles déjà importées (ex. allure manquante). */
+function mergeActivities(activities: StravaActivity[]): number {
+  let added = 0;
+  update((d) => {
+    const byId = new Map(d.sessions.filter((s) => s.strava?.id).map((s) => [s.strava!.id, s]));
+    const fresh: SessionLog[] = [];
+    const refreshed = new Map<string, SessionLog>();
+    for (const a of activities) {
+      const known = byId.get(a.id);
+      if (!known) fresh.push(toLog(a));
+      else if (known.strava && known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) {
+        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: a.avgSpeed } });
+      }
+    }
+    added = fresh.length;
+    if (!fresh.length && !refreshed.size) return { ...d, stravaLastSync: Date.now() };
+    const sessions = d.sessions.map((s) => refreshed.get(s.id) ?? s);
+    return {
+      ...d,
+      stravaLastSync: Date.now(),
+      sessions: [...sessions, ...fresh].sort((x, y) => y.date.localeCompare(x.date)),
+    };
+  });
+  return added;
+}
 
 export type ImportResult =
   | { ok: true; added: number }
@@ -33,24 +74,8 @@ export function importStrava(): Promise<ImportResult> {
       if (res.status === 401) return { ok: false, reason: "not-connected" };
       if (!res.ok) return { ok: false, reason: "error" };
       const { activities } = (await res.json()) as { activities: StravaActivity[] };
-      const known = new Set(getData().sessions.map((s) => s.strava?.id).filter(Boolean));
-      const fresh: SessionLog[] = activities
-        .filter((a) => !known.has(a.id))
-        .map((a) => ({
-          id: uid(),
-          date: a.date,
-          title: a.name,
-          kind: stravaKind(a.sport),
-          source: "strava",
-          durationMin: Math.round(a.movingTimeS / 60),
-          strava: { id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS, avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM },
-        }));
-      update((d) => ({
-        ...d,
-        stravaLastSync: Date.now(),
-        sessions: fresh.length ? [...d.sessions, ...fresh].sort((a, b) => b.date.localeCompare(a.date)) : d.sessions,
-      }));
-      return { ok: true, added: fresh.length };
+      const added = mergeActivities(activities);
+      return { ok: true, added };
     } catch {
       return { ok: false, reason: "error" };
     } finally {
@@ -60,15 +85,34 @@ export function importStrava(): Promise<ImportResult> {
   return running;
 }
 
+/**
+ * Importe TOUT l'historique Strava, page par page (200 activités par page).
+ * onProgress reçoit le nombre d'activités lues jusqu'ici.
+ */
+export async function importStravaHistory(onProgress?: (read: number) => void): Promise<ImportResult & { read?: number }> {
+  let read = 0;
+  let added = 0;
+  try {
+    for (let page = 1; page <= 40; page++) {
+      const res = await fetch(`/api/strava/activities?after=0&page=${page}`, { cache: "no-store" });
+      if (res.status === 401) return { ok: false, reason: "not-connected" };
+      if (!res.ok) return { ok: false, reason: "error", read };
+      const { activities, more } = (await res.json()) as { activities: StravaActivity[]; more: boolean };
+      read += activities.length;
+      added += mergeActivities(activities);
+      onProgress?.(read);
+      if (!more) break;
+    }
+    update((d) => ({ ...d, stravaHistoryAt: Date.now() }));
+    return { ok: true, added, read };
+  } catch {
+    return { ok: false, reason: "error", read };
+  }
+}
+
 // ── Fréquence cardiaque ────────────────────────────────────────
 
-/** FC max : réglage manuel, sinon la plus haute FC vue sur Strava, sinon 190. */
-export function fcMax(data: AppData): number {
-  if (data.settings.fcMax) return data.settings.fcMax;
-  const seen = data.sessions.map((s) => s.strava?.maxHr ?? 0);
-  const m = Math.max(0, ...seen);
-  return m >= 160 ? m : 190;
-}
+export { fcMax } from "./run-profile";
 
 export const ZONES = [
   { n: 1, label: "Récup", from: 0, to: 0.6, color: "#7c80b0" },
