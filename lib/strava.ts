@@ -16,6 +16,19 @@ export interface StravaTokens {
   athlete?: string;
 }
 
+/**
+ * Adresse publique de l'app pour le retour Strava : toujours le domaine principal,
+ * même si l'app est ouverte depuis une adresse de déploiement Vercel (…-xxxx.vercel.app).
+ * Priorité : APP_URL (si défini) > domaine de production Vercel > adresse de la requête.
+ */
+export function publicOrigin(requestOrigin: string): string {
+  const explicit = process.env.APP_URL?.replace(/\/$/, "");
+  if (explicit) return explicit.startsWith("http") ? explicit : `https://${explicit}`;
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (prod) return `https://${prod}`;
+  return requestOrigin;
+}
+
 export function stravaConfigured(): boolean {
   return Boolean(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET);
 }

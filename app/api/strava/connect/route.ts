@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { oauthState } from "@/lib/auth";
-import { stravaConfigured } from "@/lib/strava";
+import { publicOrigin, stravaConfigured } from "@/lib/strava";
 
 export async function GET(request: NextRequest) {
   if (!stravaConfigured()) {
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   }
   const url = new URL("https://www.strava.com/oauth/authorize");
   url.searchParams.set("client_id", process.env.STRAVA_CLIENT_ID!);
-  url.searchParams.set("redirect_uri", `${request.nextUrl.origin}/api/strava/callback`);
+  url.searchParams.set("redirect_uri", `${publicOrigin(request.nextUrl.origin)}/api/strava/callback`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("approval_prompt", "auto");
   url.searchParams.set("scope", "read,activity:read_all");

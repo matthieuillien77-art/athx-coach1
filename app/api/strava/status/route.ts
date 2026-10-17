@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readTokens, stravaConfigured } from "@/lib/strava";
+import { publicOrigin, readTokens, stravaConfigured } from "@/lib/strava";
 
 export async function GET(request: NextRequest) {
   const tokens = await readTokens(request);
@@ -7,5 +7,6 @@ export async function GET(request: NextRequest) {
     configured: stravaConfigured(),
     connected: Boolean(tokens),
     athlete: tokens?.athlete ?? null,
+    callbackDomain: new URL(publicOrigin(request.nextUrl.origin)).host,
   });
 }

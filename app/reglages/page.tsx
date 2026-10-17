@@ -8,7 +8,7 @@ import TopBar from "../components/TopBar";
 import { importStravaHistory } from "@/lib/strava-client";
 import { getData } from "@/lib/store";
 
-type StravaStatus = { configured: boolean; connected: boolean; athlete: string | null };
+type StravaStatus = { configured: boolean; connected: boolean; athlete: string | null; callbackDomain?: string };
 
 const STRAVA_MSG: Record<string, { text: string; tone?: "warn" | "err" }> = {
   ok: { text: "Strava est connecté." },
@@ -175,7 +175,7 @@ export default function ReglagesPage() {
         ) : strava.configured ? (
           <>
             <a className="btn primary block" href="/api/strava/connect">Connecter Strava</a>
-            <StravaDomain />
+            <StravaDomain domain={strava.callbackDomain} />
           </>
         ) : (
           <div className="notice warn">
@@ -257,14 +257,21 @@ function HistoryImport({ auto }: { auto: boolean }) {
 }
 
 /** Domaine exact à déclarer dans Strava (Authorization Callback Domain). */
-function StravaDomain() {
-  const [host, setHost] = useState("");
-  useEffect(() => setHost(window.location.host), []);
+function StravaDomain({ domain }: { domain?: string }) {
+  const [here, setHere] = useState("");
+  useEffect(() => setHere(window.location.host), []);
+  const host = domain || here;
   if (!host) return null;
   return (
     <p className="faint" style={{ margin: 0, fontSize: 12 }}>
       Dans strava.com/settings/api, le champ « Authorization Callback Domain » doit contenir exactement :{" "}
       <b style={{ color: "var(--text)", userSelect: "all" }}>{host}</b>
+      {here && here !== host && (
+        <>
+          <br />
+          Tu utilises une ancienne adresse ({here}). Ouvre plutôt https://{host} et réinstalle l'app depuis là.
+        </>
+      )}
     </p>
   );
 }
