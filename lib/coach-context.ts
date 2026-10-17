@@ -1,0 +1,67 @@
+import { addDays, dayName, mondayOf } from "./dates";
+import { daysUntil, sessionFor, type PlanSession } from "./program";
+import { TESTS, formatValue } from "./tests";
+import type { AppData } from "./types";
+
+const compact = (s: PlanSession) => ({
+  date: s.date,
+  jour: dayName(s.date),
+  titre: s.title,
+  type: s.kind,
+  duree_min: s.durationMin,
+  semaine_allegee: s.deload || undefined,
+  modifiee: s.custom || undefined,
+  contenu: s.sections.flatMap((sec) =>
+    sec.items.map((i) => `${i.name} : ${i.detail}${i.load ? ` → ${i.load} kg` : ""}`),
+  ),
+});
+
+/** Contexte envoyé au coach : programme autour de la date, 14 derniers jours, tests, maxima. */
+export function buildCoachContext(data: AppData, today: string, date: string) {
+  const plan = sessionFor(data, date);
+  const monday = mondayOf(date);
+  const semaine = Array.from({ length: 7 }, (_, i) => compact(sessionFor(data, addDays(monday, i))));
+  const prochains = Array.from({ length: 7 }, (_, i) => addDays(date, i + 1))
+    .filter((d) => d < monday || d > addDays(monday, 6))
+    .map((d) => compact(sessionFor(data, d)));
+
+  const from = addDays(today, -14);
+  const recentes = data.sessions
+    .filter((s) => s.date >= from && s.date <= today)
+    .slice(0, 25)
+    .map((s) => ({
+      date: s.date,
+      titre: s.title,
+      type: s.kind,
+      source: s.source,
+      duree_min: s.durationMin,
+      rpe: s.rpe,
+      distance_km: s.strava?.distanceM ? Math.round(s.strava.distanceM / 100) / 10 : undefined,
+      fc_moy: s.strava?.avgHr,
+      fait: s.items?.filter((i) => i.done).map((i) => `${i.name} : ${i.done}`),
+      notes: s.notes,
+    }));
+
+  const tests = TESTS.map((t) => {
+    const r = data.tests.filter((x) => x.testId === t.id).sort((a, b) => b.date.localeCompare(a.date));
+    return r.length ? { test: t.name, dernier: formatValue(r[0].value, t.unit), date: r[0].date, nb: r.length } : null;
+  }).filter(Boolean);
+
+  return {
+    aujourd_hui: `${today} (${dayName(today)})`,
+    date_concernee: `${date} (${dayName(date)})`,
+    categorie: `Individual ${data.settings.category}`,
+    materiel: { halteres_kg: data.settings.dbKg, sandbag_kg: data.settings.sandbagKg },
+    competitions: {
+      paris: { date: data.settings.parisDate, dans_jours: daysUntil(today, data.settings.parisDate) },
+      madrid: { date: data.settings.madridDate, dans_jours: daysUntil(today, data.settings.madridDate) },
+    },
+    bloc: plan.block ? { nom: plan.block.name, semaine: plan.week, objectif: plan.block.goal } : "hors programme",
+    maxima_1rm_estimes_kg: data.maxes,
+    seance_prevue_ce_jour: compact(plan),
+    semaine_programme: semaine,
+    jours_suivants: prochains,
+    seances_14_derniers_jours: recentes,
+    tests,
+  };
+}

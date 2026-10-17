@@ -1,0 +1,63 @@
+import type { NextRequest, NextResponse } from "next/server";
+
+export const STRAVA_COOKIE = "athx_strava";
+
+export interface StravaTokens {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number; // secondes epoch
+  athlete?: string;
+}
+
+export function stravaConfigured(): boolean {
+  return Boolean(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET);
+}
+
+export function readTokens(request: NextRequest): StravaTokens | null {
+  const raw = request.cookies.get(STRAVA_COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as StravaTokens;
+  } catch {
+    return null;
+  }
+}
+
+export function writeTokens(res: NextResponse, tokens: StravaTokens) {
+  res.cookies.set(STRAVA_COOKIE, JSON.stringify(tokens), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 180,
+  });
+}
+
+async function tokenRequest(params: Record<string, string>): Promise<StravaTokens> {
+  const res = await fetch("https://www.strava.com/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: process.env.STRAVA_CLIENT_ID,
+      client_secret: process.env.STRAVA_CLIENT_SECRET,
+      ...params,
+    }),
+  });
+  if (!res.ok) throw new Error(`Strava ${res.status}: ${await res.text()}`);
+  const j = await res.json();
+  return {
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: j.expires_at,
+    athlete: j.athlete ? `${j.athlete.firstname ?? ""} ${j.athlete.lastname ?? ""}`.trim() : undefined,
+  };
+}
+
+export const exchangeCode = (code: string) => tokenRequest({ code, grant_type: "authorization_code" });
+
+/** Renvoie des jetons valides, rafraîchis si besoin (changed = true si à réécrire). */
+export async function freshTokens(t: StravaTokens): Promise<{ tokens: StravaTokens; changed: boolean }> {
+  if (t.expires_at - 120 > Date.now() / 1000) return { tokens: t, changed: false };
+  const next = await tokenRequest({ refresh_token: t.refresh_token, grant_type: "refresh_token" });
+  return { tokens: { ...next, athlete: next.athlete ?? t.athlete }, changed: true };
+}
