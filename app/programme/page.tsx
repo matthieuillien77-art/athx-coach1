@@ -112,7 +112,7 @@ export default function ProgrammePage() {
       <div className="stack">
         {BLOCKS.map((b, i) => (
           <div key={b.id} className="card" style={b === current ? { borderColor: "var(--accent)" } : undefined}>
-            <div className="between">
+            <div className="between wrap">
               <span className="eyebrow">Bloc {i} · cycle {b.cycle}</span>
               <span className="faint" style={{ fontSize: 12 }}>
                 {formatShort(b.start)} → {formatShort(b.end)} · {blockWeeks(b)} sem

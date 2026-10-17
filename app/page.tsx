@@ -37,7 +37,7 @@ export default function TodayPage() {
   const cta = logged
     ? { label: `Séance validée · RPE ${logged.rpe ?? "–"}`, primary: false }
     : done > 0
-      ? { label: `Reprendre la séance · ${done}/${items.length}`, primary: true }
+      ? { label: `Reprendre · ${done}/${items.length}`, primary: true }
       : { label: offset === 0 ? "Commencer la séance" : "Voir la séance", primary: offset === 0 };
 
   return (
@@ -50,7 +50,7 @@ export default function TodayPage() {
           <div className="eyebrow">
             {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : offset === -1 ? "Hier" : formatLong(date).split(" ")[0]}
           </div>
-          <h1 className="display" style={{ marginTop: 4, fontSize: 38, whiteSpace: "nowrap" }}>
+          <h1 className="display" style={{ marginTop: 4, fontSize: "clamp(30px, 9.6vw, 40px)" }}>
             {formatLong(date).split(" ").slice(1).join(" ")}
           </h1>
         </div>
@@ -86,7 +86,7 @@ export default function TodayPage() {
             {items.filter((x) => !x.it.warmup).slice(0, 4).map(({ it, key }) => (
               <li key={key} className={checks[key]?.done ? "done" : ""}>
                 <span>{it.name}</span>
-                {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint" style={{ flex: "none", fontSize: 14 }}>{it.detail.split("·")[0].slice(0, 22)}</span>}
+                {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint pv-detail">{it.detail.split("·")[0].trim()}</span>}
               </li>
             ))}
             {items.filter((x) => !x.it.warmup).length > 4 && <li><span className="faint">+ {items.filter((x) => !x.it.warmup).length - 4 > 1 ? `${items.filter((x) => !x.it.warmup).length - 4} autres` : "1 autre"}</span></li>}

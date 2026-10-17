@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { IconBarbell, IconCalendar, IconCoach, IconHome, IconTests } from "./Icons";
 
 const LINKS = [
-  { href: "/", label: "Aujourd'hui", Icon: IconHome },
+  { href: "/", label: "Accueil", Icon: IconHome },
   { href: "/programme", label: "Programme", Icon: IconCalendar },
   { href: "/seance", label: "Séance", Icon: IconBarbell, cta: true },
   { href: "/coach", label: "Coach", Icon: IconCoach },

@@ -28,9 +28,9 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
   return (
     <div className="stack">
       <div className="grid3">
-        <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 12 }}>4 dernières sem.</div></div>
-        <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 12 }}>km, 4 sem.</div></div>
-        <div className="count"><div className="eyebrow">Historique</div><div className="value" style={{ fontSize: 28, marginTop: 6 }}>{sum.total}</div><div className="faint" style={{ fontSize: 12 }}>{sum.totalKm.toLocaleString("fr-FR")} km</div></div>
+        <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 12 }}>4 dernières sem.</div></div>
+        <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 12 }}>km, 4 sem.</div></div>
+        <div className="count"><div className="eyebrow">Total</div><div className="value" style={{ marginTop: 6 }}>{sum.total}</div><div className="faint" style={{ fontSize: 12 }}>{sum.totalKm.toLocaleString("fr-FR")} km</div></div>
       </div>
 
       <div className="card">
@@ -65,7 +65,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
           <span className="item-name">Tes zones cardio</span>
           <label className="row" style={{ gap: 6, fontSize: 12 }}>
             <span className="faint">FC max</span>
-            <input className="input" style={{ width: 70, height: 32, fontSize: 14, padding: "0 8px" }} inputMode="numeric"
+            <input className="input" style={{ width: 76, height: 44, fontSize: 16, padding: "0 10px" }} inputMode="numeric"
               defaultValue={data.settings.fcMax ?? ""} placeholder={String(z.max)} key={`fc-${data.settings.fcMax}`}
               aria-label="FC max (laisse vide pour la déduire de Strava)"
               onBlur={(e) => {

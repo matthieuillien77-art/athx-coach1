@@ -52,8 +52,8 @@ export default function TestsPage() {
       <div className="grid3" style={{ marginTop: 16 }}>
         {(Object.keys(MAX_LABEL) as MaxKey[]).map((k) => (
           <div key={k} className="count">
-            <div className="eyebrow" style={{ fontSize: 12 }}>{MAX_LABEL[k]}</div>
-            <div className="value" style={{ fontSize: 28, marginTop: 6 }}>
+            <div className="eyebrow">{MAX_LABEL[k]}</div>
+            <div className="value" style={{ marginTop: 6 }}>
               {data.maxes[k] ? Math.round(data.maxes[k]!) : "–"}
               <small className="muted" style={{ fontSize: 14, marginLeft: 2 }}>kg</small>
             </div>
