@@ -1,0 +1,244 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { formatShort } from "@/lib/dates";
+import { goalStatus, LIFTS, maxSeries, priorityLift, weeklyStats, type GoalState } from "@/lib/progress";
+import { update, useData } from "@/lib/store";
+import type { AppData, MaxKey } from "@/lib/types";
+import { useToday } from "@/lib/useToday";
+import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
+import { IconChevron } from "../components/Icons";
+import TopBar from "../components/TopBar";
+
+const STATE: Record<GoalState, { label: string; color: string }> = {
+  "atteint": { label: "Objectif atteint", color: "var(--accent)" },
+  "en-avance": { label: "En avance", color: "var(--accent)" },
+  "dans-les-temps": { label: "Dans les temps", color: "var(--endurance)" },
+  "en-retard": { label: "En retard", color: "var(--test)" },
+  "a-mesurer": { label: "À mesurer", color: "var(--muted)" },
+};
+
+const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
+
+export default function ProgresPage() {
+  const data = useData();
+  const today = useToday();
+  if (!today) return <TopBar />;
+
+  const prio = priorityLift(data, today);
+  const weeks = weeklyStats(data, today, 12);
+  const done = data.sessions.filter((s) => s.source !== "strava").length;
+  const last4 = weeks.slice(-4);
+  const avg4 = last4.reduce((t, w) => t + w.sessions, 0) / 4;
+
+  return (
+    <>
+      <TopBar />
+      <div className="eyebrow">Progrès</div>
+      <h1 className="display" style={{ marginTop: 6 }}>Tes lifts</h1>
+      <p className="muted" style={{ fontSize: 14, margin: "8px 0 0" }}>
+        Fixe un objectif par lift. À chaque séance de force validée, ton max d'entraînement s'ajuste, et le lift le plus
+        en retard sur son objectif reçoit des séries bonus.
+      </p>
+
+      <div className="stack" style={{ marginTop: 16 }}>
+        {LIFTS.map((l) => (
+          <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
+        ))}
+      </div>
+
+      <Link href="/tests" className="card between" style={{ marginTop: 12 }}>
+        <div>
+          <div className="item-name">Tests de référence</div>
+          <div className="item-detail">3 km, SkiErg, Metcon X, mobilité, et tests Strength</div>
+        </div>
+        <IconChevron size={18} />
+      </Link>
+
+      <h2 className="display section-title">Régularité</h2>
+      <div className="grid2" style={{ marginBottom: 12 }}>
+        <div className="count">
+          <div className="eyebrow">Séances validées</div>
+          <div className="value" style={{ marginTop: 6 }}>{done}</div>
+        </div>
+        <div className="count">
+          <div className="eyebrow">Moyenne / sem. (4 sem.)</div>
+          <div className="value" style={{ marginTop: 6 }}>{fr(avg4)}</div>
+        </div>
+      </div>
+      <div className="card">
+        <div className="eyebrow" style={{ marginBottom: 8 }}>Séances par semaine · 12 semaines</div>
+        <WeeksChart weeks={weeks} />
+      </div>
+      <div className="card">
+        <div className="eyebrow" style={{ marginBottom: 2 }}>Difficulté moyenne (RPE)</div>
+        <p className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>
+          La zone rouge (8 à 10) plusieurs semaines de suite, c'est le signal pour lever le pied.
+        </p>
+        {weeks.some((w) => w.avgRpe !== null) ? <RpeChart weeks={weeks} /> : (
+          <p className="muted" style={{ fontSize: 13 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
+        )}
+      </div>
+
+      <Ambitions data={data} />
+    </>
+  );
+}
+
+function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: AppData; today: string; priority: boolean }) {
+  const lift = LIFTS.find((l) => l.key === liftKey)!;
+  const status = goalStatus(data, liftKey, today);
+  const goal = data.goals[liftKey];
+  const current = data.maxes[liftKey];
+  const [editing, setEditing] = useState(false);
+  const perfs = data.perfs.filter((p) => p.key === liftKey).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+
+  return (
+    <div className="card" style={priority ? { borderColor: "var(--accent)" } : undefined}>
+      <div className="between" style={{ alignItems: "flex-start" }}>
+        <div>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="item-name">{lift.name}</span>
+            {priority && <span className="prio" style={{ margin: 0 }}>Priorité</span>}
+          </div>
+          <div className="faint" style={{ fontSize: 12, marginTop: 2 }}>Max d'entraînement</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div className="load" style={{ fontSize: 34 }}>{current ? fr(current) : "–"}<small>kg</small></div>
+          {goal && <div className="muted" style={{ fontSize: 12 }}>objectif {fr(goal.target)} kg · {formatShort(goal.date)}</div>}
+        </div>
+      </div>
+
+      {status && (
+        <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 12 }}>
+          <span className="status"><i style={{ background: STATE[status.state].color }} />{STATE[status.state].label}</span>
+          {status.state !== "atteint" && status.current && (
+            <span className="muted" style={{ fontSize: 12 }}>
+              Il faut +{fr(status.neededPerWeek)} kg/sem.
+              {status.trend !== null && <> · tu fais {status.trend >= 0 ? "+" : ""}{fr(status.trend)} kg/sem.</>}
+            </span>
+          )}
+        </div>
+      )}
+      {status && status.neededPct > 1.2 && status.state !== "atteint" && (
+        <div className="notice warn" style={{ marginTop: 10 }}>
+          Objectif très ambitieux : plus de 1 % de progression par semaine. Faisable en début de prépa, rare ensuite.
+        </div>
+      )}
+
+      <div style={{ marginTop: 12 }}>
+        {current || maxSeries(data, liftKey).length ? (
+          <LiftChart points={maxSeries(data, liftKey)} today={today} current={current} goal={goal} />
+        ) : (
+          <p className="muted" style={{ fontSize: 13, margin: 0 }}>Fais le test Strength ou renseigne ton max pour voir ta courbe.</p>
+        )}
+      </div>
+
+      {perfs.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div className="eyebrow">Dernières perfs</div>
+          {perfs.map((p) => (
+            <div key={p.id} className="item" style={{ padding: "6px 0" }}>
+              <span className="muted" style={{ fontSize: 13 }}>{formatShort(p.date)} · {p.source === "test" ? "test" : "séance"}</span>
+              <span style={{ fontSize: 13 }}>
+                {fr(p.load)} kg × {p.reps}{p.rpe ? ` @${p.rpe}` : ""} <span className="faint">→ {fr(p.e1rm)}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editing ? (
+        <GoalForm liftKey={liftKey} data={data} onDone={() => setEditing(false)} />
+      ) : (
+        <button className="btn small block" style={{ marginTop: 12 }} onClick={() => setEditing(true)}>
+          {goal ? "Modifier l'objectif ou le max" : "Fixer un objectif"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function GoalForm({ liftKey, data, onDone }: { liftKey: MaxKey; data: AppData; onDone: () => void }) {
+  const g = data.goals[liftKey];
+  const [target, setTarget] = useState(String(g?.target ?? ""));
+  const [when, setWhen] = useState<"paris" | "madrid" | "autre">(
+    !g || g.date === data.settings.madridDate ? "madrid" : g.date === data.settings.parisDate ? "paris" : "autre",
+  );
+  const [custom, setCustom] = useState(g?.date ?? data.settings.madridDate);
+  const [max, setMax] = useState(String(data.maxes[liftKey] ?? ""));
+  const num = (s: string) => { const n = Number(s.replace(",", ".")); return n > 0 ? n : undefined; };
+
+  function save() {
+    const date = when === "paris" ? data.settings.parisDate : when === "madrid" ? data.settings.madridDate : custom;
+    const t = num(target);
+    const m = num(max);
+    const today = new Date().toISOString().slice(0, 10);
+    update((d) => {
+      const goals = { ...d.goals };
+      if (t) goals[liftKey] = { target: t, date };
+      else delete goals[liftKey];
+      const maxes = { ...d.maxes };
+      let maxHistory = d.maxHistory;
+      if (m && m !== d.maxes[liftKey]) {
+        maxes[liftKey] = m;
+        maxHistory = [...maxHistory, { date: today, key: liftKey, value: m }];
+      }
+      return { ...d, goals, maxes, maxHistory };
+    });
+    onDone();
+  }
+
+  return (
+    <div className="liftform stack">
+      <div className="grid2">
+        <label className="field">
+          <span>Objectif 1RM (kg)</span>
+          <input className="input" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="ex. 110" />
+        </label>
+        <label className="field">
+          <span>Max actuel (kg)</span>
+          <input className="input" inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} />
+        </label>
+      </div>
+      <div className="seg">
+        {(["paris", "madrid", "autre"] as const).map((w) => (
+          <button key={w} className={when === w ? "on" : ""} onClick={() => setWhen(w)} type="button">
+            {w === "paris" ? "Paris" : w === "madrid" ? "Madrid" : "Autre date"}
+          </button>
+        ))}
+      </div>
+      {when === "autre" && (
+        <input className="input" type="date" value={custom} onChange={(e) => e.target.value && setCustom(e.target.value)} />
+      )}
+      <div className="grid2">
+        <button className="btn small ghost" onClick={onDone} type="button">Annuler</button>
+        <button className="btn small primary" onClick={save} type="button">Enregistrer</button>
+      </div>
+    </div>
+  );
+}
+
+function Ambitions({ data }: { data: AppData }) {
+  const [text, setText] = useState(data.ambitions);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setText(data.ambitions), [data.ambitions]);
+  return (
+    <>
+      <h2 className="display section-title">Ce que je veux travailler</h2>
+      <div className="card stack">
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          Tes envies et tes priorités (ex. « progresser au SkiErg », « plus de gym le samedi », « genou fragile »).
+          Le coach IA en tient compte dans chacune de ses réponses.
+        </p>
+        <textarea className="input" style={{ minHeight: 100 }} value={text}
+          onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+        <button className="btn small" disabled={text === data.ambitions}
+          onClick={() => { update((d) => ({ ...d, ambitions: text.trim() })); setSaved(true); }}>
+          {saved ? "Enregistré" : "Enregistrer"}
+        </button>
+      </div>
+    </>
+  );
+}

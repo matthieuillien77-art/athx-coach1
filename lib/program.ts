@@ -1,5 +1,6 @@
 import { addDays, diffDays, toDate, weekday } from "./dates";
 import { pctLoad } from "./calc";
+import { priorityLift } from "./progress";
 import type { AppData, MaxKey, SessionKind } from "./types";
 
 // ─────────────────────────────────────────────────────────────
@@ -94,6 +95,11 @@ export interface PlanItem {
   detail: string;
   load?: number;
   testId?: string;
+  /** Lift de compétition suivi : la saisie charge/reps/RPE ajuste le max. */
+  liftKey?: MaxKey;
+  sets?: number;
+  reps?: number;
+  priority?: boolean;
 }
 
 export interface PlanSection {
@@ -138,11 +144,25 @@ const MOBILITE_QUOTIDIENNE: PlanSection = {
 function lift(ctx: Ctx, name: string, key: MaxKey, pct: number, scheme: string, factor = 1): PlanItem {
   const load = pctLoad(ctx.data.maxes, key, pct, factor);
   const pctLabel = factor === 1 ? `${pct} %` : `${pct} % (réf. ${Math.round(factor * 100)} % du max)`;
+  const m = scheme.match(/^(\d+)\s*×\s*(\d+)/);
+  const tracked = factor === 1 && !name.startsWith("Front");
   return {
     name,
-    detail: load ? `${scheme} · ${pctLabel}` : `${scheme} · ${pctLabel} — renseigne ton max dans Tests`,
+    detail: load ? `${scheme} · ${pctLabel}` : `${scheme} · ${pctLabel} — renseigne ton max dans Progrès`,
     load,
+    liftKey: tracked ? key : undefined,
+    sets: m ? Number(m[1]) : undefined,
+    reps: m ? Number(m[2]) : key === "deadlift" && scheme.includes("3 reps") ? 3 : undefined,
   };
+}
+
+/** Série bonus pour le lift prioritaire (celui dont l'objectif est le plus exigeant). */
+function bonus(ctx: Ctx, key: MaxKey, name: string): PlanItem[] {
+  if (ctx.deload || !["accumulation", "intensification", "specifique"].includes(ctx.block.type)) return [];
+  if (priorityLift(ctx.data, ctx.date) !== key) return [];
+  const pct = ctx.block.type === "accumulation" ? 75 : 80;
+  const item = lift(ctx, `${name} · séries bonus objectif`, key, pct, "2 × 5");
+  return [{ ...item, detail: `${item.detail} · lift prioritaire pour ton objectif`, priority: true }];
 }
 
 // Paramètres de force selon le bloc et la semaine
@@ -332,6 +352,7 @@ function lowerBody(ctx: Ctx): PlanSession {
     sections: [
       { title: "Force", items: [
         lift(ctx, "Back squat", "squat", p.pct, p.scheme),
+        ...bonus(ctx, "squat", "Back squat"),
         ctx.block.type === "accumulation" || ctx.deload
           ? { name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${ctx.data.settings.dbKg} kg` }
           : lift(ctx, "Front squat", "squat", Math.max(p.pct - 15, 60), "3 × 3"),
@@ -382,6 +403,7 @@ function upperBody(ctx: Ctx): PlanSession {
       { title: "Technique", items: [{ name: "Drills jerk", detail: "8 min : dip & drive, réception" }] },
       { title: "Force", items: [
         lift(ctx, ctx.block.type === "accumulation" ? "Push jerk" : "Split jerk", "s2oh", p.pct, ctx.block.type === "accumulation" ? "5 × 3" : p.scheme),
+        ...bonus(ctx, "s2oh", "Push jerk"),
         lift(ctx, "Strict press", "s2oh", Math.max(p.pct - 5, 60), "3 × 6", 0.75),
         { name: "Tractions lestées ou strictes", detail: "4 × 5-8" },
       ]},
@@ -429,6 +451,7 @@ function posterior(ctx: Ctx): PlanSession {
     sections: [
       { title: "Force", items: [
         deadlift,
+        ...bonus(ctx, "deadlift", "Deadlift"),
         { name: "Hip thrust", detail: ctx.deload ? "2 × 10" : "3 × 10" },
       ]},
       { title: "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "10 min EMOM à 60 %" } : metcon] },

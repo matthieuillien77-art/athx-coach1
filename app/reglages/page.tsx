@@ -42,7 +42,15 @@ export default function ReglagesPage() {
 
   const setMax = (k: MaxKey, v: string) => {
     const n = Number(v.replace(",", "."));
-    update((d) => ({ ...d, maxes: { ...d.maxes, [k]: n > 0 ? n : undefined } }));
+    update((d) => {
+      if (n > 0 && n === d.maxes[k]) return d;
+      const date = new Date().toISOString().slice(0, 10);
+      return {
+        ...d,
+        maxes: { ...d.maxes, [k]: n > 0 ? n : undefined },
+        maxHistory: n > 0 ? [...d.maxHistory, { date, key: k, value: n }] : d.maxHistory,
+      };
+    });
   };
   const setSetting = <K extends keyof AppData["settings"]>(k: K, v: AppData["settings"][K]) =>
     update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }));

@@ -7,8 +7,9 @@ import { blockWeeks, daysUntil, sessionFor } from "@/lib/program";
 import { update, useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconCheck, IconChevron } from "./components/Icons";
+import FinishSheet from "./components/FinishSheet";
+import LiveSession from "./components/LiveSession";
 import LogSheet from "./components/LogSheet";
-import SessionCard from "./components/SessionCard";
 import TopBar from "./components/TopBar";
 
 export default function TodayPage() {
@@ -16,6 +17,7 @@ export default function TodayPage() {
   const today = useToday();
   const [offset, setOffset] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [finish, setFinish] = useState(false);
 
   if (!today) return <TopBar />;
 
@@ -67,7 +69,7 @@ export default function TodayPage() {
         </div>
       </div>
 
-      <SessionCard session={plan} />
+      <LiveSession session={plan} checks={data.checks[date] ?? {}} />
 
       {plan.custom && (
         <div className="notice" style={{ marginTop: 10 }}>
@@ -86,7 +88,7 @@ export default function TodayPage() {
         <div style={{ marginTop: 12 }}>
           {logged ? (
             <>
-              <button className="btn block" onClick={() => setSheet(true)}>
+              <button className="btn block" onClick={() => setFinish(true)}>
                 <IconCheck size={18} /> Séance validée · RPE {logged.rpe ?? "–"} · modifier
               </button>
               {logged.coach && (
@@ -96,11 +98,18 @@ export default function TodayPage() {
               )}
             </>
           ) : (
-            <div className="grid2">
-              <Link className="btn primary" href={`/coach?mode=seance&date=${date}`}>Dicter ma séance</Link>
-              <button className="btn" onClick={() => setSheet(true)}>Saisir à la main</button>
-            </div>
+            <button
+              className="btn primary block"
+              onClick={() => setFinish(true)}
+              disabled={!Object.values(data.checks[date] ?? {}).some((c) => c.done)}
+            >
+              Terminer la séance
+            </button>
           )}
+          <div className="grid2" style={{ marginTop: 8 }}>
+            <Link className="btn small" href={`/coach?mode=seance&date=${date}`}>Dicter au coach</Link>
+            <button className="btn small" onClick={() => setSheet(true)}>Saisie détaillée</button>
+          </div>
           <Link className="btn ghost block small" style={{ marginTop: 8 }} href={`/coach?mode=idee&date=${date}`}>
             J'ai une autre idée de séance
           </Link>
@@ -121,6 +130,8 @@ export default function TodayPage() {
           ))}
         </div>
       )}
+
+      {finish && <FinishSheet session={plan} onClose={() => setFinish(false)} />}
 
       {sheet && (
         <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />

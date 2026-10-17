@@ -77,6 +77,38 @@ export interface CoachEntry {
   output: unknown;
 }
 
+/** Coche d'un exercice pendant la séance (clé = "section-item"). */
+export interface ItemCheck {
+  done: boolean;
+  load?: number;
+  reps?: number;
+  rpe?: number;
+}
+
+/** Une perf réalisée sur un des trois lifts ATHX (séance ou test). */
+export interface LiftPerf {
+  id: string;
+  date: string;
+  key: MaxKey;
+  load: number;
+  reps: number;
+  rpe?: number;
+  e1rm: number;
+  source: "seance" | "test";
+}
+
+/** Évolution du max d'entraînement (pour les courbes). */
+export interface MaxPoint {
+  date: string;
+  key: MaxKey;
+  value: number;
+}
+
+export interface Goal {
+  target: number; // 1RM visé en kg
+  date: string; // échéance
+}
+
 export interface AppData {
   version: 1;
   updatedAt: number;
@@ -86,4 +118,9 @@ export interface AppData {
   settings: Settings;
   overrides: Record<string, Override>;
   coach: CoachEntry[];
+  checks: Record<string, Record<string, ItemCheck>>;
+  perfs: LiftPerf[];
+  maxHistory: MaxPoint[];
+  goals: Partial<Record<MaxKey, Goal>>;
+  ambitions: string; // ce que Matthieu a envie de travailler, en texte libre
 }

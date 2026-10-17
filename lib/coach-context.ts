@@ -1,5 +1,6 @@
 import { addDays, dayName, mondayOf } from "./dates";
 import { daysUntil, sessionFor, type PlanSession } from "./program";
+import { goalStatus, LIFTS, priorityLift } from "./progress";
 import { TESTS, formatValue } from "./tests";
 import type { AppData } from "./types";
 
@@ -58,6 +59,18 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
     },
     bloc: plan.block ? { nom: plan.block.name, semaine: plan.week, objectif: plan.block.goal } : "hors programme",
     maxima_1rm_estimes_kg: data.maxes,
+    objectifs_lifts: LIFTS.map(({ key, name }) => {
+      const st = goalStatus(data, key, today);
+      return st ? {
+        lift: name, objectif_kg: st.target, echeance: st.date, max_actuel: st.current,
+        statut: st.state, kg_par_semaine_necessaires: Math.round(st.neededPerWeek * 10) / 10,
+        tendance_kg_par_semaine: st.trend === null ? null : Math.round(st.trend * 10) / 10,
+      } : null;
+    }).filter(Boolean),
+    lift_prioritaire: priorityLift(data, today),
+    perfs_recentes: data.perfs.filter((p) => p.date >= addDays(today, -28))
+      .map((p) => `${p.date} ${p.key} ${p.load}kg×${p.reps}${p.rpe ? ` @${p.rpe}` : ""} (1RM est. ${p.e1rm})`),
+    ce_que_matthieu_veut_travailler: data.ambitions || undefined,
     seance_prevue_ce_jour: compact(plan),
     semaine_programme: semaine,
     jours_suivants: prochains,

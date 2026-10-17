@@ -197,3 +197,52 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 @keyframes pulse { 50% { transform: scale(1.5); opacity: .5; } }
 details > summary::-webkit-details-marker { display: none; }
 .nav a { font-size: 10.5px; }
+
+/* ── Séance cochable ─────────────────── */
+.check {
+  flex: none; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%;
+  border: 2px solid var(--line); background: transparent; display: grid; place-items: center;
+  cursor: pointer; color: var(--accent-ink); transition: background .15s, border-color .15s;
+  position: relative;
+}
+.check::after { content: ""; position: absolute; inset: -9px; } /* zone de toucher 46 px */
+.check.on { background: var(--accent); border-color: var(--accent); }
+.item-tap { all: unset; display: block; cursor: pointer; width: 100%; }
+.item-tap:disabled { cursor: default; }
+.item.live.done .item-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+.item.live.done .load { color: var(--faint); }
+.prio {
+  display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--accent); color: var(--accent-ink); border-radius: 4px; padding: 1px 5px; margin-right: 6px;
+  vertical-align: 2px;
+}
+.liftform { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.chip {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+}
+.chip b { font-family: var(--display); font-size: 20px; line-height: 1; }
+.chip small { font-size: 10px; color: var(--muted); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip.on small { color: var(--accent-ink); opacity: .7; }
+.feel {
+  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+  cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+}
+.feel b { font-family: var(--display); font-size: 22px; text-transform: uppercase; line-height: 1; }
+.feel small { font-size: 12px; color: var(--muted); }
+.feel.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.feel.on b { color: var(--accent); }
+
+/* ── Graphiques ──────────────────────── */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { font-family: var(--body); font-size: 11px; fill: var(--muted); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .goal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .series { stroke: var(--accent); stroke-width: 2; fill: none; stroke-linejoin: round; }
+.chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.chart .bar { fill: var(--endurance); }
+.chart .bar.now { fill: var(--accent); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }

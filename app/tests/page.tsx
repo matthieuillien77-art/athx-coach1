@@ -113,11 +113,15 @@ function TestCard({ def, data, today, open, onToggle }: {
     update((d) => {
       const tests = [...d.tests, result];
       const maxes = { ...d.maxes };
+      let { maxHistory, perfs } = d;
       if (def.max) {
+        const key = def.max.key;
         const latest = tests.filter((t) => t.testId === def.id).sort((a, b) => b.date.localeCompare(a.date))[0];
-        maxes[def.max.key] = estimate1RM(latest.value, def.max.reps);
+        maxes[key] = estimate1RM(latest.value, def.max.reps);
+        maxHistory = [...maxHistory, { date: latest.date, key, value: maxes[key]! }];
+        perfs = [...perfs, { id: uid(), date, key, load: v, reps: def.max.reps, rpe: 10, e1rm: estimate1RM(v, def.max.reps), source: "test" as const }];
       }
-      return { ...d, tests, maxes };
+      return { ...d, tests, maxes, maxHistory, perfs };
     });
     setValue(""); setNote(""); setError("");
   }

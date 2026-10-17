@@ -1,0 +1,197 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { PlanItem, PlanSession } from "@/lib/program";
+import { update } from "@/lib/store";
+import type { ItemCheck } from "@/lib/types";
+import { IconCheck } from "./Icons";
+import { KIND_LABEL, kindColor } from "./SessionCard";
+
+export const itemKey = (si: number, ii: number) => `${si}-${ii}`;
+
+export function checkSummary(c?: ItemCheck): string {
+  if (!c?.done) return "";
+  const parts: string[] = [];
+  if (c.load) parts.push(`${c.load.toLocaleString("fr-FR")} kg`);
+  if (c.reps) parts.push(`× ${c.reps}`);
+  if (c.rpe) parts.push(`@ RPE ${c.rpe}`);
+  return parts.join(" ");
+}
+
+export default function LiveSession({
+  session,
+  checks,
+}: {
+  session: PlanSession;
+  checks: Record<string, ItemCheck>;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const total = session.sections.reduce((t, s) => t + s.items.length, 0);
+  const done = Object.values(checks).filter((c) => c.done).length;
+
+  const setCheck = (key: string, value: ItemCheck | null) =>
+    update((d) => {
+      const day = { ...(d.checks[session.date] ?? {}) };
+      if (value) day[key] = value;
+      else delete day[key];
+      return { ...d, checks: { ...d.checks, [session.date]: day } };
+    });
+
+  return (
+    <article className="card session">
+      <div className="session-head">
+        <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
+          <span className="pill">
+            <span className="kind-dot" style={{ background: kindColor(session.kind) }} />
+            {KIND_LABEL[session.kind]}
+          </span>
+          {session.durationMin > 0 && <span className="pill">≈ {session.durationMin} min</span>}
+          {session.deload && <span className="pill">Semaine allégée</span>}
+          {session.custom && <span className="pill accent">Séance du coach</span>}
+        </div>
+        <h2 className="display">{session.title}</h2>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>{session.focus}</p>
+        {total > 0 && session.kind !== "competition" && (
+          <div style={{ marginTop: 14 }}>
+            <div className="between" style={{ fontSize: 12, marginBottom: 6 }}>
+              <span className="muted">{done === total ? "Tout est fait. Bravo." : "Coche au fur et à mesure"}</span>
+              <span className="num" style={{ fontSize: 16 }}>{done}/{total}</span>
+            </div>
+            <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
+          </div>
+        )}
+      </div>
+
+      {session.sections.map((sec, si) => (
+        <div className="session-block" key={`${sec.title}-${si}`}>
+          <div className="eyebrow">{sec.title}</div>
+          {sec.items.map((it, ii) => {
+            const key = itemKey(si, ii);
+            const c = checks[key];
+            return (
+              <Row
+                key={key}
+                item={it}
+                check={c}
+                open={open === key}
+                onOpen={() => setOpen(open === key ? null : key)}
+                onSave={(v) => { setCheck(key, v); setOpen(null); }}
+                interactive={session.kind !== "competition"}
+              />
+            );
+          })}
+        </div>
+      ))}
+    </article>
+  );
+}
+
+function Row({
+  item, check, open, onOpen, onSave, interactive,
+}: {
+  item: PlanItem;
+  check?: ItemCheck;
+  open: boolean;
+  onOpen: () => void;
+  onSave: (v: ItemCheck | null) => void;
+  interactive: boolean;
+}) {
+  const done = !!check?.done;
+  const tracked = !!item.liftKey;
+
+  function toggle() {
+    if (done) return onSave(null);
+    if (tracked) return onOpen();
+    onSave({ done: true });
+  }
+
+  return (
+    <div className={`item live ${done ? "done" : ""}`}>
+      <div className="row" style={{ alignItems: "flex-start", gap: 12, minWidth: 0, flex: 1 }}>
+        {interactive && (
+          <button
+            className={`check ${done ? "on" : ""}`}
+            onClick={toggle}
+            aria-label={done ? `Décocher ${item.name}` : `Cocher ${item.name}`}
+            aria-pressed={done}
+          >
+            {done && <IconCheck size={16} />}
+          </button>
+        )}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <button className="item-tap" onClick={tracked && interactive ? onOpen : toggle} disabled={!interactive}>
+            <div className="item-name">
+              {item.priority && <span className="prio">Objectif</span>}
+              {item.name}
+            </div>
+            <div className="item-detail">{item.detail}</div>
+            {done && checkSummary(check) && (
+              <div className="item-detail" style={{ color: "var(--accent)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
+            )}
+            {tracked && interactive && !done && !open && (
+              <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta charge et ton ressenti</div>
+            )}
+          </button>
+          {item.testId && (
+            <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
+          )}
+          {open && <LiftForm item={item} check={check} onSave={onSave} />}
+        </div>
+      </div>
+      {item.load !== undefined && (
+        <div className="load">{item.load.toLocaleString("fr-FR")}<small>kg</small></div>
+      )}
+    </div>
+  );
+}
+
+function LiftForm({ item, check, onSave }: { item: PlanItem; check?: ItemCheck; onSave: (v: ItemCheck | null) => void }) {
+  const [load, setLoad] = useState(String(check?.load ?? item.load ?? ""));
+  const [reps, setReps] = useState(String(check?.reps ?? item.reps ?? ""));
+  const [rpe, setRpe] = useState<number | undefined>(check?.rpe);
+  const num = (s: string) => {
+    const n = Number(s.replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  return (
+    <div className="liftform">
+      <div className="grid2">
+        <label className="field">
+          <span>Charge de ta meilleure série (kg)</span>
+          <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Reps</span>
+          <input className="input" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
+        </label>
+      </div>
+      <div className="field" style={{ marginTop: 10 }}>
+        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>
+          Ressenti de cette série (reps en réserve)
+        </span>
+        <div className="chips">
+          {[
+            { v: 6, l: "6", s: "4 en réserve" },
+            { v: 7, l: "7", s: "3" },
+            { v: 8, l: "8", s: "2" },
+            { v: 9, l: "9", s: "1" },
+            { v: 10, l: "10", s: "max" },
+          ].map((o) => (
+            <button key={o.v} className={`chip ${rpe === o.v ? "on" : ""}`} onClick={() => setRpe(o.v)} type="button">
+              <b>{o.l}</b>
+              <small>{o.s}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <button
+        className="btn primary block"
+        style={{ marginTop: 12 }}
+        onClick={() => onSave({ done: true, load: num(load), reps: num(reps), rpe })}
+      >
+        Valider l'exercice
+      </button>
+    </div>
+  );
+}

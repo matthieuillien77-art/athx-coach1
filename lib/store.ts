@@ -13,6 +13,11 @@ export const DEFAULT_DATA: AppData = {
   sessions: [],
   overrides: {},
   coach: [],
+  checks: {},
+  perfs: [],
+  maxHistory: [],
+  goals: {},
+  ambitions: "",
   settings: {
     category: "ATHX",
     parisDate: "2027-02-14",
@@ -46,6 +51,11 @@ function merge(raw: Partial<AppData>): AppData {
     sessions: raw.sessions ?? [],
     overrides: raw.overrides ?? {},
     coach: raw.coach ?? [],
+    checks: raw.checks ?? {},
+    perfs: raw.perfs ?? [],
+    maxHistory: raw.maxHistory ?? [],
+    goals: raw.goals ?? {},
+    ambitions: raw.ambitions ?? "",
   };
 }
 

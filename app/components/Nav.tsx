@@ -9,7 +9,7 @@ const LINKS = [
   { href: "/programme", label: "Programme", Icon: IconCalendar },
   { href: "/coach", label: "Coach", Icon: IconCoach },
   { href: "/journal", label: "Journal", Icon: IconJournal },
-  { href: "/tests", label: "Tests", Icon: IconTests },
+  { href: "/progres", label: "Progrès", Icon: IconTests },
 ];
 
 export default function Nav() {
@@ -19,7 +19,7 @@ export default function Nav() {
     <nav className="nav" aria-label="Navigation principale">
       <div className="nav-inner">
         {LINKS.map(({ href, label, Icon }) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href);
+          const on = href === "/" ? path === "/" : path.startsWith(href) || (href === "/progres" && path.startsWith("/tests"));
           return (
             <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
               <Icon />

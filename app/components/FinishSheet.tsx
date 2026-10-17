@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import type { PlanSession } from "@/lib/program";
+import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
+import { getData, uid, update } from "@/lib/store";
+import type { LiftPerf, SessionLog } from "@/lib/types";
+import { checkSummary, itemKey } from "./LiveSession";
+
+const FEEL = [
+  { rpe: 5, label: "Facile", hint: "J'aurais pu en faire beaucoup plus" },
+  { rpe: 7, label: "Correct", hint: "Exigeant mais maîtrisé" },
+  { rpe: 8, label: "Dur", hint: "J'ai dû serrer les dents" },
+  { rpe: 10, label: "À bloc", hint: "Rien dans le réservoir" },
+];
+
+export default function FinishSheet({ session, onClose }: { session: PlanSession; onClose: () => void }) {
+  const data = getData();
+  const checks = data.checks[session.date] ?? {};
+  const existing = data.sessions.find((s) => s.date === session.date && s.source !== "strava");
+  const [rpe, setRpe] = useState<number | undefined>(existing?.rpe);
+  const [duration, setDuration] = useState(String(existing?.durationMin ?? session.durationMin ?? ""));
+  const [notes, setNotes] = useState(existing?.notes ?? "");
+  const [changes, setChanges] = useState<MaxChange[] | null>(null);
+
+  const items = session.sections.flatMap((sec, si) =>
+    sec.items.map((it, ii) => ({ it, c: checks[itemKey(si, ii)] })),
+  );
+  const doneCount = items.filter((x) => x.c?.done).length;
+
+  function save() {
+    const perfs: LiftPerf[] = items
+      .filter(({ it, c }) => it.liftKey && c?.done && c.load && c.reps)
+      .map(({ it, c }) => ({
+        id: uid(),
+        date: session.date,
+        key: it.liftKey!,
+        load: c!.load!,
+        reps: c!.reps!,
+        rpe: c!.rpe,
+        e1rm: e1rmFromSet(c!.load!, c!.reps!, c!.rpe),
+        source: "seance" as const,
+      }));
+    const log: SessionLog = {
+      id: existing?.id ?? uid(),
+      date: session.date,
+      title: session.title,
+      kind: session.kind,
+      source: "plan",
+      rpe,
+      durationMin: Number(duration) || undefined,
+      notes: notes.trim() || undefined,
+      items: items.map(({ it, c }) => ({
+        name: it.name,
+        planned: it.load ? `${it.detail} · ${it.load} kg` : it.detail,
+        load: c?.load,
+        done: c?.done ? checkSummary(c) || "fait" : "non fait",
+      })),
+      coach: existing?.coach,
+    };
+    let result: MaxChange[] = [];
+    update((d) => {
+      // on remplace les perfs déjà enregistrées pour ce jour (si on revalide la séance)
+      const others = d.perfs.filter((p) => !(p.date === session.date && p.source === "seance"));
+      const already = others.length !== d.perfs.length; // séance déjà validée : on n'ajuste pas deux fois
+      const { maxes, maxHistory, changes } = already
+        ? { maxes: d.maxes, maxHistory: d.maxHistory, changes: [] as MaxChange[] }
+        : applyPerfs(d, perfs, session.date);
+      result = changes;
+      return {
+        ...d,
+        maxes,
+        maxHistory,
+        perfs: [...others, ...perfs],
+        sessions: [...d.sessions.filter((s) => s.id !== log.id), log].sort((a, b) => b.date.localeCompare(a.date)),
+      };
+    });
+    setChanges(result);
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Terminer la séance">
+        {changes ? (
+          <div className="stack">
+            <h3 className="display">Séance enregistrée</h3>
+            {changes.length > 0 ? (
+              <>
+                <p className="muted" style={{ margin: 0 }}>Ton programme s'adapte à ce que tu viens de faire :</p>
+                {changes.map((c) => (
+                  <div key={c.key} className="notice">
+                    <b style={{ color: "var(--text)" }}>{LIFTS.find((l) => l.key === c.key)?.name}</b> : max d'entraînement{" "}
+                    {c.from.toLocaleString("fr-FR")} → <b style={{ color: c.to > c.from ? "var(--accent)" : "var(--danger)" }}>{c.to.toLocaleString("fr-FR")} kg</b>
+                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                      {c.to > c.from
+                        ? `Ta série vaut un 1RM estimé de ${c.e1rm.toLocaleString("fr-FR")} kg : les prochaines charges montent.`
+                        : `Séance en dessous de ton niveau habituel : on allège un peu les prochaines charges.`}
+                    </div>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                Charges cohérentes avec ton niveau : le programme continue comme prévu.
+              </p>
+            )}
+            <button className="btn primary block" onClick={onClose}>Fermer</button>
+          </div>
+        ) : (
+          <div className="stack">
+            <div className="between">
+              <h3 className="display">Terminer la séance</h3>
+              <button className="btn small ghost" onClick={onClose}>Fermer</button>
+            </div>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+              {doneCount}/{items.length} exercices faits. C'était comment ?
+            </p>
+            <div className="grid2">
+              {FEEL.map((f) => (
+                <button key={f.rpe} className={`feel ${rpe === f.rpe ? "on" : ""}`} onClick={() => setRpe(f.rpe)}>
+                  <b>{f.label}</b>
+                  <small>{f.hint}</small>
+                </button>
+              ))}
+            </div>
+            <label className="field">
+              <span>Durée (min)</span>
+              <input className="input" inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Remarques (douleur, sensations…)</span>
+              <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </label>
+            <button className="btn primary block" onClick={save} disabled={!rpe}>
+              Enregistrer la séance
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
