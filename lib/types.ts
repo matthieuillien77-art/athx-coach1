@@ -98,7 +98,8 @@ export interface LiftPerf {
   reps: number;
   rpe?: number;
   e1rm: number;
-  source: "seance" | "test" | "manuel" | "ia";
+  source: "seance" | "test" | "manuel" | "ia" | "strava";
+  note?: string; // origine de la série (ex. strict press converti)
 }
 
 /** Perf sur n'importe quel exercice (hors S2OH / squat / deadlift, suivis à part). */
@@ -150,5 +151,6 @@ export interface AppData {
   exPerfs: ExercisePerf[];
   profile: Profile;
   stravaLastSync?: number;
+  seeds?: string[]; // imports ponctuels déjà appliqués
   stravaHistoryAt?: number; // date du dernier import complet de l'historique
 }

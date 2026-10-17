@@ -480,3 +480,4 @@ input[type="range"] { height: 40px; }
 .lab-del { all: unset; cursor: pointer; color: var(--faint); width: 40px; height: 40px; display: inline-grid; place-items: center; margin: -12px -12px -12px -8px; font-size: 18px; }
 .lab-del:hover { color: var(--danger); }
 .lab-ai { padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+.lab-date { width: 64px; line-height: 1.3; }

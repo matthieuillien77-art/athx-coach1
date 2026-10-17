@@ -91,13 +91,22 @@ export default function LiftLab({ liftKey, data, today }: { liftKey: MaxKey; dat
       {dates.length > 0 && (
         <div style={{ marginTop: 14 }}>
           <div className="eyebrow" style={{ marginBottom: 4 }}>Tes séances de {lift.short}</div>
+          {perfs.some((p) => p.note?.startsWith("strict")) && (
+            <p className="caption faint" style={{ margin: "0 0 4px" }}>
+              SP = strict press. En attendant tes premiers jerks notés, ton S2OH est estimé à strict press ÷ 0,75.
+            </p>
+          )}
           {shownDates.map((d) => (
             <div key={d} className="lab-day">
-              <div className="caption muted lab-date">{formatShort(d)}</div>
+              <div className="caption muted lab-date">
+                {formatShort(d)}
+                {perfs.some((p) => p.date === d && p.source === "strava") && <><br />Strava</>}
+                {perfs.some((p) => p.date === d && p.note === "déclaré") && <><br />déclaré</>}
+              </div>
               <div className="lab-sets">
                 {perfs.filter((p) => p.date === d).map((p) => (
                   <span key={p.id} className="lab-set">
-                    {fr(p.load)} × {p.reps}{p.rpe ? ` @${fr(p.rpe)}` : ""}
+                    {p.note?.startsWith("strict") ? `SP ${p.note.match(/\d+/)?.[0]} × ${p.reps}` : `${fr(p.load)} × ${p.reps}`}{p.rpe ? ` @${fr(p.rpe)}` : ""}
                     <span className="faint"> → {fr(p.e1rm, 0)}</span>
                     <button className="lab-del" aria-label={`Supprimer ${fr(p.load)} × ${p.reps}`}
                       onClick={() => update((x) => ({ ...x, perfs: x.perfs.filter((q) => q.id !== p.id) }))}>×</button>

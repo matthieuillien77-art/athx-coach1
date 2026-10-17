@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { applySeeds } from "./history-seed";
 import type { AppData } from "./types";
 
 const KEY = "athx-coach:v1";
@@ -44,7 +45,7 @@ function setSyncStatus(s: SyncStatus) {
 }
 
 function merge(raw: Partial<AppData>): AppData {
-  return {
+  return applySeeds({
     ...DEFAULT_DATA,
     ...raw,
     maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
@@ -60,7 +61,7 @@ function merge(raw: Partial<AppData>): AppData {
     ambitions: raw.ambitions ?? "",
     exPerfs: raw.exPerfs ?? [],
     profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
-  };
+  });
 }
 
 function load() {
@@ -68,7 +69,9 @@ function load() {
   loaded = true;
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw) state = merge(JSON.parse(raw));
+    const seeded = !raw || !(JSON.parse(raw) as AppData).seeds?.length;
+    state = merge(raw ? JSON.parse(raw) : {});
+    if (seeded) persist();
   } catch {
     // stockage indisponible : on reste en mémoire
   }
@@ -143,6 +146,8 @@ export async function pull(): Promise<void> {
       state = merge(body.data);
       persist();
       emit();
+      // l'import ponctuel vient d'être ajouté aux données du serveur : on le renvoie
+      if (!body.data.seeds?.length) { await push(); return; }
     } else if (state.updatedAt > (body.data?.updatedAt ?? 0)) {
       await push();
       return;
