@@ -5,7 +5,7 @@ export default function TopBar() {
   return (
     <header className="topbar">
       <Link href="/" className="brand">
-        <span className="brand-mark" aria-hidden>σ</span>
+        <img className="brand-mark" src="/icons/mark-96.png?v=4" alt="" width={32} height={32} />
         σθένος
       </Link>
       <Link href="/reglages" className="icon-btn" aria-label="Profil">
