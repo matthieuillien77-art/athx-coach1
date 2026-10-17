@@ -50,7 +50,7 @@ export default function TodayPage() {
           <div className="eyebrow">
             {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : offset === -1 ? "Hier" : formatLong(date).split(" ")[0]}
           </div>
-          <h1 className="display" style={{ marginTop: 4 }}>
+          <h1 className="display" style={{ marginTop: 4, fontSize: 46, whiteSpace: "nowrap" }}>
             {formatLong(date).split(" ").slice(1).join(" ")}
           </h1>
         </div>
@@ -89,7 +89,7 @@ export default function TodayPage() {
                 {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint" style={{ flex: "none", fontSize: 14 }}>{it.detail.split("·")[0].slice(0, 22)}</span>}
               </li>
             ))}
-            {items.filter((x) => !x.it.warmup).length > 4 && <li><span className="faint">+ {items.filter((x) => !x.it.warmup).length - 4} autres</span></li>}
+            {items.filter((x) => !x.it.warmup).length > 4 && <li><span className="faint">+ {items.filter((x) => !x.it.warmup).length - 4 > 1 ? `${items.filter((x) => !x.it.warmup).length - 4} autres` : "1 autre"}</span></li>}
           </ul>
         )}
 

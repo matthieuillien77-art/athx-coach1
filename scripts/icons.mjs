@@ -5,16 +5,15 @@ import { mkdirSync } from "node:fs";
 
 const sigma = `
   <g transform="translate(256 268)">
-    <circle cx="-14" cy="34" r="104" fill="none" stroke="#fff" stroke-width="40"/>
-    <path d="M-14 -70 H150" stroke="#fff" stroke-width="40" stroke-linecap="round"/>
+    <circle cx="-14" cy="34" r="104" fill="none" stroke="#17110a" stroke-width="40"/>
+    <path d="M-14 -70 H150" stroke="#17110a" stroke-width="40" stroke-linecap="round"/>
   </g>`;
 
 const svg = (pad) => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#efe8dd"/>
+  <rect width="512" height="512" fill="#11100e"/>
   <g transform="translate(${pad} ${pad}) scale(${(512 - pad * 2) / 512})">
-    <circle cx="256" cy="256" r="216" fill="#2747c9"/>
-    <circle cx="256" cy="256" r="196" fill="none" stroke="#efe8dd" stroke-width="4" opacity=".55"/>
+    <rect x="56" y="56" width="400" height="400" rx="56" fill="#f28c28"/>
     ${sigma}
   </g>
 </svg>`;

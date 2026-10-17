@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/gfs-didot/400.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-sans/700.css";
+import "@fontsource-variable/noto-serif-display/wdth.css";
+import "@fontsource/montserrat/400.css";
+import "@fontsource/montserrat/500.css";
+import "@fontsource/montserrat/600.css";
+import "@fontsource/montserrat/700.css";
+import "@fontsource/montserrat/800.css";
 import "./globals.css";
 import Nav from "./components/Nav";
 import StravaAutoSync from "./components/StravaAutoSync";
@@ -22,8 +23,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#efe8dd" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1026" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f1eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#11100e" },
   ],
   width: "device-width",
   initialScale: 1,

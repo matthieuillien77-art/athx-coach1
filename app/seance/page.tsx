@@ -50,7 +50,7 @@ export default function SeancePage() {
 
       {training && total > 0 && (
         <button className="btn primary block" style={{ marginBottom: 12 }} onClick={() => setFocus(true)}>
-          <IconFocus size={20} /> Mode focus · un exercice par écran
+          <IconFocus size={20} /> Mode focus
         </button>
       )}
 
