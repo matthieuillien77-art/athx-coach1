@@ -69,7 +69,7 @@ function load() {
   loaded = true;
   try {
     const raw = window.localStorage.getItem(KEY);
-    const seeded = !raw || !(JSON.parse(raw) as AppData).seeds?.length;
+    const seeded = !raw || ((JSON.parse(raw) as AppData).seeds?.length ?? 0) < 2;
     state = merge(raw ? JSON.parse(raw) : {});
     if (seeded) persist();
   } catch {
@@ -147,7 +147,7 @@ export async function pull(): Promise<void> {
       persist();
       emit();
       // l'import ponctuel vient d'être ajouté aux données du serveur : on le renvoie
-      if (!body.data.seeds?.length) { await push(); return; }
+      if ((body.data.seeds?.length ?? 0) < 2) { await push(); return; }
     } else if (state.updatedAt > (body.data?.updatedAt ?? 0)) {
       await push();
       return;

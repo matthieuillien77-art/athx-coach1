@@ -61,7 +61,95 @@ function exPerfs(): ExercisePerf[] {
   ];
 }
 
+/**
+ * Import complet n°2 : tous les autres exercices des séances Strava détaillées (août–sept. 2026)
+ * et les séances 2025 décrites en texte sur Strava (pas de détail série par série à l'époque).
+ * Historique seulement : trop ancien (> 6 mois) pour peser sur les max actuels.
+ */
+const SEED2_ID = "strava-historique-complet-2026-10-18";
+
+// [date, exercice, charge (null = poids du corps), reps, nombre de séries]
+type X = [string, string, number | null, number, number];
+const OTHER: X[] = [
+  // 9 août — squat + deadlift (rien d'autre)
+  // 10 août — strict press (déjà importé), KB swing, tractions, DB snatch
+  ["2026-08-10", "KB swing", 24, 6, 8], ["2026-08-10", "KB swing", 24, 10, 1],
+  ["2026-08-10", "Tractions", null, 3, 9],
+  ["2026-08-10", "DB snatch", 20, 6, 8],
+  // 24 août — épaules
+  ["2026-08-24", "DB snatch", 25, 10, 5],
+  ["2026-08-24", "Wall walk", null, 2, 5],
+  ["2026-08-24", "Push press", 30, 10, 5],
+  // 25 août — dos
+  ["2026-08-25", "Tractions", null, 6, 4],
+  ["2026-08-25", "Rowing barre", 70, 8, 4],
+  // 26 août — pecs, triceps
+  ["2026-08-26", "Dips anneaux", null, 5, 2], ["2026-08-26", "Dips anneaux", null, 4, 1], ["2026-08-26", "Dips anneaux", null, 3, 1],
+  ["2026-08-26", "Pompes", null, 60, 1],
+  ["2026-08-26", "Push press", 20, 36, 1],
+  ["2026-08-26", "Triceps poulie", 60, 20, 1], ["2026-08-26", "Triceps poulie", 50, 10, 1], ["2026-08-26", "Triceps poulie", 40, 15, 1],
+  // 29 août — jambes
+  ["2026-08-29", "Presse à cuisses", 395, 8, 1], ["2026-08-29", "Presse à cuisses", 355, 10, 1], ["2026-08-29", "Presse à cuisses", 295, 15, 1],
+  ["2026-08-29", "Presse à cuisses", 250, 15, 1], ["2026-08-29", "Presse à cuisses", 210, 10, 1], ["2026-08-29", "Presse à cuisses", 160, 30, 1],
+  // 2 sept. — tractions après le strict press
+  ["2026-09-02", "Tractions", null, 50, 1],
+  // 3 sept. — pecs + metcon
+  ["2026-09-03", "KB swing", 32, 40, 1],
+  ["2026-09-03", "Écarté poulie basse", 15, 15, 2], ["2026-09-03", "Écarté poulie basse", 15, 10, 1],
+  ["2026-09-03", "Pallof press", 15, 10, 2],
+  ["2026-09-03", "Développé poulie unilatéral", 15, 30, 3],
+  ["2026-09-03", "Burpees", null, 40, 1],
+  ["2026-09-03", "Push press", 20, 40, 1],
+  ["2026-09-03", "Devil press", 30, 32, 1],
+  // 4 sept. — après squat et deadlift
+  ["2026-09-04", "Hip thrust machine", 120, 15, 3],
+  ["2026-09-04", "Box jump", null, 50, 1],
+  ["2026-09-04", "Fentes sandbag", 20, 40, 1],
+  ["2026-09-04", "KB swing", 28, 60, 1],
+  // 9 sept.
+  ["2026-09-09", "Curl haltères", 15, 20, 6],
+  // 2025 — notes Strava : WOD Hyrox, rowing, SkiErg
+  ["2025-11-05", "Wall ball", 9, 25, 4],
+  ["2025-11-05", "Fentes chargées", 30, 25, 4],
+];
+
+const LIFTS_2025: [string, MaxKey, number, number, number][] = [
+  ["2025-10-28", "deadlift", 150, 3, 6],
+  ["2025-10-30", "squat", 110, 5, 5],
+  ["2025-10-31", "deadlift", 170, 2, 1],
+  ["2025-11-04", "deadlift", 170, 1, 1],
+  ["2025-11-05", "squat", 110, 5, 5],
+];
+
+function applySeed2(d: AppData): AppData {
+  if (d.seeds?.includes(SEED2_ID)) return d;
+  const exIds = new Set(d.exPerfs.map((p) => p.id));
+  const ex: ExercisePerf[] = [];
+  OTHER.forEach(([date, name, load, reps, n], i) => {
+    for (let k = 0; k < n; k++) {
+      const id = `sv2-${i}-${k}`;
+      if (!exIds.has(id)) ex.push(makePerf(name, date, load ?? undefined, reps, undefined, "manuel", id));
+    }
+  });
+  const ids = new Set(d.perfs.map((p) => p.id));
+  const lifts: LiftPerf[] = [];
+  LIFTS_2025.forEach(([date, key, load, reps, n], i) => {
+    for (let k = 0; k < n; k++) {
+      const id = `sv25-${i}-${k}`;
+      if (ids.has(id)) continue;
+      const p: LiftPerf = { id, date, key, load, reps, e1rm: 0, source: "strava", note: "description Strava" };
+      p.e1rm = Math.round(estimateSet(p, date).e1rm * 10) / 10;
+      lifts.push(p);
+    }
+  });
+  return { ...d, exPerfs: [...d.exPerfs, ...ex], perfs: [...d.perfs, ...lifts], seeds: [...(d.seeds ?? []), SEED2_ID] };
+}
+
 export function applySeeds(d: AppData): AppData {
+  return applySeed2(applySeed1(d));
+}
+
+function applySeed1(d: AppData): AppData {
   if (d.seeds?.includes(SEED_ID)) return d;
   const ids = new Set(d.perfs.map((p) => p.id));
   const perfs = [...d.perfs, ...liftPerfs().filter((p) => !ids.has(p.id))];
