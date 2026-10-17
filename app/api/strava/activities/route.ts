@@ -17,7 +17,7 @@ interface RawActivity {
 }
 
 export async function GET(request: NextRequest) {
-  const stored = readTokens(request);
+  const stored = await readTokens(request);
   if (!stored) return NextResponse.json({ error: "Strava non connecté" }, { status: 401 });
 
   // ?after=<epoch> (0 = tout l'historique ; par défaut les 60 derniers jours)
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       avgSpeed: a.average_speed ? Math.round(a.average_speed * 1000) / 1000 : undefined,
     }));
     const res = NextResponse.json({ activities, more });
-    if (changed) writeTokens(res, tokens);
+    if (changed) await writeTokens(res, tokens);
     return res;
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

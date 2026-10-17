@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { oauthState } from "@/lib/auth";
 import { stravaConfigured } from "@/lib/strava";
 
 export async function GET(request: NextRequest) {
@@ -11,5 +12,6 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("response_type", "code");
   url.searchParams.set("approval_prompt", "auto");
   url.searchParams.set("scope", "read,activity:read_all");
+  url.searchParams.set("state", await oauthState());
   return NextResponse.redirect(url);
 }

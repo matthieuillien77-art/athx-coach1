@@ -4,7 +4,7 @@ import { freshTokens, readTokens, writeTokens } from "@/lib/strava";
 // Fréquence cardiaque seconde par seconde d'une activité, réduite à un point toutes les 5 s.
 
 export async function GET(request: NextRequest) {
-  const stored = readTokens(request);
+  const stored = await readTokens(request);
   if (!stored) return NextResponse.json({ error: "Strava non connecté" }, { status: 401 });
   const id = request.nextUrl.searchParams.get("id");
   if (!id || !/^\d+$/.test(id)) return NextResponse.json({ error: "id invalide" }, { status: 400 });
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       }
     }
     const out = NextResponse.json({ t, hr: h });
-    if (changed) writeTokens(out, tokens);
+    if (changed) await writeTokens(out, tokens);
     return out;
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

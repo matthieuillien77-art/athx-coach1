@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { STRAVA_COOKIE } from "@/lib/strava";
+import { clearTokens } from "@/lib/strava";
 
 export async function POST() {
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete(STRAVA_COOKIE);
+  await clearTokens(res);
   return res;
 }

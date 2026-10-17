@@ -14,7 +14,7 @@ const LINKS = [
 
 export default function Nav() {
   const path = usePathname();
-  if (path === "/login" || path === "/offline") return null;
+  if (path === "/login" || path === "/offline" || path === "/strava-ok") return null;
   return (
     <nav className="nav" aria-label="Navigation principale">
       <div className="nav-inner">

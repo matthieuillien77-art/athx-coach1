@@ -1,4 +1,11 @@
 import type { NextRequest, NextResponse } from "next/server";
+import { deleteRow, getRow, putRow } from "./supabase";
+
+// Les jetons Strava sont gardés à deux endroits :
+// - un cookie (rapide, par navigateur) ;
+// - Supabase (ligne "strava"), pour que l'app installée sur l'iPhone, Safari et l'ordinateur
+//   partagent la même connexion, même si l'autorisation Strava s'est faite dans une autre fenêtre.
+const ROW = "strava";
 
 export const STRAVA_COOKIE = "athx_strava";
 
@@ -13,17 +20,25 @@ export function stravaConfigured(): boolean {
   return Boolean(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET);
 }
 
-export function readTokens(request: NextRequest): StravaTokens | null {
+export async function readTokens(request: NextRequest): Promise<StravaTokens | null> {
   const raw = request.cookies.get(STRAVA_COOKIE)?.value;
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as StravaTokens;
-  } catch {
-    return null;
+  if (raw) {
+    try {
+      return JSON.parse(raw) as StravaTokens;
+    } catch {
+      /* cookie illisible : on tente Supabase */
+    }
   }
+  return getRow<StravaTokens>(ROW);
 }
 
-export function writeTokens(res: NextResponse, tokens: StravaTokens) {
+export async function clearTokens(res: NextResponse) {
+  res.cookies.delete(STRAVA_COOKIE);
+  await deleteRow(ROW);
+}
+
+export async function writeTokens(res: NextResponse, tokens: StravaTokens) {
+  await putRow(ROW, tokens);
   res.cookies.set(STRAVA_COOKIE, JSON.stringify(tokens), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

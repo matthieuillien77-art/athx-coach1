@@ -170,10 +170,13 @@ export default function ReglagesPage() {
               <span>Connecté{strava.athlete ? ` · ${strava.athlete}` : ""}</span>
               <button className="btn small ghost" onClick={disconnect}>Déconnecter</button>
             </div>
-            <HistoryImport auto={stravaParam === "ok"} />
+            <HistoryImport auto />
           </>
         ) : strava.configured ? (
-          <a className="btn primary block" href="/api/strava/connect">Connecter Strava</a>
+          <>
+            <a className="btn primary block" href="/api/strava/connect">Connecter Strava</a>
+            <StravaDomain />
+          </>
         ) : (
           <div className="notice warn">
             Strava n'est pas encore configuré sur le serveur : ajoute STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET (voir README).
@@ -250,5 +253,18 @@ function HistoryImport({ auto }: { auto: boolean }) {
         {data.stravaHistoryAt ? "Réimporter tout l'historique" : "Importer tout mon historique Strava"}
       </button>
     </div>
+  );
+}
+
+/** Domaine exact à déclarer dans Strava (Authorization Callback Domain). */
+function StravaDomain() {
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.host), []);
+  if (!host) return null;
+  return (
+    <p className="faint" style={{ margin: 0, fontSize: 12 }}>
+      Dans strava.com/settings/api, le champ « Authorization Callback Domain » doit contenir exactement :{" "}
+      <b style={{ color: "var(--text)", userSelect: "all" }}>{host}</b>
+    </p>
   );
 }
