@@ -315,3 +315,22 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ── Strava ──────────────────────────── */
+.strava-card { border-color: rgba(252, 76, 2, 0.4); }
+.strava-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.strava-dot { width: 10px; height: 10px; border-radius: 3px; background: #fc4c02; }
+.strava-act { padding: 12px 0 4px; }
+.strava-act + .strava-act { border-top: 1px dashed var(--line); }
+.hr-badge {
+  flex: none; text-align: right; border-right: 3px solid; padding-right: 8px;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+.hr-badge b { font-family: var(--display); font-style: italic; font-size: 28px; line-height: 1; color: var(--test); }
+.hr-badge small { font-size: 11px; color: var(--muted); }
+.zonebar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--surface-2); }
+.zonebar span { display: block; height: 100%; }
+.zonelegend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.zonelegend span { display: inline-flex; align-items: center; gap: 5px; }
+.zonelegend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.zonelegend b { color: var(--text); font-weight: 600; }

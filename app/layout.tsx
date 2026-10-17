@@ -4,6 +4,7 @@ import "@fontsource/fira-sans-extra-condensed/800-italic.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import Nav from "./components/Nav";
+import StravaAutoSync from "./components/StravaAutoSync";
 import SwRegister from "./components/SwRegister";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="shell">{children}</main>
         <Nav />
         <SwRegister />
+        <StravaAutoSync />
       </body>
     </html>
   );

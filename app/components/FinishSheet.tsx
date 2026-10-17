@@ -6,6 +6,7 @@ import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
 import type { LiftPerf, SessionLog } from "@/lib/types";
 import { checkSummary, itemKey } from "./LiveSession";
+import type { StravaPrefill } from "./StravaDayCard";
 
 const FEEL = [
   { rpe: 5, label: "Facile", hint: "J'aurais pu en faire beaucoup plus" },
@@ -14,12 +15,16 @@ const FEEL = [
   { rpe: 10, label: "À bloc", hint: "Rien dans le réservoir" },
 ];
 
-export default function FinishSheet({ session, onClose }: { session: PlanSession; onClose: () => void }) {
+export default function FinishSheet({ session, onClose, prefill }: {
+  session: PlanSession;
+  onClose: () => void;
+  prefill?: StravaPrefill;
+}) {
   const data = getData();
   const checks = data.checks[session.date] ?? {};
   const existing = data.sessions.find((s) => s.date === session.date && s.source !== "strava");
-  const [rpe, setRpe] = useState<number | undefined>(existing?.rpe);
-  const [duration, setDuration] = useState(String(existing?.durationMin ?? session.durationMin ?? ""));
+  const [rpe, setRpe] = useState<number | undefined>(existing?.rpe ?? prefill?.rpe);
+  const [duration, setDuration] = useState(String(prefill?.durationMin ?? existing?.durationMin ?? session.durationMin ?? ""));
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [changes, setChanges] = useState<MaxChange[] | null>(null);
 
@@ -57,6 +62,7 @@ export default function FinishSheet({ session, onClose }: { session: PlanSession
         done: c?.done ? checkSummary(c) || "fait" : "non fait",
       })),
       coach: existing?.coach,
+      stravaId: prefill?.stravaId ?? existing?.stravaId,
     };
     let result: MaxChange[] = [];
     update((d) => {
@@ -115,7 +121,19 @@ export default function FinishSheet({ session, onClose }: { session: PlanSession
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>
               {doneCount}/{items.length} exercices faits. C'était comment ?
             </p>
+            {prefill && (
+              <div className="notice">
+                Durée reprise de Strava{prefill.avgHr ? ` · FC moyenne ${prefill.avgHr} bpm` : ""}
+                {prefill.rpe ? ` · ressenti suggéré d'après ton cardio : RPE ${prefill.rpe}. Corrige-le si besoin.` : "."}
+              </div>
+            )}
             <div className="grid2">
+              {rpe !== undefined && !FEEL.some((f) => f.rpe === rpe) && (
+                <button className="feel on" onClick={() => setRpe(rpe)}>
+                  <b>RPE {rpe}</b>
+                  <small>Suggéré par ton cardio</small>
+                </button>
+              )}
               {FEEL.map((f) => (
                 <button key={f.rpe} className={`feel ${rpe === f.rpe ? "on" : ""}`} onClick={() => setRpe(f.rpe)}>
                   <b>{f.label}</b>

@@ -2,25 +2,14 @@
 
 import { useState } from "react";
 import { formatLong, mondayOf, formatShort } from "@/lib/dates";
-import { update, uid, useData } from "@/lib/store";
-import type { SessionKind, SessionLog } from "@/lib/types";
+import { update, useData } from "@/lib/store";
+import { importStrava as runImport } from "@/lib/strava-client";
+import type { SessionLog } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { IconPlus, IconSync } from "../components/Icons";
 import LogSheet from "../components/LogSheet";
 import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import TopBar from "../components/TopBar";
-
-type StravaActivity = {
-  id: number; name: string; sport: string; date: string; distanceM: number;
-  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number;
-};
-
-function stravaKind(sport: string): SessionKind {
-  const s = sport.toLowerCase();
-  if (s.includes("weight") || s.includes("crossfit") || s.includes("workout") || s.includes("hiit")) return "mixte";
-  if (s.includes("yoga") || s.includes("pilates")) return "mobilite";
-  return "endurance";
-}
 
 export default function JournalPage() {
   const data = useData();
@@ -32,37 +21,11 @@ export default function JournalPage() {
   async function importStrava() {
     setImporting(true);
     setMessage(null);
-    try {
-      const last = data.sessions.filter((s) => s.source === "strava").map((s) => s.date).sort().pop();
-      const after = last ? Math.floor(new Date(`${last}T00:00:00`).getTime() / 1000) - 86_400 : undefined;
-      const res = await fetch(`/api/strava/activities${after ? `?after=${after}` : ""}`, { cache: "no-store" });
-      if (res.status === 401) {
-        setMessage({ text: "Strava n'est pas connecté. Va dans Réglages pour le brancher.", tone: "warn" });
-        return;
-      }
-      if (!res.ok) throw new Error();
-      const { activities } = (await res.json()) as { activities: StravaActivity[] };
-      const known = new Set(data.sessions.map((s) => s.strava?.id).filter(Boolean));
-      const fresh: SessionLog[] = activities
-        .filter((a) => !known.has(a.id))
-        .map((a) => ({
-          id: uid(),
-          date: a.date,
-          title: a.name,
-          kind: stravaKind(a.sport),
-          source: "strava",
-          durationMin: Math.round(a.movingTimeS / 60),
-          strava: { id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS, avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM },
-        }));
-      if (fresh.length) {
-        update((d) => ({ ...d, sessions: [...d.sessions, ...fresh].sort((a, b) => b.date.localeCompare(a.date)) }));
-      }
-      setMessage({ text: fresh.length ? `${fresh.length} activité(s) importée(s).` : "Rien de nouveau sur Strava." });
-    } catch {
-      setMessage({ text: "Import impossible pour le moment. Réessaie plus tard.", tone: "err" });
-    } finally {
-      setImporting(false);
-    }
+    const r = await runImport();
+    setImporting(false);
+    if (!r.ok && r.reason === "not-connected") setMessage({ text: "Strava n'est pas connecté. Va dans Réglages pour le brancher.", tone: "warn" });
+    else if (!r.ok) setMessage({ text: "Import impossible pour le moment. Réessaie plus tard.", tone: "err" });
+    else setMessage({ text: r.added ? `${r.added} activité(s) importée(s).` : "Rien de nouveau sur Strava." });
   }
 
   function remove(id: string) {

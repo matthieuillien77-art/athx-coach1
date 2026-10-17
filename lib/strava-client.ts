@@ -1,0 +1,143 @@
+"use client";
+
+import { getData, uid, update } from "./store";
+import type { AppData, SessionKind, SessionLog } from "./types";
+
+type StravaActivity = {
+  id: number; name: string; sport: string; date: string; distanceM: number;
+  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number;
+};
+
+export type ImportResult =
+  | { ok: true; added: number }
+  | { ok: false; reason: "not-connected" | "error" };
+
+export function stravaKind(sport: string): SessionKind {
+  const s = sport.toLowerCase();
+  if (s.includes("weight") || s.includes("crossfit") || s.includes("workout") || s.includes("hiit")) return "mixte";
+  if (s.includes("yoga") || s.includes("pilates")) return "mobilite";
+  return "endurance";
+}
+
+let running: Promise<ImportResult> | null = null;
+
+/** Importe les nouvelles activités Strava (sans doublons). Un seul import à la fois. */
+export function importStrava(): Promise<ImportResult> {
+  if (running) return running;
+  running = (async (): Promise<ImportResult> => {
+    try {
+      const data = getData();
+      const last = data.sessions.filter((s) => s.source === "strava").map((s) => s.date).sort().pop();
+      const after = last ? Math.floor(new Date(`${last}T00:00:00`).getTime() / 1000) - 86_400 : undefined;
+      const res = await fetch(`/api/strava/activities${after ? `?after=${after}` : ""}`, { cache: "no-store" });
+      if (res.status === 401) return { ok: false, reason: "not-connected" };
+      if (!res.ok) return { ok: false, reason: "error" };
+      const { activities } = (await res.json()) as { activities: StravaActivity[] };
+      const known = new Set(getData().sessions.map((s) => s.strava?.id).filter(Boolean));
+      const fresh: SessionLog[] = activities
+        .filter((a) => !known.has(a.id))
+        .map((a) => ({
+          id: uid(),
+          date: a.date,
+          title: a.name,
+          kind: stravaKind(a.sport),
+          source: "strava",
+          durationMin: Math.round(a.movingTimeS / 60),
+          strava: { id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS, avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM },
+        }));
+      update((d) => ({
+        ...d,
+        stravaLastSync: Date.now(),
+        sessions: fresh.length ? [...d.sessions, ...fresh].sort((a, b) => b.date.localeCompare(a.date)) : d.sessions,
+      }));
+      return { ok: true, added: fresh.length };
+    } catch {
+      return { ok: false, reason: "error" };
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+// ── Fréquence cardiaque ────────────────────────────────────────
+
+/** FC max : réglage manuel, sinon la plus haute FC vue sur Strava, sinon 190. */
+export function fcMax(data: AppData): number {
+  if (data.settings.fcMax) return data.settings.fcMax;
+  const seen = data.sessions.map((s) => s.strava?.maxHr ?? 0);
+  const m = Math.max(0, ...seen);
+  return m >= 160 ? m : 190;
+}
+
+export const ZONES = [
+  { n: 1, label: "Récup", from: 0, to: 0.6, color: "#7c80b0" },
+  { n: 2, label: "Endurance", from: 0.6, to: 0.7, color: "#3ea6ff" },
+  { n: 3, label: "Tempo", from: 0.7, to: 0.8, color: "#3ddc97" },
+  { n: 4, label: "Seuil", from: 0.8, to: 0.9, color: "#ffb020" },
+  { n: 5, label: "Max", from: 0.9, to: 9, color: "#ff5b2e" },
+];
+
+export function zoneOf(hr: number, max: number) {
+  const r = hr / max;
+  return ZONES.find((z) => r >= z.from && r < z.to) ?? ZONES[4];
+}
+
+/** RPE suggéré à partir de la FC moyenne (indicatif : à corriger selon ton ressenti). */
+export function suggestRpe(avgHr: number | undefined, max: number, kind: SessionKind): number | undefined {
+  if (!avgHr) return undefined;
+  const r = avgHr / max;
+  // en force, la FC moyenne reste basse même quand c'est dur : on décale d'un cran
+  const bonus = kind === "force" ? 1 : 0;
+  const base = r < 0.65 ? 5 : r < 0.72 ? 6 : r < 0.8 ? 7 : r < 0.86 ? 8 : r < 0.91 ? 9 : 10;
+  return Math.min(10, base + bonus);
+}
+
+export interface HrStream {
+  t: number[]; // secondes depuis le début
+  hr: number[];
+}
+
+const streamCache = new Map<number, HrStream | null>();
+
+export async function fetchHr(activityId: number): Promise<HrStream | null> {
+  if (streamCache.has(activityId)) return streamCache.get(activityId)!;
+  const res = await fetch(`/api/strava/streams?id=${activityId}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  const j = (await res.json()) as { t?: number[]; hr?: number[] };
+  const s = j.t && j.hr && j.hr.length ? { t: j.t, hr: j.hr } : null;
+  streamCache.set(activityId, s);
+  return s;
+}
+
+/**
+ * Pics d'effort : passages au-dessus de 85 % de la FC max, séparés d'au moins 60 s.
+ * Sur une séance de force ou un metcon, chaque pic correspond en général à une série ou un round.
+ */
+export function detectEfforts(s: HrStream, max: number) {
+  const thr = 0.85 * max;
+  const efforts: { start: number; end: number; peak: number }[] = [];
+  let cur: { start: number; end: number; peak: number } | null = null;
+  for (let i = 0; i < s.hr.length; i++) {
+    if (s.hr[i] >= thr) {
+      if (cur && s.t[i] - cur.end <= 60) {
+        cur.end = s.t[i];
+        cur.peak = Math.max(cur.peak, s.hr[i]);
+      } else {
+        if (cur) efforts.push(cur);
+        cur = { start: s.t[i], end: s.t[i], peak: s.hr[i] };
+      }
+    }
+  }
+  if (cur) efforts.push(cur);
+  return efforts;
+}
+
+export function timeInZones(s: HrStream, max: number) {
+  const secs = ZONES.map(() => 0);
+  for (let i = 1; i < s.hr.length; i++) {
+    const dt = Math.min(30, s.t[i] - s.t[i - 1]);
+    secs[zoneOf(s.hr[i], max).n - 1] += dt;
+  }
+  return secs;
+}

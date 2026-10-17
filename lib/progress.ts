@@ -139,7 +139,9 @@ export function weeklyStats(data: AppData, today: string, weeks = 12): WeekStat[
   return Array.from({ length: weeks }, (_, i) => {
     const monday = addDays(start, i * 7);
     const sunday = addDays(monday, 6);
-    const list = data.sessions.filter((s) => s.date >= monday && s.date <= sunday && s.kind !== "repos");
+    const linked = new Set(data.sessions.map((s) => s.stravaId).filter(Boolean));
+    const list = data.sessions.filter((s) => s.date >= monday && s.date <= sunday && s.kind !== "repos"
+      && !(s.source === "strava" && linked.has(s.strava?.id)));
     const rpes = list.map((s) => s.rpe).filter((r): r is number => typeof r === "number");
     return {
       monday,

@@ -130,6 +130,19 @@ export default function ReglagesPage() {
         </p>
       </div>
 
+      <h2 className="display section-title">Cardio</h2>
+      <div className="card stack">
+        <label className="field">
+          <span>FC max (bpm) — laisse vide pour la déduire de tes activités Strava</span>
+          <input className="input" inputMode="numeric" placeholder="ex. 192" defaultValue={data.settings.fcMax ?? ""}
+            key={`fc-${data.settings.fcMax}`}
+            onBlur={(e) => { const n = Number(e.target.value); setSetting("fcMax", n >= 140 && n <= 230 ? n : undefined); }} />
+        </label>
+        <p className="faint" style={{ margin: 0, fontSize: 12 }}>
+          Sert aux zones cardio, aux pics d'effort et au ressenti suggéré quand tu valides une séance avec Strava.
+        </p>
+      </div>
+
       <h2 className="display section-title">Compétitions</h2>
       <div className="card grid2">
         <label className="field">

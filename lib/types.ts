@@ -8,6 +8,7 @@ export interface Settings {
   madridDate: string;
   sandbagKg: number;
   dbKg: number;
+  fcMax?: number;
 }
 
 export interface TestResult {
@@ -36,6 +37,8 @@ export interface SessionLog {
   notes?: string;
   items?: SetLog[];
   coach?: { score: number; verdict: string; resume: string };
+  /** Activité Strava rattachée à cette séance du programme. */
+  stravaId?: number;
   strava?: {
     id: number;
     sport: string;
@@ -123,4 +126,5 @@ export interface AppData {
   maxHistory: MaxPoint[];
   goals: Partial<Record<MaxKey, Goal>>;
   ambitions: string; // ce que Matthieu a envie de travailler, en texte libre
+  stravaLastSync?: number;
 }

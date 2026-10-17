@@ -10,6 +10,7 @@ import { IconCheck, IconChevron } from "./components/Icons";
 import FinishSheet from "./components/FinishSheet";
 import LiveSession from "./components/LiveSession";
 import LogSheet from "./components/LogSheet";
+import StravaDayCard, { type StravaPrefill } from "./components/StravaDayCard";
 import VerseCard from "./components/VerseCard";
 import TopBar from "./components/TopBar";
 
@@ -19,6 +20,7 @@ export default function TodayPage() {
   const [offset, setOffset] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [finish, setFinish] = useState(false);
+  const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
 
   if (!today) return <TopBar />;
 
@@ -120,21 +122,31 @@ export default function TodayPage() {
       )}
 
       {strava.length > 0 && (
-        <div className="card" style={{ marginTop: 12 }}>
-          <div className="eyebrow" style={{ marginBottom: 6 }}>Strava ce jour-là</div>
-          {strava.map((s) => (
-            <div key={s.id} className="item">
-              <div className="item-name">{s.title}</div>
-              <div className="muted" style={{ fontSize: 13 }}>
-                {s.strava && s.strava.distanceM > 0 ? `${(s.strava.distanceM / 1000).toFixed(1)} km · ` : ""}
-                {s.durationMin} min{s.strava?.avgHr ? ` · ${s.strava.avgHr} bpm` : ""}
-              </div>
-            </div>
-          ))}
-        </div>
+        <StravaDayCard
+          data={data}
+          activities={strava}
+          plan={plan}
+          linkedId={logged?.stravaId}
+          onUse={(p) => {
+            // séance d'endurance : l'activité Strava suffit, on coche tout
+            if (plan.kind === "endurance") {
+              update((d) => {
+                const day: Record<string, { done: boolean }> = { ...(d.checks[date] ?? {}) };
+                plan.sections.forEach((sec, si) => sec.items.forEach((_, ii) => {
+                  day[`${si}-${ii}`] = { ...(day[`${si}-${ii}`] ?? {}), done: true };
+                }));
+                return { ...d, checks: { ...d.checks, [date]: day } };
+              });
+            }
+            setPrefill(p);
+            setFinish(true);
+          }}
+        />
       )}
 
-      {finish && <FinishSheet session={plan} onClose={() => setFinish(false)} />}
+      {finish && (
+        <FinishSheet session={plan} prefill={prefill} onClose={() => { setFinish(false); setPrefill(undefined); }} />
+      )}
 
       {sheet && (
         <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />
