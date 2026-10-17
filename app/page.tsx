@@ -50,7 +50,7 @@ export default function TodayPage() {
           <div className="eyebrow">
             {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : offset === -1 ? "Hier" : formatLong(date).split(" ")[0]}
           </div>
-          <h1 className="display" style={{ marginTop: 4, fontSize: 46, whiteSpace: "nowrap" }}>
+          <h1 className="display" style={{ marginTop: 4, fontSize: 38, whiteSpace: "nowrap" }}>
             {formatLong(date).split(" ").slice(1).join(" ")}
           </h1>
         </div>
