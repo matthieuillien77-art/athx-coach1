@@ -467,3 +467,16 @@ input[type="range"] { height: 40px; }
   .rest { margin-top: 10px; padding: 10px 14px; }
   .rest .num { font-size: 48px; }
 }
+
+/* ── Labo des lifts ──────────────────── */
+.lab { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lab-est { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lab-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.lab-grid > * { min-width: 0; }
+.lab-day { display: flex; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--line); align-items: baseline; }
+.lab-date { flex: none; width: 56px; }
+.lab-sets { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; min-width: 0; }
+.lab-set { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.lab-del { all: unset; cursor: pointer; color: var(--faint); width: 40px; height: 40px; display: inline-grid; place-items: center; margin: -12px -12px -12px -8px; font-size: 18px; }
+.lab-del:hover { color: var(--danger); }
+.lab-ai { padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }

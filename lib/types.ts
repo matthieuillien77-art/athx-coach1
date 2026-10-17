@@ -98,7 +98,7 @@ export interface LiftPerf {
   reps: number;
   rpe?: number;
   e1rm: number;
-  source: "seance" | "test";
+  source: "seance" | "test" | "manuel" | "ia";
 }
 
 /** Perf sur n'importe quel exercice (hors S2OH / squat / deadlift, suivis à part). */

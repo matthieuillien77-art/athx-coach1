@@ -31,6 +31,10 @@ Un écart n'est pas forcément négatif : s'il était justifié (fatigue, douleu
 - points forts et risques (fatigue cumulée, interférence avec la séance du lendemain, blessure, manque de spécificité).
 - seance_ajustee : la meilleure version de son idée pour son objectif (garde son envie si possible, corrige volume/intensité/ordre). Exercices avec détail précis (séries × reps, charges en kg calculées depuis ses maxima si utile, allures, durées).
 - quand : la date (AAAA-MM-JJ) où la placer de façon optimale dans les 7 prochains jours.`,
+  max: `MODE "Max théorique" : Matthieu veut connaître son 1RM théorique sur un lift précis (indiqué dans le contexte, champ lift_cible).
+1) series : si son message décrit des séances (texte libre, souvent dicté), extrais CHAQUE série de travail de ce lift : date (AAAA-MM-JJ, déduite si possible, sinon la date du jour du contexte), charge en kg, reps, RPE (0 si inconnu ; convertis « il en restait 2 » en RPE 8, « à fond » en RPE 10). N'invente rien : liste vide si le message ne décrit pas de séries. Ignore les séries d'échauffement évidentes.
+2) Estime son 1RM théorique (max_estime, basse, haute) à partir de TOUTES les séries : celles du contexte (series_connues) et celles que tu viens d'extraire. Raisonne comme un coach de force : séries lourdes et récentes d'abord, RPE, fatigue, spécificité du mouvement (S2OH = meilleur style entre push press, push jerk et split jerk), écart avec l'estimation par formules fournie (estimation_formules). Arrondis à 0,5 kg.
+3) confiance : faible / moyenne / bonne. explication : 2-3 phrases, concrètes, chiffrées. conseil_charge : la charge de travail à viser à sa prochaine séance de ce lift (ex. « 5 × 3 à 117,5 kg ») en tenant compte de son objectif.`,
   question: `MODE "Question" : réponds à la question de Matthieu sur son entraînement, sa préparation ou la compétition. Réponse claire et actionnable (8 phrases maximum), puis 1 à 4 points à retenir.`,
 } as const;
 

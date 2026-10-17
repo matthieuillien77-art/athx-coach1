@@ -42,7 +42,39 @@ const KINDS = ["force", "endurance", "mixte", "mobilite", "test", "repos"];
 
 const strArr = { type: "array", items: { type: "string" } };
 
+export interface MaxResult {
+  series: { date: string; charge: number; reps: number; rpe: number }[];
+  max_estime: number;
+  basse: number;
+  haute: number;
+  confiance: "faible" | "moyenne" | "bonne";
+  explication: string;
+  conseil_charge: string;
+}
+
 export const SCHEMAS = {
+  max: {
+    type: "object",
+    additionalProperties: false,
+    required: ["series", "max_estime", "basse", "haute", "confiance", "explication", "conseil_charge"],
+    properties: {
+      series: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["date", "charge", "reps", "rpe"],
+          properties: { date: { type: "string" }, charge: { type: "number" }, reps: { type: "integer" }, rpe: { type: "number" } },
+        },
+      },
+      max_estime: { type: "number" },
+      basse: { type: "number" },
+      haute: { type: "number" },
+      confiance: { type: "string", enum: ["faible", "moyenne", "bonne"] },
+      explication: { type: "string" },
+      conseil_charge: { type: "string" },
+    },
+  },
   seance: {
     type: "object",
     additionalProperties: false,

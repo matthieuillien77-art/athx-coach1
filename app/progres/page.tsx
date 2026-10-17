@@ -10,6 +10,7 @@ import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
+import LiftLab from "../components/LiftLab";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
 
@@ -59,8 +60,8 @@ export default function ProgresPage() {
 
       <h2 className="display section-title">Tes lifts ATHX</h2>
       <p className="muted" style={{ fontSize: 14, margin: "0" }}>
-        Fixe un objectif par lift. À chaque séance de force validée, ton max d'entraînement s'ajuste, et le lift le plus
-        en retard sur son objectif reçoit des séries bonus.
+        Note tes séances (même anciennes) : ton max théorique est calculé avec plusieurs formules ou par le coach IA,
+        et toutes les charges du programme se calent dessus. Le lift le plus en retard sur son objectif reçoit des séries bonus.
       </p>
 
       <div className="stack" style={{ marginTop: 16 }}>
@@ -112,7 +113,6 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
   const goal = data.goals[liftKey];
   const current = data.maxes[liftKey];
   const [editing, setEditing] = useState(false);
-  const perfs = data.perfs.filter((p) => p.key === liftKey).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   // record récent : le dernier max enregistré est le plus haut jamais atteint (moins de 3 semaines)
   const hist = data.maxHistory.filter((h) => h.key === liftKey);
   const lastH = hist[hist.length - 1];
@@ -163,19 +163,7 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
         )}
       </div>
 
-      {perfs.length > 0 && (
-        <div style={{ marginTop: 8 }}>
-          <div className="eyebrow">Dernières perfs</div>
-          {perfs.map((p) => (
-            <div key={p.id} className="item" style={{ padding: "6px 0" }}>
-              <span className="muted" style={{ fontSize: 14 }}>{formatShort(p.date)} · {p.source === "test" ? "test" : "séance"}</span>
-              <span style={{ fontSize: 14 }}>
-                {fr(p.load)} kg × {p.reps}{p.rpe ? ` @${p.rpe}` : ""} <span className="faint">→ {fr(p.e1rm)}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <LiftLab liftKey={liftKey} data={data} today={today} />
 
       {editing ? (
         <GoalForm liftKey={liftKey} data={data} onDone={() => setEditing(false)} />
