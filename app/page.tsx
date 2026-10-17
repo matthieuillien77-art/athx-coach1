@@ -4,47 +4,57 @@ import Link from "next/link";
 import { useState } from "react";
 import { addDays, formatLong } from "@/lib/dates";
 import { blockWeeks, daysUntil, sessionFor } from "@/lib/program";
-import { update, useData } from "@/lib/store";
+import { weeklyStreak } from "@/lib/streak";
+import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconCheck, IconChevron } from "./components/Icons";
-import FinishSheet from "./components/FinishSheet";
-import LiveSession from "./components/LiveSession";
-import LogSheet from "./components/LogSheet";
-import StravaDayCard, { type StravaPrefill } from "./components/StravaDayCard";
-import VerseCard from "./components/VerseCard";
+import { itemKey } from "./components/LiveSession";
+import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
+import VerseCard from "./components/VerseCard";
 
 export default function TodayPage() {
   const data = useData();
   const today = useToday();
   const [offset, setOffset] = useState(0);
-  const [sheet, setSheet] = useState(false);
-  const [finish, setFinish] = useState(false);
-  const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
 
   if (!today) return <TopBar />;
 
   const date = addDays(today, offset);
   const plan = sessionFor(data, date);
+  const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
   const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
   const paris = daysUntil(today, data.settings.parisDate);
   const madrid = daysUntil(today, data.settings.madridDate);
+  const streak = weeklyStreak(data, today);
+
+  const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: itemKey(si, ii) })));
+  const done = items.filter((x) => checks[x.key]?.done).length;
+  const training = plan.kind !== "repos" && plan.kind !== "competition";
+  const href = `/seance${offset === 0 ? "" : `?date=${date}`}`;
+
+  const cta = logged
+    ? { label: `Séance validée · RPE ${logged.rpe ?? "–"}`, primary: false }
+    : done > 0
+      ? { label: `Reprendre la séance · ${done}/${items.length}`, primary: true }
+      : { label: offset === 0 ? "Commencer la séance" : "Voir la séance", primary: offset === 0 };
 
   return (
     <>
       <TopBar />
+      <VerseCard date={today} />
 
       <div className="between" style={{ alignItems: "flex-end" }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div className="eyebrow">
-            {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : offset === -1 ? "Hier" : formatLong(date)}
+            {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : offset === -1 ? "Hier" : formatLong(date).split(" ")[0]}
           </div>
-          <h1 className="display" style={{ marginTop: 6 }}>
+          <h1 className="display" style={{ marginTop: 4 }}>
             {formatLong(date).split(" ").slice(1).join(" ")}
           </h1>
         </div>
-        <div className="row">
+        <div className="row" style={{ flex: "none" }}>
           <button className="icon-btn" aria-label="Jour précédent" onClick={() => setOffset((o) => o - 1)}>
             <IconChevron dir="left" size={18} />
           </button>
@@ -53,104 +63,94 @@ export default function TodayPage() {
           </button>
         </div>
       </div>
+      <p className="muted" style={{ margin: "6px 0 16px", fontSize: 14 }}>
+        {plan.block ? `${plan.block.name} · semaine ${plan.week}/${blockWeeks(plan.block)}` : " "}
+      </p>
 
-      {plan.block && (
-        <p className="muted" style={{ margin: "8px 0 16px", fontSize: 14 }}>
-          {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}
-        </p>
-      )}
-      {!plan.block && <div style={{ height: 16 }} />}
-
-      <VerseCard date={today} />
-
-      <div className="grid2" style={{ marginBottom: 14 }}>
-        <div className={`count paris ${paris <= 30 ? "hot" : ""}`}>
-          <div className="eyebrow">Paris · 14 fév</div>
-          <div className="value" style={{ marginTop: 6 }}>J−{paris}</div>
+      {/* La séance du jour, avant tout */}
+      <article className="card today-card" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
+        <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <span className="pill">
+            <span className="kind-dot" style={{ background: kindColor(plan.kind) }} />
+            {KIND_LABEL[plan.kind]}
+          </span>
+          {plan.durationMin > 0 && <span className="pill">≈ {plan.durationMin} min</span>}
+          {plan.deload && <span className="pill">Semaine allégée</span>}
+          {plan.custom && <span className="pill accent">Séance du coach</span>}
         </div>
-        <div className="count madrid">
-          <div className="eyebrow">Madrid · mai</div>
+        <h2 className="display">{plan.title}</h2>
+        <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{plan.focus}</p>
+
+        {items.length > 0 && (
+          <ul className="preview">
+            {items.slice(0, 4).map(({ it, key }) => (
+              <li key={key} className={checks[key]?.done ? "done" : ""}>
+                <span>{it.name}</span>
+                {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint" style={{ flex: "none", fontSize: 13 }}>{it.detail.split("·")[0].slice(0, 22)}</span>}
+              </li>
+            ))}
+            {items.length > 4 && <li><span className="faint">+ {items.length - 4} exercice{items.length - 4 > 1 ? "s" : ""}</span></li>}
+          </ul>
+        )}
+
+        {training && items.length > 0 && !logged && done > 0 && (
+          <div className="progress" style={{ marginTop: 12 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
+        )}
+
+        {training ? (
+          <Link className={`btn block ${cta.primary ? "primary" : ""}`} style={{ marginTop: 14 }} href={href}>
+            {logged && <IconCheck size={18} />} {cta.label}
+          </Link>
+        ) : plan.kind === "repos" ? (
+          <p className="faint" style={{ margin: "12px 0 0", fontSize: 13 }}>
+            Le repos fait partie du plan : cette journée compte dans ta série.
+          </p>
+        ) : null}
+      </article>
+
+      {strava.length > 0 && training && !logged?.stravaId && (
+        <Link href={href} className="notice between" style={{ marginTop: 10 }}>
+          <span><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />
+            {strava.length} activité{strava.length > 1 ? "s" : ""} Strava ce jour-là : rattache-la à ta séance.</span>
+          <IconChevron size={16} />
+        </Link>
+      )}
+
+      <hr className="meander" />
+
+      <div className="grid3">
+        <div className={`count ${paris <= 30 && paris >= 0 ? "hot" : ""}`}>
+          <div className="eyebrow">Paris</div>
+          <div className="value" style={{ marginTop: 6 }}>J−{paris}</div>
+          <small>14 février</small>
+        </div>
+        <div className="count">
+          <div className="eyebrow">Madrid</div>
           <div className="value" style={{ marginTop: 6 }}>J−{madrid}</div>
+          <small>mai 2027</small>
+        </div>
+        <div className="count">
+          <div className="eyebrow">Série</div>
+          <div className="value" style={{ marginTop: 6 }}>{streak.weeks}</div>
+          <small>semaine{streak.weeks > 1 ? "s" : ""} tenue{streak.weeks > 1 ? "s" : ""}</small>
         </div>
       </div>
 
-      <LiveSession session={plan} checks={data.checks[date] ?? {}} />
-
-      {plan.custom && (
-        <div className="notice" style={{ marginTop: 10 }}>
-          {plan.reason ?? "Séance remplacée."}{" "}
-          <button
-            className="btn small ghost"
-            style={{ height: 28, padding: "0 8px" }}
-            onClick={() => update((d) => { const o = { ...d.overrides }; delete o[date]; return { ...d, overrides: o }; })}
-          >
-            Revenir au plan
-          </button>
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="between">
+          <span className="item-name">Cette semaine</span>
+          <span className="num" style={{ fontSize: 22 }}>{streak.current.done}/{streak.current.planned}</span>
         </div>
-      )}
-
-      {plan.kind !== "repos" && plan.kind !== "competition" && (
-        <div style={{ marginTop: 12 }}>
-          {logged ? (
-            <>
-              <button className="btn block" onClick={() => setFinish(true)}>
-                <IconCheck size={18} /> Séance validée · RPE {logged.rpe ?? "–"} · modifier
-              </button>
-              {logged.coach && (
-                <div className="notice" style={{ marginTop: 10 }}>
-                  <b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}
-                </div>
-              )}
-            </>
-          ) : (
-            <button
-              className="btn primary block"
-              onClick={() => setFinish(true)}
-              disabled={!Object.values(data.checks[date] ?? {}).some((c) => c.done)}
-            >
-              Terminer la séance
-            </button>
-          )}
-          <div className="grid2" style={{ marginTop: 8 }}>
-            <Link className="btn small" href={`/coach?mode=seance&date=${date}`}>Dicter au coach</Link>
-            <button className="btn small" onClick={() => setSheet(true)}>Saisie détaillée</button>
-          </div>
-          <Link className="btn ghost block small" style={{ marginTop: 8 }} href={`/coach?mode=idee&date=${date}`}>
-            J'ai une autre idée de séance
-          </Link>
+        <div className="streak" aria-label="Huit dernières semaines">
+          {streak.marks.map((m) => <i key={m.monday} className={m.mark} title={m.monday} />)}
         </div>
-      )}
-
-      {strava.length > 0 && (
-        <StravaDayCard
-          data={data}
-          activities={strava}
-          plan={plan}
-          linkedId={logged?.stravaId}
-          onUse={(p) => {
-            // séance d'endurance : l'activité Strava suffit, on coche tout
-            if (plan.kind === "endurance") {
-              update((d) => {
-                const day: Record<string, { done: boolean }> = { ...(d.checks[date] ?? {}) };
-                plan.sections.forEach((sec, si) => sec.items.forEach((_, ii) => {
-                  day[`${si}-${ii}`] = { ...(day[`${si}-${ii}`] ?? {}), done: true };
-                }));
-                return { ...d, checks: { ...d.checks, [date]: day } };
-              });
-            }
-            setPrefill(p);
-            setFinish(true);
-          }}
-        />
-      )}
-
-      {finish && (
-        <FinishSheet session={plan} prefill={prefill} onClose={() => { setFinish(false); setPrefill(undefined); }} />
-      )}
-
-      {sheet && (
-        <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />
-      )}
+        <p className="faint" style={{ margin: "8px 0 0", fontSize: 12 }}>
+          {streak.current.held
+            ? "Semaine tenue. Les jours de repos comptent aussi."
+            : `Encore ${streak.current.planned - streak.current.done} séance${streak.current.planned - streak.current.done > 1 ? "s" : ""} pour tenir la semaine.`}
+          {" "}{streak.jokerLeft ? "Joker du bloc disponible." : "Joker du bloc utilisé."}
+        </p>
+      </div>
     </>
   );
 }

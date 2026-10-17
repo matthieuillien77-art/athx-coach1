@@ -37,3 +37,30 @@ export const IconCoach = ({ size }: P) => (
 export const IconUser = ({ size }: P) => (
   <svg {...base(size)}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
 );
+export const IconHome = ({ size }: P) => (
+  <svg {...base(size)}><path d="M3 10.5 12 4l9 6.5" /><path d="M5.5 9v11h13V9" /><path d="M10 20v-5h4v5" /></svg>
+);
+export const IconBarbell = ({ size }: P) => (
+  <svg {...base(size)}><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /></svg>
+);
+export const IconFocus = ({ size }: P) => (
+  <svg {...base(size)}><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" /><circle cx="12" cy="12" r="2.5" /></svg>
+);
+export const IconClose = ({ size }: P) => (
+  <svg {...base(size)}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+/** Couronne de laurier : réservée aux records. */
+export const IconLaurel = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M11.5 21.5C6.8 20.6 3.5 16.6 3.5 11.8c0-2.4.8-4.6 2.1-6.3l.8.6C5.2 7.6 4.5 9.6 4.5 11.8c0 4.3 3 7.9 7.2 8.7z" />
+    <path d="M12.5 21.5c4.7-.9 8-4.9 8-9.7 0-2.4-.8-4.6-2.1-6.3l-.8.6c1.2 1.5 1.9 3.5 1.9 5.7 0 4.3-3 7.9-7.2 8.7z" />
+    <ellipse cx="5.3" cy="6.6" rx="1.4" ry="2.6" transform="rotate(-15 5.3 6.6)" />
+    <ellipse cx="3.6" cy="11" rx="1.4" ry="2.6" transform="rotate(-50 3.6 11)" />
+    <ellipse cx="4.6" cy="15.6" rx="1.4" ry="2.6" transform="rotate(-75 4.6 15.6)" />
+    <ellipse cx="7.8" cy="19.2" rx="1.4" ry="2.6" transform="rotate(-100 7.8 19.2)" />
+    <ellipse cx="18.7" cy="6.6" rx="1.4" ry="2.6" transform="rotate(15 18.7 6.6)" />
+    <ellipse cx="20.4" cy="11" rx="1.4" ry="2.6" transform="rotate(50 20.4 11)" />
+    <ellipse cx="19.4" cy="15.6" rx="1.4" ry="2.6" transform="rotate(75 19.4 15.6)" />
+    <ellipse cx="16.2" cy="19.2" rx="1.4" ry="2.6" transform="rotate(100 16.2 19.2)" />
+  </svg>
+);

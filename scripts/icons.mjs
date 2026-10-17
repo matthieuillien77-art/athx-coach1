@@ -4,21 +4,17 @@ import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
 const sigma = `
-  <g transform="translate(256 268) skewX(-12)">
-    <circle cx="-14" cy="34" r="104" fill="none" stroke="#fff" stroke-width="52"/>
-    <path d="M-14 -70 H150" stroke="#fff" stroke-width="52" stroke-linecap="round"/>
+  <g transform="translate(256 268)">
+    <circle cx="-14" cy="34" r="104" fill="none" stroke="#fff" stroke-width="40"/>
+    <path d="M-14 -70 H150" stroke="#fff" stroke-width="40" stroke-linecap="round"/>
   </g>`;
 
 const svg = (pad) => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff5b2e"/><stop offset="1" stop-color="#ff4d8d"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="#0f1130"/>
+  <rect width="512" height="512" fill="#efe8dd"/>
   <g transform="translate(${pad} ${pad}) scale(${(512 - pad * 2) / 512})">
-    <rect x="40" y="40" width="432" height="432" rx="104" fill="url(#g)"/>
+    <circle cx="256" cy="256" r="216" fill="#2747c9"/>
+    <circle cx="256" cy="256" r="196" fill="none" stroke="#efe8dd" stroke-width="4" opacity=".55"/>
     ${sigma}
   </g>
 </svg>`;

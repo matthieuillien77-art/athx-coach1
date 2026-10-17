@@ -5,6 +5,7 @@ import { formatShort } from "@/lib/dates";
 import { COMMON_EXERCISES, exerciseStats, formatPerf, makePerf, type ExerciseStat } from "@/lib/exercises";
 import { uid, update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
+import { IconLaurel } from "./Icons";
 
 const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
@@ -64,7 +65,10 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
                     {s.weighted ? fr(s.best?.e1rm ?? 0) : s.best?.reps ?? "–"}
                     <small>{s.weighted ? "kg" : "reps"}</small>
                   </div>
-                  <div className="faint" style={{ fontSize: 11 }}>{s.weighted ? "1RM estimé" : "record"}</div>
+                  <div className="faint" style={{ fontSize: 11 }}>
+                    {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
+                    {s.weighted ? "1RM estimé" : "record"}
+                  </div>
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@ import type { LiftPerf, SessionLog } from "@/lib/types";
 import { makePerf } from "@/lib/exercises";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
+import { IconLaurel } from "./Icons";
 
 const FEEL = [
   { rpe: 5, label: "Facile", hint: "J'aurais pu en faire beaucoup plus" },
@@ -100,9 +101,10 @@ export default function FinishSheet({ session, onClose, prefill }: {
               <>
                 <p className="muted" style={{ margin: 0 }}>Ton programme s'adapte à ce que tu viens de faire :</p>
                 {changes.map((c) => (
-                  <div key={c.key} className="notice">
+                  <div key={c.key} className="notice" style={c.to > c.from ? { borderLeftColor: "var(--gold)" } : undefined}>
+                    {c.to > c.from && <span className="laurel" style={{ marginRight: 6 }}><IconLaurel size={16} /></span>}
                     <b style={{ color: "var(--text)" }}>{LIFTS.find((l) => l.key === c.key)?.name}</b> : max d'entraînement{" "}
-                    {c.from.toLocaleString("fr-FR")} → <b style={{ color: c.to > c.from ? "var(--accent)" : "var(--danger)" }}>{c.to.toLocaleString("fr-FR")} kg</b>
+                    {c.from.toLocaleString("fr-FR")} → <b style={{ color: c.to > c.from ? "var(--gold)" : "var(--danger)" }}>{c.to.toLocaleString("fr-FR")} kg</b>
                     <div style={{ fontSize: 12, marginTop: 4 }}>
                       {c.to > c.from
                         ? `Ta série vaut un 1RM estimé de ${c.e1rm.toLocaleString("fr-FR")} kg : les prochaines charges montent.`

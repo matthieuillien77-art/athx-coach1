@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCalendar, IconCoach, IconJournal, IconTests, IconToday } from "./Icons";
+import { IconBarbell, IconCalendar, IconCoach, IconHome, IconTests } from "./Icons";
 
 const LINKS = [
-  { href: "/", label: "Aujourd'hui", Icon: IconToday },
+  { href: "/", label: "Aujourd'hui", Icon: IconHome },
   { href: "/programme", label: "Programme", Icon: IconCalendar },
+  { href: "/seance", label: "Séance", Icon: IconBarbell, cta: true },
   { href: "/coach", label: "Coach", Icon: IconCoach },
-  { href: "/journal", label: "Journal", Icon: IconJournal },
   { href: "/progres", label: "Progrès", Icon: IconTests },
 ];
 
@@ -18,11 +18,13 @@ export default function Nav() {
   return (
     <nav className="nav" aria-label="Navigation principale">
       <div className="nav-inner">
-        {LINKS.map(({ href, label, Icon }) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href) || (href === "/progres" && path.startsWith("/tests"));
+        {LINKS.map(({ href, label, Icon, cta }) => {
+          const on = href === "/"
+            ? path === "/"
+            : path.startsWith(href) || (href === "/progres" && (path.startsWith("/tests") || path.startsWith("/journal")));
           return (
-            <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
-              <Icon />
+            <Link key={href} href={href} className={`${on ? "on" : ""} ${cta ? "cta" : ""}`} aria-current={on ? "page" : undefined}>
+              {cta ? <span className="cta-disc"><Icon size={24} /></span> : <Icon />}
               {label}
             </Link>
           );

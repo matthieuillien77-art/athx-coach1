@@ -8,7 +8,7 @@ import { update, useData } from "@/lib/store";
 import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
-import { IconChevron } from "../components/Icons";
+import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
@@ -37,9 +37,27 @@ export default function ProgresPage() {
   return (
     <>
       <TopBar />
-      <div className="eyebrow">Progrès</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Tes lifts ATHX</h1>
-      <p className="muted" style={{ fontSize: 14, margin: "8px 0 0" }}>
+      <h1 className="display" style={{ marginTop: 6 }}>Progrès</h1>
+
+      <div className="grid2" style={{ marginTop: 16 }}>
+        <Link href="/journal" className="card between" style={{ margin: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="item-name">Journal</div>
+            <div className="item-detail">{data.sessions.length} séance{data.sessions.length > 1 ? "s" : ""}</div>
+          </div>
+          <IconChevron size={18} />
+        </Link>
+        <Link href="/tests" className="card between" style={{ margin: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="item-name">Tests</div>
+            <div className="item-detail">{data.tests.length} résultat{data.tests.length > 1 ? "s" : ""}</div>
+          </div>
+          <IconChevron size={18} />
+        </Link>
+      </div>
+
+      <h2 className="display section-title">Tes lifts ATHX</h2>
+      <p className="muted" style={{ fontSize: 14, margin: "0" }}>
         Fixe un objectif par lift. À chaque séance de force validée, ton max d'entraînement s'ajuste, et le lift le plus
         en retard sur son objectif reçoit des séries bonus.
       </p>
@@ -53,13 +71,6 @@ export default function ProgresPage() {
       <h2 className="display section-title">Tous mes exercices</h2>
       <ExerciseList data={data} today={today} />
 
-      <Link href="/tests" className="card between" style={{ marginTop: 12 }}>
-        <div>
-          <div className="item-name">Tests de référence</div>
-          <div className="item-detail">3 km, SkiErg, Metcon X, mobilité, et tests Strength</div>
-        </div>
-        <IconChevron size={18} />
-      </Link>
 
       <h2 className="display section-title">Course &amp; cardio</h2>
       <RunCardio data={data} today={today} />
@@ -101,6 +112,11 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
   const current = data.maxes[liftKey];
   const [editing, setEditing] = useState(false);
   const perfs = data.perfs.filter((p) => p.key === liftKey).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  // record récent : le dernier max enregistré est le plus haut jamais atteint (moins de 3 semaines)
+  const hist = data.maxHistory.filter((h) => h.key === liftKey);
+  const lastH = hist[hist.length - 1];
+  const record = hist.length >= 2 && lastH && lastH.value >= Math.max(...hist.map((h) => h.value))
+    && lastH.value > hist[0].value && (Date.parse(today) - Date.parse(lastH.date)) / 864e5 <= 21;
 
   return (
     <div className="card" style={priority ? { borderColor: "var(--accent)" } : undefined}>
@@ -113,7 +129,10 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
           <div className="faint" style={{ fontSize: 12, marginTop: 2 }}>Max d'entraînement</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div className="load" style={{ fontSize: 34 }}>{current ? fr(current) : "–"}<small>kg</small></div>
+          <div className={`load ${record ? "record" : ""}`} style={{ fontSize: 36 }}>
+            {record && <span className="laurel" style={{ marginRight: 6 }} title="Record"><IconLaurel size={22} /></span>}
+            {current ? fr(current) : "–"}<small>kg</small>
+          </div>
           {goal && <div className="muted" style={{ fontSize: 12 }}>objectif {fr(goal.target)} kg · {formatShort(goal.date)}</div>}
         </div>
       </div>

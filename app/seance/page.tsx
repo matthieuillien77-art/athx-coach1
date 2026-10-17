@@ -1,0 +1,142 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { formatLong } from "@/lib/dates";
+import { blockWeeks, sessionFor } from "@/lib/program";
+import { update, useData } from "@/lib/store";
+import { useQueryParam, useToday } from "@/lib/useToday";
+import FinishSheet from "../components/FinishSheet";
+import FocusMode from "../components/FocusMode";
+import { IconCheck, IconFocus } from "../components/Icons";
+import LiveSession from "../components/LiveSession";
+import LogSheet from "../components/LogSheet";
+import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
+import TopBar from "../components/TopBar";
+
+export default function SeancePage() {
+  const data = useData();
+  const today = useToday();
+  const dateParam = useQueryParam("date");
+  const focusParam = useQueryParam("focus");
+  const [sheet, setSheet] = useState(false);
+  const [finish, setFinish] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
+
+  useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
+
+  if (!today) return <TopBar />;
+
+  const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
+  const plan = sessionFor(data, date);
+  const checks = data.checks[date] ?? {};
+  const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
+  const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
+  const training = plan.kind !== "repos" && plan.kind !== "competition";
+  const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
+
+  return (
+    <>
+      <TopBar />
+      <div className="eyebrow">{date === today ? "Séance du jour" : "Séance"}</div>
+      <h1 className="display" style={{ marginTop: 6 }}>{formatLong(date)}</h1>
+      {plan.block && (
+        <p className="muted" style={{ margin: "6px 0 16px", fontSize: 14 }}>
+          {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}
+        </p>
+      )}
+      {!plan.block && <div style={{ height: 16 }} />}
+
+      {training && total > 0 && (
+        <button className="btn primary block" style={{ marginBottom: 12 }} onClick={() => setFocus(true)}>
+          <IconFocus size={20} /> Mode focus · un exercice par écran
+        </button>
+      )}
+
+      <LiveSession session={plan} checks={checks} />
+
+      {plan.custom && (
+        <div className="notice" style={{ marginTop: 10 }}>
+          {plan.reason ?? "Séance remplacée."}{" "}
+          <button
+            className="btn small ghost"
+            onClick={() => update((d) => { const o = { ...d.overrides }; delete o[date]; return { ...d, overrides: o }; })}
+          >
+            Revenir au plan
+          </button>
+        </div>
+      )}
+
+      {training && (
+        <div style={{ marginTop: 12 }}>
+          {logged ? (
+            <>
+              <button className="btn block" onClick={() => setFinish(true)}>
+                <IconCheck size={18} /> Séance validée · RPE {logged.rpe ?? "–"} · modifier
+              </button>
+              {logged.coach && (
+                <div className="notice" style={{ marginTop: 10 }}>
+                  <b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}
+                </div>
+              )}
+            </>
+          ) : (
+            <button
+              className="btn primary block"
+              onClick={() => setFinish(true)}
+              disabled={!Object.values(checks).some((c) => c.done)}
+            >
+              Terminer la séance
+            </button>
+          )}
+          <div className="grid2" style={{ marginTop: 8 }}>
+            <Link className="btn small" href={`/coach?mode=seance&date=${date}`}>Dicter au coach</Link>
+            <button className="btn small" onClick={() => setSheet(true)}>Saisie détaillée</button>
+          </div>
+          <Link className="btn ghost block small" style={{ marginTop: 8 }} href={`/coach?mode=idee&date=${date}`}>
+            J'ai une autre idée de séance
+          </Link>
+        </div>
+      )}
+
+      {strava.length > 0 && (
+        <StravaDayCard
+          data={data}
+          activities={strava}
+          plan={plan}
+          linkedId={logged?.stravaId}
+          onUse={(p) => {
+            // séance d'endurance : l'activité Strava suffit, on coche tout
+            if (plan.kind === "endurance") {
+              update((d) => {
+                const day: Record<string, { done: boolean }> = { ...(d.checks[date] ?? {}) };
+                plan.sections.forEach((sec, si) => sec.items.forEach((_, ii) => {
+                  day[`${si}-${ii}`] = { ...(day[`${si}-${ii}`] ?? {}), done: true };
+                }));
+                return { ...d, checks: { ...d.checks, [date]: day } };
+              });
+            }
+            setPrefill(p);
+            setFinish(true);
+          }}
+        />
+      )}
+
+      {focus && (
+        <FocusMode
+          session={plan}
+          checks={checks}
+          onClose={() => setFocus(false)}
+          onFinish={() => { setFocus(false); setFinish(true); }}
+        />
+      )}
+
+      {finish && (
+        <FinishSheet session={plan} prefill={prefill} onClose={() => { setFinish(false); setPrefill(undefined); }} />
+      )}
+
+      {sheet && <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />}
+    </>
+  );
+}

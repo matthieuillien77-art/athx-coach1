@@ -1,14 +1,16 @@
 import { verseOfDay } from "@/lib/verses";
 
+/** Verset du jour : une ligne discrète, dépliable. */
 export default function VerseCard({ date }: { date: string }) {
   const v = verseOfDay(date);
   return (
-    <figure className={`verse ${v.text.length > 120 ? "long" : ""}`} aria-label="Verset du jour">
-      <blockquote>{v.text}</blockquote>
-      <figcaption>
+    <details className="verse">
+      <summary aria-label="Verset du jour, toucher pour lire">
+        <span className="vtext">{v.text}</span>
         <cite>{v.ref}</cite>
-        <span>{v.theme} · Louis Segond 1910</span>
-      </figcaption>
-    </figure>
+      </summary>
+      <blockquote>{v.text}</blockquote>
+      <div className="vmeta"><cite>{v.ref}</cite> · {v.theme} · Louis Segond 1910</div>
+    </details>
   );
 }

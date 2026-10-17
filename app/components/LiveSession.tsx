@@ -19,6 +19,15 @@ export function checkSummary(c?: ItemCheck): string {
   return parts.join(" ");
 }
 
+export function setItemCheck(date: string, key: string, value: ItemCheck | null) {
+  update((d) => {
+    const day = { ...(d.checks[date] ?? {}) };
+    if (value) day[key] = value;
+    else delete day[key];
+    return { ...d, checks: { ...d.checks, [date]: day } };
+  });
+}
+
 export default function LiveSession({
   session,
   checks,
@@ -30,13 +39,7 @@ export default function LiveSession({
   const total = session.sections.reduce((t, s) => t + s.items.length, 0);
   const done = Object.values(checks).filter((c) => c.done).length;
 
-  const setCheck = (key: string, value: ItemCheck | null) =>
-    update((d) => {
-      const day = { ...(d.checks[session.date] ?? {}) };
-      if (value) day[key] = value;
-      else delete day[key];
-      return { ...d, checks: { ...d.checks, [session.date]: day } };
-    });
+  const setCheck = (key: string, value: ItemCheck | null) => setItemCheck(session.date, key, value);
 
   return (
     <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
@@ -151,7 +154,7 @@ function Row({
   );
 }
 
-function LiftForm({ item, check, onSave, optional }: {
+export function LiftForm({ item, check, onSave, optional }: {
   item: PlanItem; check?: ItemCheck; onSave: (v: ItemCheck | null) => void; optional?: boolean;
 }) {
   const plannedReps = item.reps ?? (Number(item.detail.match(/\d+\s*×\s*(\d+)/)?.[1] ?? "") || undefined);

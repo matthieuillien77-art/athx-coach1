@@ -3,10 +3,10 @@
 // - pages : réseau d'abord, puis cache, puis page /offline
 // - API : jamais mises en cache
 
-const VERSION = "sthenos-v4";
+const VERSION = "sthenos-v5";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
-const PRECACHE = ["/", "/programme", "/journal", "/tests", "/reglages", "/coach", "/progres", "/offline", "/manifest.webmanifest"];
+const PRECACHE = ["/", "/programme", "/journal", "/tests", "/reglages", "/coach", "/progres", "/seance", "/offline", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

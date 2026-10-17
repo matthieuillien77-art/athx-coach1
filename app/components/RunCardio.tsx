@@ -75,10 +75,10 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
           </label>
         </div>
         {[
-          { l: "Z2 endurance", v: z.z2, c: "#3ea6ff" },
-          { l: "Z3 tempo", v: z.z3, c: "#3ddc97" },
-          { l: "Z4 seuil", v: z.z4, c: "#ffb020" },
-          { l: "Z5 max", v: z.z5, c: "#ff5b2e" },
+          { l: "Z2 endurance", v: z.z2, c: "var(--force)" },
+          { l: "Z3 tempo", v: z.z3, c: "var(--mobilite)" },
+          { l: "Z4 seuil", v: z.z4, c: "var(--endurance)" },
+          { l: "Z5 max", v: z.z5, c: "var(--test)" },
         ].map((r) => (
           <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
             <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l}</span>
