@@ -9,6 +9,7 @@ import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { IconChevron } from "../components/Icons";
+import ExerciseList from "../components/ExerciseList";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
 
@@ -37,7 +38,7 @@ export default function ProgresPage() {
     <>
       <TopBar />
       <div className="eyebrow">Progrès</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Tes lifts</h1>
+      <h1 className="display" style={{ marginTop: 6 }}>Tes lifts ATHX</h1>
       <p className="muted" style={{ fontSize: 14, margin: "8px 0 0" }}>
         Fixe un objectif par lift. À chaque séance de force validée, ton max d'entraînement s'ajuste, et le lift le plus
         en retard sur son objectif reçoit des séries bonus.
@@ -48,6 +49,9 @@ export default function ProgresPage() {
           <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
         ))}
       </div>
+
+      <h2 className="display section-title">Tous mes exercices</h2>
+      <ExerciseList data={data} today={today} />
 
       <Link href="/tests" className="card between" style={{ marginTop: 12 }}>
         <div>

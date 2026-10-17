@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pull, push, replaceAll, update, useData, useSyncStatus } from "@/lib/store";
-import type { AppData, Category, MaxKey } from "@/lib/types";
+import type { AppData } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
 import { importStravaHistory } from "@/lib/strava-client";
@@ -26,10 +26,6 @@ const SYNC_LABEL = {
   locked: "Accès refusé",
 };
 
-const DEFAULTS: Record<Category, { dbKg: number; sandbagKg: number }> = {
-  ATHX: { dbKg: 20, sandbagKg: 50 },
-  PRO: { dbKg: 22.5, sandbagKg: 70 },
-};
 
 export default function ReglagesPage() {
   const data = useData();
@@ -42,20 +38,6 @@ export default function ReglagesPage() {
     fetch("/api/strava/status").then((r) => (r.ok ? r.json() : null)).then(setStrava).catch(() => setStrava(null));
   }, [stravaParam]);
 
-  const setMax = (k: MaxKey, v: string) => {
-    const n = Number(v.replace(",", "."));
-    update((d) => {
-      if (n > 0 && n === d.maxes[k]) return d;
-      const date = new Date().toISOString().slice(0, 10);
-      return {
-        ...d,
-        maxes: { ...d.maxes, [k]: n > 0 ? n : undefined },
-        maxHistory: n > 0 ? [...d.maxHistory, { date, key: k, value: n }] : d.maxHistory,
-      };
-    });
-  };
-  const setSetting = <K extends keyof AppData["settings"]>(k: K, v: AppData["settings"][K]) =>
-    update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }));
 
   async function disconnect() {
     await fetch("/api/strava/disconnect", { method: "POST" });
@@ -66,7 +48,7 @@ export default function ReglagesPage() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `athx-coach-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `sthenos-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -86,78 +68,9 @@ export default function ReglagesPage() {
   return (
     <>
       <TopBar />
-      <div className="eyebrow">Réglages</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Ton profil</h1>
+      <h1 className="display" style={{ marginTop: 6 }}>Profil</h1>
 
-      <h2 className="display section-title">Catégorie</h2>
-      <div className="card stack">
-        <div className="seg" role="tablist">
-          {(["ATHX", "PRO"] as Category[]).map((c) => (
-            <button
-              key={c}
-              className={data.settings.category === c ? "on" : ""}
-              onClick={() => update((d) => ({ ...d, settings: { ...d.settings, category: c, ...DEFAULTS[c] } }))}
-            >
-              Individual {c}
-            </button>
-          ))}
-        </div>
-        <div className="grid2">
-          <label className="field">
-            <span>Haltères Metcon X (kg)</span>
-            <input className="input" inputMode="decimal" value={data.settings.dbKg}
-              onChange={(e) => setSetting("dbKg", Number(e.target.value.replace(",", ".")) || 0)} />
-          </label>
-          <label className="field">
-            <span>Sandbag (kg)</span>
-            <input className="input" inputMode="decimal" value={data.settings.sandbagKg}
-              onChange={(e) => setSetting("sandbagKg", Number(e.target.value.replace(",", ".")) || 0)} />
-          </label>
-        </div>
-      </div>
-
-      <h2 className="display section-title">Maxima (1RM estimés)</h2>
-      <div className="card stack">
-        <div className="grid3">
-          {([["s2oh", "S2OH"], ["squat", "Squat"], ["deadlift", "Deadlift"]] as [MaxKey, string][]).map(([k, label]) => (
-            <label key={k} className="field">
-              <span>{label} (kg)</span>
-              <input className="input" inputMode="decimal" defaultValue={data.maxes[k] ?? ""}
-                key={`${k}-${data.maxes[k]}`} onBlur={(e) => setMax(k, e.target.value)} />
-            </label>
-          ))}
-        </div>
-        <p className="faint" style={{ margin: 0, fontSize: 12 }}>
-          Mis à jour automatiquement par les tests. Tu peux les corriger à la main.
-        </p>
-      </div>
-
-      <h2 className="display section-title">Cardio</h2>
-      <div className="card stack">
-        <label className="field">
-          <span>FC max (bpm) — laisse vide pour la déduire de tes activités Strava</span>
-          <input className="input" inputMode="numeric" placeholder="ex. 192" defaultValue={data.settings.fcMax ?? ""}
-            key={`fc-${data.settings.fcMax}`}
-            onBlur={(e) => { const n = Number(e.target.value); setSetting("fcMax", n >= 140 && n <= 230 ? n : undefined); }} />
-        </label>
-        <p className="faint" style={{ margin: 0, fontSize: 12 }}>
-          Sert aux zones cardio, aux pics d'effort et au ressenti suggéré quand tu valides une séance avec Strava.
-        </p>
-      </div>
-
-      <h2 className="display section-title">Compétitions</h2>
-      <div className="card grid2">
-        <label className="field">
-          <span>ATHX Paris</span>
-          <input className="input" type="date" value={data.settings.parisDate}
-            onChange={(e) => e.target.value && setSetting("parisDate", e.target.value)} />
-        </label>
-        <label className="field">
-          <span>ATHX Madrid</span>
-          <input className="input" type="date" value={data.settings.madridDate}
-            onChange={(e) => e.target.value && setSetting("madridDate", e.target.value)} />
-        </label>
-      </div>
+      <ProfileCard data={data} />
 
       <h2 className="display section-title">Strava</h2>
       <div className="card stack">
@@ -273,5 +186,70 @@ function StravaDomain({ domain }: { domain?: string }) {
         </>
       )}
     </p>
+  );
+}
+
+function ProfileCard({ data }: { data: AppData }) {
+  const p = data.profile;
+  const setP = (patch: Partial<AppData["profile"]>) => update((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
+  const num = (s: string) => { const n = Number(s.replace(",", ".")); return n > 0 ? n : undefined; };
+  const bmi = p.heightCm && p.weightKg ? p.weightKg / (p.heightCm / 100) ** 2 : undefined;
+  const lastWeigh = p.weightLog[p.weightLog.length - 1];
+
+  return (
+    <div className="card stack">
+      <div className="row" style={{ gap: 14 }}>
+        <div className="avatar" aria-hidden>{(p.firstName[0] ?? "") + (p.lastName[0] ?? "")}</div>
+        <div>
+          <div className="display" style={{ fontSize: 28 }}>{p.firstName} {p.lastName}</div>
+          <div className="muted" style={{ fontSize: 13 }}>
+            {p.heightCm ? `${(p.heightCm / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} m` : ""}
+            {p.heightCm && p.weightKg ? " · " : ""}
+            {p.weightKg ? `${p.weightKg.toLocaleString("fr-FR")} kg` : ""}
+          </div>
+        </div>
+      </div>
+      <div className="grid2">
+        <label className="field">
+          <span>Prénom</span>
+          <input className="input" defaultValue={p.firstName} key={`fn-${p.firstName}`}
+            onBlur={(e) => e.target.value.trim() && setP({ firstName: e.target.value.trim() })} />
+        </label>
+        <label className="field">
+          <span>Nom</span>
+          <input className="input" defaultValue={p.lastName} key={`ln-${p.lastName}`}
+            onBlur={(e) => setP({ lastName: e.target.value.trim() })} />
+        </label>
+      </div>
+      <div className="grid2">
+        <label className="field">
+          <span>Taille (cm)</span>
+          <input className="input" inputMode="numeric" defaultValue={p.heightCm ?? ""} key={`h-${p.heightCm}`}
+            onBlur={(e) => setP({ heightCm: num(e.target.value) })} />
+        </label>
+        <label className="field">
+          <span>Poids (kg)</span>
+          <input className="input" inputMode="decimal" defaultValue={p.weightKg ?? ""} key={`w-${p.weightKg}`}
+            onBlur={(e) => {
+              const kg = num(e.target.value);
+              if (!kg || kg === p.weightKg) return;
+              const date = new Date().toISOString().slice(0, 10);
+              update((d) => ({
+                ...d,
+                profile: {
+                  ...d.profile,
+                  weightKg: kg,
+                  weightLog: [...d.profile.weightLog.filter((w) => w.date !== date), { date, kg }],
+                },
+              }));
+            }} />
+        </label>
+      </div>
+      <p className="faint" style={{ margin: 0, fontSize: 12 }}>
+        {lastWeigh ? `Poids mis à jour le ${lastWeigh.date.split("-").reverse().join("/")}. ` : ""}
+        {bmi ? `IMC ${bmi.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} (peu parlant chez un athlète de force). ` : ""}
+        Le coach IA tient compte de ton poids, par exemple pour la force relative.
+      </p>
+    </div>
   );
 }

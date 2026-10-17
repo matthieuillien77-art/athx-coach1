@@ -101,6 +101,26 @@ export interface LiftPerf {
   source: "seance" | "test";
 }
 
+/** Perf sur n'importe quel exercice (hors S2OH / squat / deadlift, suivis à part). */
+export interface ExercisePerf {
+  id: string;
+  date: string;
+  name: string;
+  load?: number; // kg ; absent pour un exercice au poids du corps
+  reps?: number;
+  rpe?: number;
+  e1rm?: number;
+  source: "seance" | "manuel";
+}
+
+export interface Profile {
+  firstName: string;
+  lastName: string;
+  heightCm?: number;
+  weightKg?: number;
+  weightLog: { date: string; kg: number }[];
+}
+
 /** Évolution du max d'entraînement (pour les courbes). */
 export interface MaxPoint {
   date: string;
@@ -127,6 +147,8 @@ export interface AppData {
   maxHistory: MaxPoint[];
   goals: Partial<Record<MaxKey, Goal>>;
   ambitions: string; // ce que Matthieu a envie de travailler, en texte libre
+  exPerfs: ExercisePerf[];
+  profile: Profile;
   stravaLastSync?: number;
   stravaHistoryAt?: number; // date du dernier import complet de l'historique
 }

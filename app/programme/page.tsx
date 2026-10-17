@@ -8,6 +8,7 @@ import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconCheck, IconChevron } from "../components/Icons";
 import { kindColor } from "../components/SessionCard";
+import ProgramSettings from "../components/ProgramSettings";
 import TopBar from "../components/TopBar";
 
 export default function ProgrammePage() {
@@ -122,8 +123,11 @@ export default function ProgrammePage() {
         ))}
       </div>
 
+      <h2 className="display section-title">Réglages du programme</h2>
+      <ProgramSettings data={data} />
+
       <p className="faint" style={{ fontSize: 12, marginTop: 16 }}>
-        Les charges sont calculées à partir de tes maxima. Mets-les à jour dans <Link href="/tests" style={{ textDecoration: "underline" }}>Tests</Link>.
+        Les charges sont calculées à partir de tes maxima. Mets-les à jour dans <Link href="/progres" style={{ textDecoration: "underline" }}>Progrès</Link>.
       </p>
     </>
   );

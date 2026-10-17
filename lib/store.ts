@@ -18,6 +18,8 @@ export const DEFAULT_DATA: AppData = {
   maxHistory: [],
   goals: {},
   ambitions: "",
+  exPerfs: [],
+  profile: { firstName: "Matthieu", lastName: "Illien", heightCm: 183, weightKg: 95, weightLog: [] },
   settings: {
     category: "ATHX",
     parisDate: "2027-02-14",
@@ -56,6 +58,8 @@ function merge(raw: Partial<AppData>): AppData {
     maxHistory: raw.maxHistory ?? [],
     goals: raw.goals ?? {},
     ambitions: raw.ambitions ?? "",
+    exPerfs: raw.exPerfs ?? [],
+    profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
   };
 }
 

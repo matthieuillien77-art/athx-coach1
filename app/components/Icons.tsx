@@ -34,3 +34,6 @@ export const IconSync = ({ size }: P) => (
 export const IconCoach = ({ size }: P) => (
   <svg {...base(size)}><path d="M12 3a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4z" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 );
+export const IconUser = ({ size }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+);

@@ -99,6 +99,8 @@ function Row({
 }) {
   const done = !!check?.done;
   const tracked = !!item.liftKey;
+  // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
+  const loadable = !tracked && !item.testId && (item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
 
   function toggle() {
     if (done) return onSave(null);
@@ -120,7 +122,7 @@ function Row({
           </button>
         )}
         <div style={{ minWidth: 0, flex: 1 }}>
-          <button className="item-tap" onClick={tracked && interactive ? onOpen : toggle} disabled={!interactive}>
+          <button className="item-tap" onClick={(tracked || loadable) && interactive ? onOpen : toggle} disabled={!interactive}>
             <div className="item-name">
               {item.priority && <span className="prio">Objectif</span>}
               {item.name}
@@ -132,11 +134,14 @@ function Row({
             {tracked && interactive && !done && !open && (
               <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta charge et ton ressenti</div>
             )}
+            {loadable && interactive && !done && !open && (
+              <div className="item-detail" style={{ opacity: 0.55, fontSize: 12 }}>Touche pour noter charge et reps (facultatif)</div>
+            )}
           </button>
           {item.testId && (
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
-          {open && <LiftForm item={item} check={check} onSave={onSave} />}
+          {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} />}
         </div>
       </div>
       {item.load !== undefined && (
@@ -146,9 +151,13 @@ function Row({
   );
 }
 
-function LiftForm({ item, check, onSave }: { item: PlanItem; check?: ItemCheck; onSave: (v: ItemCheck | null) => void }) {
-  const [load, setLoad] = useState(String(check?.load ?? item.load ?? ""));
-  const [reps, setReps] = useState(String(check?.reps ?? item.reps ?? ""));
+function LiftForm({ item, check, onSave, optional }: {
+  item: PlanItem; check?: ItemCheck; onSave: (v: ItemCheck | null) => void; optional?: boolean;
+}) {
+  const plannedReps = item.reps ?? (Number(item.detail.match(/\d+\s*×\s*(\d+)/)?.[1] ?? "") || undefined);
+  const plannedLoad = item.load ?? (Number(item.detail.match(/(\d+(?:[.,]\d+)?)\s*kg/)?.[1]?.replace(",", ".") ?? "") || undefined);
+  const [load, setLoad] = useState(String(check?.load ?? plannedLoad ?? ""));
+  const [reps, setReps] = useState(String(check?.reps ?? plannedReps ?? ""));
   const [rpe, setRpe] = useState<number | undefined>(check?.rpe);
   const num = (s: string) => {
     const n = Number(s.replace(",", "."));
@@ -158,7 +167,7 @@ function LiftForm({ item, check, onSave }: { item: PlanItem; check?: ItemCheck; 
     <div className="liftform">
       <div className="grid2">
         <label className="field">
-          <span>Charge de ta meilleure série (kg)</span>
+          <span>{optional ? "Charge (kg) — vide si poids du corps" : "Charge de ta meilleure série (kg)"}</span>
           <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
         </label>
         <label className="field">

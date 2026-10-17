@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { aerobicEfficiency, fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary, runWeeks } from "@/lib/run-profile";
+import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { EfficiencyChart, KmChart } from "./Charts";
 
@@ -60,7 +61,19 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
       </div>
 
       <div className="card">
-        <div className="between"><span className="item-name">Tes zones cardio</span><span className="faint" style={{ fontSize: 12 }}>FC max {z.max} bpm</span></div>
+        <div className="between">
+          <span className="item-name">Tes zones cardio</span>
+          <label className="row" style={{ gap: 6, fontSize: 12 }}>
+            <span className="faint">FC max</span>
+            <input className="input" style={{ width: 70, height: 32, fontSize: 14, padding: "0 8px" }} inputMode="numeric"
+              defaultValue={data.settings.fcMax ?? ""} placeholder={String(z.max)} key={`fc-${data.settings.fcMax}`}
+              aria-label="FC max (laisse vide pour la déduire de Strava)"
+              onBlur={(e) => {
+                const n = Number(e.target.value);
+                update((d) => ({ ...d, settings: { ...d.settings, fcMax: n >= 140 && n <= 230 ? n : undefined } }));
+              }} />
+          </label>
+        </div>
         {[
           { l: "Z2 endurance", v: z.z2, c: "#3ea6ff" },
           { l: "Z3 tempo", v: z.z3, c: "#3ddc97" },

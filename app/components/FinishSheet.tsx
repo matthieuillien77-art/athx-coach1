@@ -5,6 +5,7 @@ import type { PlanSession } from "@/lib/program";
 import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
 import type { LiftPerf, SessionLog } from "@/lib/types";
+import { makePerf } from "@/lib/exercises";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
 
@@ -46,6 +47,10 @@ export default function FinishSheet({ session, onClose, prefill }: {
         e1rm: e1rmFromSet(c!.load!, c!.reps!, c!.rpe),
         source: "seance" as const,
       }));
+    // tous les autres exercices notés (charge et/ou reps) : suivis dans « Tous mes exercices »
+    const exPerfs = items
+      .filter(({ it, c }) => !it.liftKey && !it.testId && c?.done && (c.load || c.reps))
+      .map(({ it, c }) => makePerf(it.name, session.date, c!.load, c!.reps, c!.rpe, "seance", uid()));
     const log: SessionLog = {
       id: existing?.id ?? uid(),
       date: session.date,
@@ -78,6 +83,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
         maxes,
         maxHistory,
         perfs: [...others, ...perfs],
+        exPerfs: [...d.exPerfs.filter((p) => !(p.date === session.date && p.source === "seance")), ...exPerfs],
         sessions: [...d.sessions.filter((s) => s.id !== log.id), log].sort((a, b) => b.date.localeCompare(a.date)),
       };
     });

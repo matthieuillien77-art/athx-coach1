@@ -2,6 +2,7 @@ import { addDays, dayName, mondayOf } from "./dates";
 import { daysUntil, sessionFor, type PlanSession } from "./program";
 import { goalStatus, LIFTS, priorityLift } from "./progress";
 import { fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary } from "./run-profile";
+import { exerciseStats, formatPerf } from "./exercises";
 import { TESTS, formatValue } from "./tests";
 import type { AppData } from "./types";
 
@@ -52,6 +53,7 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
   return {
     aujourd_hui: `${today} (${dayName(today)})`,
     date_concernee: `${date} (${dayName(date)})`,
+    athlete: { prenom: data.profile.firstName, taille_cm: data.profile.heightCm, poids_kg: data.profile.weightKg },
     categorie: `Individual ${data.settings.category}`,
     materiel: { halteres_kg: data.settings.dbKg, sandbag_kg: data.settings.sandbagKg },
     competitions: {
@@ -72,6 +74,11 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
     perfs_recentes: data.perfs.filter((p) => p.date >= addDays(today, -28))
       .map((p) => `${p.date} ${p.key} ${p.load}kg×${p.reps}${p.rpe ? ` @${p.rpe}` : ""} (1RM est. ${p.e1rm})`),
     ce_que_matthieu_veut_travailler: data.ambitions || undefined,
+    autres_exercices: exerciseStats(data).slice(0, 15).map((s) => ({
+      exercice: s.name,
+      record: s.weighted ? `1RM estimé ${s.best?.e1rm} kg` : `${s.best?.reps} reps`,
+      derniere: `${s.last.date} ${formatPerf(s.last)}`,
+    })),
     course_et_cardio: (() => {
       const p = runPaces(data, today);
       const s = runSummary(data, today);

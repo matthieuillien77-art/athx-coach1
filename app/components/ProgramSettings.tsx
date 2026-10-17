@@ -1,0 +1,52 @@
+"use client";
+
+import { update } from "@/lib/store";
+import type { AppData, Category } from "@/lib/types";
+
+const DEFAULTS: Record<Category, { dbKg: number; sandbagKg: number }> = {
+  ATHX: { dbKg: 20, sandbagKg: 50 },
+  PRO: { dbKg: 22.5, sandbagKg: 70 },
+};
+
+/** Réglages qui pilotent le programme : catégorie, charges imposées, dates des compétitions. */
+export default function ProgramSettings({ data }: { data: AppData }) {
+  const set = <K extends keyof AppData["settings"]>(k: K, v: AppData["settings"][K]) =>
+    update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }));
+
+  return (
+    <div className="card stack">
+      <div className="seg" role="tablist" aria-label="Catégorie">
+        {(["ATHX", "PRO"] as Category[]).map((c) => (
+          <button key={c} className={data.settings.category === c ? "on" : ""}
+            onClick={() => update((d) => ({ ...d, settings: { ...d.settings, category: c, ...DEFAULTS[c] } }))}>
+            Individual {c}
+          </button>
+        ))}
+      </div>
+      <div className="grid2">
+        <label className="field">
+          <span>Haltères Metcon X (kg)</span>
+          <input className="input" inputMode="decimal" value={data.settings.dbKg}
+            onChange={(e) => set("dbKg", Number(e.target.value.replace(",", ".")) || 0)} />
+        </label>
+        <label className="field">
+          <span>Sandbag (kg)</span>
+          <input className="input" inputMode="decimal" value={data.settings.sandbagKg}
+            onChange={(e) => set("sandbagKg", Number(e.target.value.replace(",", ".")) || 0)} />
+        </label>
+      </div>
+      <div className="grid2">
+        <label className="field">
+          <span>ATHX Paris</span>
+          <input className="input" type="date" value={data.settings.parisDate}
+            onChange={(e) => e.target.value && set("parisDate", e.target.value)} />
+        </label>
+        <label className="field">
+          <span>ATHX Madrid</span>
+          <input className="input" type="date" value={data.settings.madridDate}
+            onChange={(e) => e.target.value && set("madridDate", e.target.value)} />
+        </label>
+      </div>
+    </div>
+  );
+}
