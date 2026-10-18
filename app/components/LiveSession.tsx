@@ -7,6 +7,11 @@ import { update } from "@/lib/store";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck } from "./Icons";
 import { KIND_LABEL, kindColor } from "./SessionCard";
+import { isErgo, restOf, setsOf, workOf } from "@/lib/timing";
+import { unlockAudio } from "@/lib/sound";
+import ErgoPhoto from "./ErgoPhoto";
+import RestBar from "./RestBar";
+import WorkTimer from "./WorkTimer";
 
 export const itemKey = (si: number, ii: number) => `${si}-${ii}`;
 
@@ -16,7 +21,9 @@ export function checkSummary(c?: ItemCheck): string {
   if (c.load) parts.push(`${c.load.toLocaleString("fr-FR")} kg`);
   if (c.reps) parts.push(`× ${c.reps}`);
   if (c.rpe) parts.push(`@ RPE ${c.rpe}`);
-  return parts.join(" ");
+  if (c.timeS) parts.push(`${Math.floor(c.timeS / 60)}:${String(c.timeS % 60).padStart(2, "0")}`);
+  if (c.note) parts.push(c.note);
+  return parts.join(" · ").replace(/ · (× |@ )/g, " $1");
 }
 
 export function setItemCheck(date: string, key: string, value: ItemCheck | null) {
@@ -39,7 +46,17 @@ export default function LiveSession({
   const total = session.sections.reduce((t, s) => t + s.items.length, 0);
   const done = Object.values(checks).filter((c) => c.done).length;
 
-  const setCheck = (key: string, value: ItemCheck | null) => setItemCheck(session.date, key, value);
+  const [rest, setRest] = useState<{ id: number; seconds: number; label: string } | null>(null);
+  const setCheck = (key: string, value: ItemCheck | null, item?: PlanItem) => {
+    const was = !!checks[key]?.done;
+    setItemCheck(session.date, key, value);
+    // série cochée : chrono de repos (si l'exercice a un repos prévu ou plusieurs séries)
+    if (value?.done && !was && item && session.kind !== "competition"
+      && (item.liftKey || setsOf(item) > 1 || /repos|récup/i.test(item.detail))) {
+      unlockAudio();
+      setRest({ id: Date.now(), seconds: restOf(item), label: `Après : ${item.name}` });
+    }
+  };
 
   return (
     <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
@@ -79,27 +96,32 @@ export default function LiveSession({
                 check={c}
                 open={open === key}
                 onOpen={() => setOpen(open === key ? null : key)}
-                onSave={(v) => { setCheck(key, v); setOpen(null); }}
+                onSave={(v) => { setCheck(key, v, it); setOpen(null); }}
+                onPatch={(v) => setCheck(key, v, it)}
                 interactive={session.kind !== "competition"}
               />
             );
           })}
         </div>
       ))}
+      {rest && <><RestBar key={rest.id} seconds={rest.seconds} label={rest.label} onClose={() => setRest(null)} /><div style={{ height: 84 }} aria-hidden /></>}
     </article>
   );
 }
 
 function Row({
-  item, check, open, onOpen, onSave, interactive,
+  item, check, open, onOpen, onSave, onPatch, interactive,
 }: {
   item: PlanItem;
   check?: ItemCheck;
   open: boolean;
   onOpen: () => void;
   onSave: (v: ItemCheck | null) => void;
+  onPatch: (v: ItemCheck) => void;
   interactive: boolean;
 }) {
+  const [timer, setTimer] = useState(false);
+  const work = interactive ? workOf(item) : null;
   const done = !!check?.done;
   const tracked = !!item.liftKey;
   // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
@@ -142,6 +164,21 @@ function Row({
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
           {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} />}
+          {interactive && (work || isErgo(item)) && (
+            <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+              {work && !done && (
+                <button type="button" className={`btn small ${timer ? "primary" : ""}`} onClick={() => setTimer((t) => !t)}>
+                  ⏱ {timer ? "Fermer le chrono" : "Chrono"}
+                </button>
+              )}
+              {isErgo(item) && <ErgoPhoto item={item} onResult={(note) => onPatch({ ...(check ?? {}), done: true, note })} />}
+            </div>
+          )}
+          {timer && work && !done && (
+            <div style={{ marginTop: 10 }}>
+              <WorkTimer work={work} compact onDone={(timeS) => { setTimer(false); onSave({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }); }} />
+            </div>
+          )}
         </div>
       </div>
       {item.load !== undefined && (

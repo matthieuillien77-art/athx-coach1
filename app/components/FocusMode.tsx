@@ -6,26 +6,12 @@ import type { PlanItem, PlanSession } from "@/lib/program";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck, IconChevron, IconClose } from "./Icons";
 import { checkSummary, itemKey, LiftForm, setItemCheck } from "./LiveSession";
+import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
+import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
+import ErgoPhoto from "./ErgoPhoto";
+import WorkTimer from "./WorkTimer";
 
 type Flat = { key: string; section: string; item: PlanItem };
-
-/** Nombre de séries prévu : champ sets, sinon « 5 × 3 » dans le détail. */
-function setsOf(item: PlanItem): number {
-  if (item.sets) return item.sets;
-  const m = item.detail.match(/(\d+)\s*×\s*\d+/);
-  const n = m ? Number(m[1]) : 1;
-  return n >= 2 && n <= 12 ? n : 1;
-}
-
-/** Repos entre séries : lu dans le détail (« repos 90 s », « récup 2 min »), sinon selon la charge. */
-function restOf(item: PlanItem): number {
-  const m = item.detail.match(/(?:repos|récup)\s*(\d+)\s*(s|min|')/i);
-  if (m) return Number(m[1]) * (m[2] === "s" ? 1 : 60);
-  if (item.liftKey || (item.reps !== undefined && item.reps <= 5)) return 150;
-  return 90;
-}
-
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
 export default function FocusMode({
   session, checks, onClose, onFinish,
@@ -64,12 +50,13 @@ export default function FocusMode({
   }, [restEnd]);
 
   const remaining = restEnd === null ? 0 : Math.ceil((restEnd - now) / 1000);
+  // décompte sonore de fin de repos : bip à 3, 2, 1 puis bip long
   const buzzed = useRef(false);
+  const lastTick = useRef<number | null>(null);
   useEffect(() => {
-    if (restEnd !== null && remaining <= 0 && !buzzed.current) {
-      buzzed.current = true;
-      try { navigator.vibrate?.([200, 100, 200]); } catch {}
-    }
+    if (restEnd === null) return;
+    if (remaining <= 3 && remaining >= 1 && lastTick.current !== remaining) { lastTick.current = remaining; tick(); }
+    if (remaining <= 0 && !buzzed.current) { buzzed.current = true; beepGo(); }
   }, [remaining, restEnd]);
 
   const cur = flat[idx];
@@ -87,30 +74,38 @@ export default function FocusMode({
     setIdx((i) => Math.min(flat.length - 1, Math.max(0, i + d)));
   };
   const startRest = (sec: number) => {
+    unlockAudio();
     buzzed.current = false;
+    lastTick.current = null;
     setRestLen(sec);
     setNow(Date.now());
     setRestEnd(Date.now() + sec * 1000);
   };
-  const complete = (value: ItemCheck) => {
+  const complete = (value: ItemCheck, rest?: number) => {
     setItemCheck(session.date, cur.key, value);
     setForm(false);
     const next = flat.findIndex((f, i) => i > idx && !checks[f.key]?.done);
-    if (next >= 0) setIdx(next);
+    if (next >= 0) {
+      setIdx(next);
+      if (rest) startRest(rest);
+    }
   };
+  const work = workOf(cur.item);
+  const hasRest = /repos|récup/i.test(cur.item.detail);
 
   function setDone() {
+    unlockAudio();
     const n = setN + 1;
     setSetsDone((s) => ({ ...s, [cur.key]: n }));
     if (n < sets) return startRest(restOf(cur.item));
     if (tracked) return setForm(true);
-    complete({ ...(check ?? {}), done: true });
-    if (idx < flat.length - 1) startRest(restOf(cur.item));
+    complete({ ...(check ?? {}), done: true }, restOf(cur.item));
   }
 
   function itemDone() {
+    unlockAudio();
     if (tracked) return setForm(true);
-    complete({ ...(check ?? {}), done: true });
+    complete({ ...(check ?? {}), done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
   }
 
   return (
@@ -164,6 +159,19 @@ export default function FocusMode({
             </div>
           )}
 
+          {work && !done && restEnd === null && (
+            <div style={{ marginTop: 16 }}>
+              <WorkTimer key={cur.key} work={work}
+                onDone={(timeS) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
+            </div>
+          )}
+          {isErgo(cur.item) && (
+            <div style={{ marginTop: 12 }}>
+              <ErgoPhoto key={cur.key} item={cur.item} block
+                onResult={(note) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), done: true, note })} />
+            </div>
+          )}
+
           {restEnd !== null && (
             <div className={`rest ${remaining <= 0 ? "over" : ""}`} aria-live="polite">
               <div className="between">
@@ -188,7 +196,7 @@ export default function FocusMode({
               item={cur.item}
               check={check}
               optional={!tracked}
-              onSave={(v) => (v ? complete(v) : setForm(false))}
+              onSave={(v) => (v ? complete(v, restOf(cur.item)) : setForm(false))}
             />
           )}
         </div>

@@ -35,6 +35,12 @@ Un écart n'est pas forcément négatif : s'il était justifié (fatigue, douleu
 1) series : si son message décrit des séances (texte libre, souvent dicté), extrais CHAQUE série de travail de ce lift : date (AAAA-MM-JJ, déduite si possible, sinon la date du jour du contexte), charge en kg, reps, RPE (0 si inconnu ; convertis « il en restait 2 » en RPE 8, « à fond » en RPE 10). N'invente rien : liste vide si le message ne décrit pas de séries. Ignore les séries d'échauffement évidentes.
 2) Estime son 1RM théorique (max_estime, basse, haute) à partir de TOUTES les séries : celles du contexte (series_connues) et celles que tu viens d'extraire. Raisonne comme un coach de force : séries lourdes et récentes d'abord, RPE, fatigue, spécificité du mouvement (S2OH = meilleur style entre push press, push jerk et split jerk), écart avec l'estimation par formules fournie (estimation_formules). Arrondis à 0,5 kg.
 3) confiance : faible / moyenne / bonne. explication : 2-3 phrases, concrètes, chiffrées. conseil_charge : la charge de travail à viser à sa prochaine séance de ce lift (ex. « 5 × 3 à 117,5 kg ») en tenant compte de son objectif.`,
+  ergo: `MODE "Photo d'ergomètre" : la photo montre l'écran d'un ergomètre (rameur, SkiErg, BikeErg, Assault bike, tapis) ou d'une montre, prise juste après un exercice de la séance (exercice indiqué dans le contexte, champ exercice).
+Lis précisément chaque chiffre affiché : distance, temps, allure /500 m ou /km, calories, watts moyens, cadence (spm/rpm), fréquence cardiaque, intervalles éventuels.
+- valeurs : chaque mesure lue, avec un label court en français (ex. « Distance », « Temps », « Allure /500 m », « Watts moy. », « Cadence », « FC moy. ») et la valeur avec son unité.
+- resume : UNE ligne compacte avec les 3 ou 4 chiffres clés, séparés par « · » (ex. « 2000 m en 7:05 · 1:46/500 m · 245 W »).
+- lisible : false si l'écran est illisible ou si ce n'est pas un écran de sport ; dans ce cas resume explique en une phrase ce qui manque.
+N'invente aucun chiffre.`,
   question: `MODE "Question" : réponds à la question de Matthieu sur son entraînement, sa préparation ou la compétition. Réponse claire et actionnable (8 phrases maximum), puis 1 à 4 points à retenir.`,
 } as const;
 

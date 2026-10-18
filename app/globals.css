@@ -633,13 +633,32 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .strava-stats small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
 
 /* ── Écran d'ouverture ────────────────── */
-.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg); transition: opacity .4s ease; }
-.splash.out { opacity: 0; pointer-events: none; }
-.splash-mark { width: 112px; height: 112px; border-radius: 26px; animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
-.splash-name { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 44px; letter-spacing: .01em; color: var(--text); animation: splash-in .7s .12s cubic-bezier(.2,.8,.2,1) both; }
-.splash-sub { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); animation: splash-in .7s .24s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes splash-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .splash-mark, .splash-name, .splash-sub { animation: none; } }
+.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px max(28px, env(safe-area-inset-left, 0px)); background: var(--bg); text-align: center; }
+.splash-mark { width: 104px; height: 104px; border-radius: 24px; animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; box-shadow: 0 10px 40px rgba(0,0,0,.25); will-change: transform, opacity; }
+.splash-text { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.splash-text > * { animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; }
+.splash-name { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.05; color: var(--text); animation-delay: .1s; }
+.splash-pron { font-size: 13px; color: var(--muted); letter-spacing: .02em; animation-delay: .18s; }
+.splash-def { margin: 10px 0 0; font-family: "Noto Serif Display Variable", Georgia, serif; font-size: 19px; line-height: 1.35; color: var(--text); text-wrap: balance; animation-delay: .3s; }
+.splash-ety { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: pretty; animation-delay: .45s; }
+.splash-ety i, .splash-pron i { font-style: italic; color: var(--text); }
+@keyframes splash-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+/* sortie « à la X » : le texte s'efface, le logo se rétracte puis jaillit vers l'écran */
+.splash.zoom .splash-text { animation: splash-text-out .25s ease forwards; }
+.splash.zoom .splash-mark { animation: splash-mark-out .75s cubic-bezier(.55,0,.2,1) forwards; }
+.splash.zoom { animation: splash-bg-out .35s ease .45s forwards; pointer-events: none; }
+@keyframes splash-text-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes splash-mark-out {
+  0% { transform: scale(1); opacity: 1; }
+  30% { transform: scale(.82); opacity: 1; }
+  100% { transform: scale(28); opacity: 0; }
+}
+@keyframes splash-bg-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .splash-mark, .splash-text > * { animation: none; }
+  .splash.zoom .splash-mark { animation: splash-text-out .3s ease forwards; }
+}
+@media (max-height: 600px) { .splash { gap: 14px; } .splash-mark { width: 80px; height: 80px; } .splash-name { font-size: 38px; } .splash-def { font-size: 17px; } }
 
 /* ── Accueil : phrase du jour ─────────── */
 .motiv-line { margin: 0 0 16px; padding: 0 2px; }
@@ -671,3 +690,23 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .prog-overview .countdown { margin: 14px 0 0; }
 .btn.pulse-once { animation: pulse-once 1.2s ease 2; }
 @keyframes pulse-once { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-fill) 45%, transparent); } }
+
+/* ── Chrono d'exercice ────────────────── */
+.wtimer { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--surface-2); }
+.wtimer.work { border-color: var(--k-endurance); }
+.wtimer.rest { border-color: var(--k-repos); }
+.wtimer.pre { border-color: var(--k-competition); }
+.wtimer-num { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 64px; line-height: 1; margin: 6px 0 10px; font-variant-numeric: tabular-nums lining-nums; }
+.wtimer.pre .wtimer-num { color: var(--k-competition); }
+.wtimer.rest .wtimer-num { color: var(--k-repos); }
+.wtimer.compact .wtimer-num { font-size: 48px; }
+.focus .wtimer-num { font-size: clamp(56px, 18vw, 88px); }
+
+/* ── Repos flottant (page Séance) ─────── */
+.restbar { position: fixed; z-index: 40; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--k-repos); box-shadow: 0 10px 30px rgba(0,0,0,.25); overflow: hidden; }
+.restbar > div:first-child { flex: 1; min-width: 0; }
+.restbar-num { font-size: 34px; line-height: 1; flex: none; font-variant-numeric: tabular-nums; }
+.restbar.over { border-color: var(--k-competition); }
+.restbar.over .restbar-num { color: var(--k-competition); }
+.restbar-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--k-repos); transition: width .25s linear; }
+@media (max-width: 360px) { .restbar-num { font-size: 26px; } .restbar .btn.small { padding: 0 8px; } }

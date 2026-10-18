@@ -52,7 +52,23 @@ export interface MaxResult {
   conseil_charge: string;
 }
 
+export interface ErgoResult {
+  resume: string; // une ligne : « 2000 m en 7:05 · 1:46/500 m · 162 bpm »
+  valeurs: { label: string; valeur: string }[];
+  lisible: boolean;
+}
+
 export const SCHEMAS = {
+  ergo: {
+    type: "object",
+    additionalProperties: false,
+    required: ["resume", "valeurs", "lisible"],
+    properties: {
+      resume: { type: "string" },
+      valeurs: { type: "array", items: { type: "object", additionalProperties: false, required: ["label", "valeur"], properties: { label: { type: "string" }, valeur: { type: "string" } } } },
+      lisible: { type: "boolean" },
+    },
+  },
   max: {
     type: "object",
     additionalProperties: false,

@@ -88,6 +88,10 @@ export interface ItemCheck {
   load?: number;
   reps?: number;
   rpe?: number;
+  /** Temps chronométré (s). */
+  timeS?: number;
+  /** Chiffres lus sur la photo de l'ergo, ou note libre. */
+  note?: string;
 }
 
 /** Une perf réalisée sur un des trois lifts ATHX (séance ou test). */

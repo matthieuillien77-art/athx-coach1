@@ -5,7 +5,7 @@ import { useRef } from "react";
 export interface Photo { mediaType: "image/jpeg"; data: string; preview: string }
 
 /** Réduit une photo (écran de rameur, SkiErg, montre…) à 1280 px en JPEG pour l'envoyer au coach. */
-async function shrink(file: File): Promise<Photo> {
+export async function shrink(file: File): Promise<Photo> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, ko) => {
