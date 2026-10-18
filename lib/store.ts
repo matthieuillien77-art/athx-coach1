@@ -37,11 +37,33 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 
 export type SyncStatus = "off" | "idle" | "syncing" | "ok" | "error" | "locked";
 let syncStatus: SyncStatus = "idle";
+let syncError = "";
+let lastSyncAt = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryDelay = 15_000;
 const syncListeners = new Set<() => void>();
 
-function setSyncStatus(s: SyncStatus) {
+function setSyncStatus(s: SyncStatus, err = "") {
   syncStatus = s;
+  syncError = s === "error" ? err : "";
+  if (s === "ok") { lastSyncAt = Date.now(); retryDelay = 15_000; clearTimeout(retryTimer); }
+  if (s === "error") {
+    // nouvel essai automatique : 15 s, 30 s, 1 min… jusqu'à 5 min
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => void push(), retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 300_000);
+  }
   syncListeners.forEach((l) => l());
+}
+
+export function getSyncInfo() {
+  return { status: syncStatus, error: syncError, lastSyncAt };
+}
+
+async function errorOf(res: Response) {
+  const j = (await res.json().catch(() => ({}))) as { error?: string };
+  if (res.status === 401) return "Session expirée : reconnecte-toi avec ton mot de passe.";
+  return j.error ?? `Erreur serveur (${res.status}).`;
 }
 
 function merge(raw: Partial<AppData>): AppData {
@@ -74,6 +96,13 @@ function load() {
   } catch {
     // stockage indisponible : on reste en mémoire
   }
+  // demande au navigateur de ne jamais effacer les données de l'app (iPhone : évite le ménage automatique)
+  void navigator.storage?.persist?.().catch(() => {});
+  // resynchronise quand on revient dans l'app ou que le réseau revient
+  window.addEventListener("online", () => void pull());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && syncStatus !== "off" && Date.now() - lastSyncAt > 60_000) void pull();
+  });
   void pull();
 }
 
@@ -118,6 +147,11 @@ export function useData(): AppData {
   return useSyncExternalStore(subscribe, getData, () => DEFAULT_DATA);
 }
 
+export function useSyncInfo() {
+  useSyncStatus();
+  return getSyncInfo();
+}
+
 export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(
     (l) => {
@@ -138,7 +172,7 @@ export async function pull(): Promise<void> {
     const res = await fetch("/api/sync", { cache: "no-store" });
     if (res.status === 501) return setSyncStatus("off");
     if (res.status === 401) return setSyncStatus("locked");
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) return setSyncStatus("error", await errorOf(res));
     const body = (await res.json()) as { configured?: boolean; data: AppData | null };
     if (body.configured === false) return setSyncStatus("off");
     if (body.data && body.data.updatedAt > state.updatedAt) {
@@ -153,7 +187,7 @@ export async function pull(): Promise<void> {
     }
     setSyncStatus("ok");
   } catch {
-    setSyncStatus("error");
+    setSyncStatus("error", "Pas de réseau : tes données restent sur le téléphone et partiront dès que la connexion revient.");
   }
 }
 
@@ -166,10 +200,11 @@ export async function push(): Promise<void> {
       body: JSON.stringify({ data: state }),
     });
     if (res.status === 501) return setSyncStatus("off");
-    if (!res.ok) throw new Error(String(res.status));
+    if (res.status === 401) return setSyncStatus("locked");
+    if (!res.ok) return setSyncStatus("error", await errorOf(res));
     setSyncStatus("ok");
   } catch {
-    setSyncStatus("error");
+    setSyncStatus("error", "Pas de réseau : tes données restent sur le téléphone et partiront dès que la connexion revient.");
   }
 }
 

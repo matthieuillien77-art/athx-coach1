@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { pull, push, replaceAll, update, useData, useSyncStatus } from "@/lib/store";
+import { pull, push, replaceAll, update, useData, useSyncInfo } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
@@ -22,14 +22,14 @@ const SYNC_LABEL = {
   idle: "En attente",
   syncing: "Synchronisation…",
   ok: "À jour",
-  error: "Erreur — réessaie plus tard",
-  locked: "Accès refusé",
+  error: "Pas synchronisé",
+  locked: "Reconnecte-toi",
 };
 
 
 export default function ReglagesPage() {
   const data = useData();
-  const sync = useSyncStatus();
+  const { status: sync, error: syncError, lastSyncAt } = useSyncInfo();
   const stravaParam = useQueryParam("strava");
   const [strava, setStrava] = useState<StravaStatus | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,12 +106,31 @@ export default function ReglagesPage() {
             {SYNC_LABEL[sync]}
           </span>
         </div>
+        {sync === "ok" && lastSyncAt > 0 && (
+          <p className="caption faint" style={{ margin: 0 }}>
+            Dernière sauvegarde en ligne à {new Date(lastSyncAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.
+            Tes données restent sur ton téléphone et dans Supabase : un redéploiement de l&apos;app n&apos;efface rien.
+          </p>
+        )}
+        {sync === "error" && (
+          <div className="notice err">
+            {syncError || "La sauvegarde en ligne a échoué."}
+            <div className="caption" style={{ marginTop: 6 }}>Rien n&apos;est perdu : tout reste sur ce téléphone, et l&apos;app réessaie toute seule.</div>
+          </div>
+        )}
+        {sync === "locked" && (
+          <div className="notice warn">Ta session a expiré. <a href="/login">Reconnecte-toi</a> pour reprendre la sauvegarde.</div>
+        )}
+        {sync === "off" && (
+          <div className="notice warn">Supabase n&apos;est pas branché : tes données ne sont que sur cet appareil. Exporte-les régulièrement.</div>
+        )}
         {sync !== "off" && (
           <div className="grid2">
             <button className="btn small" onClick={() => void pull()}>Récupérer</button>
-            <button className="btn small" onClick={() => void push()}>Envoyer</button>
+            <button className="btn small" onClick={() => void push()}>{sync === "error" ? "Réessayer" : "Envoyer"}</button>
           </div>
         )}
+        {sync !== "off" && <Backups />}
         <div className="grid2">
           <button className="btn small" onClick={exportJson}>Exporter (JSON)</button>
           <button className="btn small" onClick={() => fileRef.current?.click()}>Importer</button>
@@ -124,6 +143,53 @@ export default function ReglagesPage() {
         {data.sessions.length} séances · {data.tests.length} résultats de tests
       </p>
     </>
+  );
+}
+
+/** Sauvegardes quotidiennes gardées 30 jours dans Supabase. */
+function Backups() {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<{ id: string; updated_at: string }[] | null>(null);
+  const [err, setErr] = useState("");
+  const [armed, setArmed] = useState("");
+  const [done, setDone] = useState("");
+
+  async function load() {
+    setOpen(true); setErr("");
+    const r = await fetch("/api/sync?backups=1", { cache: "no-store" }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok) { setErr(j.error ?? "Impossible de lire les sauvegardes."); return; }
+    setList(j.backups ?? []);
+  }
+  async function restore(id: string) {
+    const r = await fetch(`/api/sync?backup=${id}`, { cache: "no-store" }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok || !j.data) { setErr(j.error ?? "Sauvegarde illisible."); return; }
+    replaceAll(j.data);
+    setArmed(""); setDone(`Données restaurées (sauvegarde du ${fmtDay(id)})`);
+  }
+  const fmtDay = (id: string) => new Date(`${id.slice(7)}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+  if (!open) return <button className="btn small ghost block" onClick={() => void load()}>Voir les sauvegardes des 30 derniers jours</button>;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      {err && <div className="notice err">{err}</div>}
+      {done && <div className="notice ok">{done}</div>}
+      {list && list.length === 0 && <p className="caption faint" style={{ margin: 0 }}>Aucune sauvegarde pour l&apos;instant : la première se crée à la prochaine synchro réussie.</p>}
+      {list?.map((b) => (
+        <div key={b.id} className="between" style={{ gap: 10 }}>
+          <span className="text-sm" style={{ minWidth: 0 }}>{fmtDay(b.id)}</span>
+          {armed === b.id ? (
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn small ghost" onClick={() => setArmed("")}>Annuler</button>
+              <button className="btn small primary" onClick={() => void restore(b.id)}>Confirmer</button>
+            </div>
+          ) : (
+            <button className="btn small" onClick={() => setArmed(b.id)}>Restaurer</button>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
