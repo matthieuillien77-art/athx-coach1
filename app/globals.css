@@ -21,6 +21,14 @@
   --gold-soft: rgba(41, 37, 28, 0.08);
   --danger: #a3402a;
 
+  /* Types de séance (choisis par Matthieu : « Sport vif ») */
+  --k-force: #e5533d;
+  --k-endurance: #2f80ed;
+  --k-mixte: #f2994a;
+  --k-mobilite: #27ae60;
+  --k-test: #9b51e0;
+  --k-competition: #f2c94c;
+  --k-repos: #8a8a8a;
   --force: #4b5649;         /* sauge */
   --endurance: #7d6f58;     /* sable foncé */
   --mobilite: #6b675f;      /* béton */
@@ -178,7 +186,7 @@ p { text-wrap: pretty; }
 .session .session-head h2.display { font-size: 42px; text-transform: uppercase; }
 .session-block { padding: 12px 16px 6px; }
 .session-block + .session-block { border-top: 1px solid var(--line); }
-.session .session-block .eyebrow { color: var(--kind, var(--muted)); }
+.session .session-block .eyebrow { color: var(--kind-ink, var(--muted)); }
 .item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .item + .item { border-top: 1px dashed var(--line); }
 .item-name { font-weight: 600; }
@@ -558,3 +566,36 @@ details.more > summary { cursor: pointer; list-style: none; display: flex; align
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::after { content: "›"; margin-left: 8px; transition: transform .2s; }
 details.more[open] > summary::after { transform: rotate(90deg); }
+
+/* ── Couleurs des types de séance ─────── */
+.session, .today-card, .deck-card, .block-card { --kind-ink: color-mix(in srgb, var(--kind, var(--accent)) 72%, var(--text)); }
+.session, .today-card { border-top-width: 4px; }
+.session .session-head, .today-card { background-image: linear-gradient(180deg, color-mix(in srgb, var(--kind, transparent) 10%, transparent), transparent 140px); }
+.pill:has(> .kind-dot) { border-color: color-mix(in srgb, var(--kind, var(--line)) 55%, var(--line)); }
+
+/* ── Programme : blocs dépliables ─────── */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.block-card { padding: 0; overflow: hidden; }
+.block-card.now { border-color: var(--accent); }
+.block-head { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 16px 18px; cursor: pointer; }
+.block-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.block-head .chev { transition: transform .2s ease; color: var(--muted); flex: none; }
+.block-card[data-open="true"] .block-head .chev { transform: rotate(90deg); }
+.block-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 12px; height: 8px; }
+.block-strip i { display: block; height: 8px; padding: 0; margin: 0; border: 0; border-radius: 2px; background: var(--k); }
+.block-strip i.s-rest { opacity: .35; }
+.block-strip i.s-past { opacity: .45; }
+.block-body { border-top: 1px solid var(--line); padding: 4px 18px 14px; }
+.week-label { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pday { display: flex; gap: 12px; align-items: stretch; padding: 10px 0; color: inherit; text-decoration: none; min-height: 52px; }
+.pday + .pday { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.pday-bar { width: 4px; border-radius: 2px; background: var(--k); flex: none; }
+.pday-date { width: 38px; flex: none; text-align: center; line-height: 1.05; }
+.pday-date small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pday-date b { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 24px; }
+.pday.today .pday-date b { color: var(--accent); }
+.pday.today { background: color-mix(in srgb, var(--accent-fill) 14%, transparent); margin: 0 -18px; padding-left: 18px; padding-right: 18px; }
+.pday.past:not(.today) { opacity: .62; }
+.pday-kind { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--k) 72%, var(--text)); }
+.pday .item-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

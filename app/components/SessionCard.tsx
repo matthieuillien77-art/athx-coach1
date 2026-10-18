@@ -12,12 +12,14 @@ export const KIND_LABEL: Record<SessionKind, string> = {
   competition: "Compétition",
 };
 
-export const kindColor = (k: SessionKind) =>
-  k === "competition" ? "var(--gold)" : `var(--${k})`;
+/** Couleur propre à chaque type de séance (tokens --k-*, définis dans globals.css). */
+export const kindColor = (k: SessionKind) => `var(--k-${k})`;
+
+export const KIND_ORDER: SessionKind[] = ["force", "endurance", "mixte", "mobilite", "test", "competition", "repos"];
 
 export default function SessionCard({ session }: { session: PlanSession }) {
   return (
-    <article className="card session">
+    <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
       <div className="session-head">
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <span className="pill">
