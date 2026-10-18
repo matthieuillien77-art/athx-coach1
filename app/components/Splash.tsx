@@ -14,8 +14,8 @@ export default function Splash() {
     try { seen = sessionStorage.getItem("sthenos-splash") === "1"; sessionStorage.setItem("sthenos-splash", "1"); } catch { /* ignore */ }
     if (seen) { setState("gone"); return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = setTimeout(() => setState("zoom"), reduce ? 1800 : 2400);
-    const t2 = setTimeout(() => setState("gone"), reduce ? 2100 : 3150);
+    const t1 = setTimeout(() => setState("zoom"), reduce ? 5500 : 6000);
+    const t2 = setTimeout(() => setState("gone"), reduce ? 5800 : 6750);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
   if (state === "gone") return null;
