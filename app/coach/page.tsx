@@ -10,6 +10,7 @@ import { uid, update, useData } from "@/lib/store";
 import type { CoachEntry, CoachMode, SessionLog } from "@/lib/types";
 import { useQueryParam, useToday } from "@/lib/useToday";
 import DictationButton from "../components/DictationButton";
+import PhotoPicker, { type Photo } from "../components/PhotoPicker";
 import { IconCheck } from "../components/Icons";
 import TopBar from "../components/TopBar";
 
@@ -52,6 +53,7 @@ export default function CoachPage() {
   const [date, setDate] = useState("");
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
+  const [photos, setPhotos] = useState<Photo[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [current, setCurrent] = useState<CoachEntry | null>(null);
@@ -77,14 +79,20 @@ export default function CoachPage() {
       const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, text, context: buildCoachContext(data, today, date) }),
+        body: JSON.stringify({
+          mode,
+          text: text.trim() || "Voici les photos de ma séance (écrans d'ergomètres, montre, tableau).",
+          images: photos.map((p) => ({ mediaType: p.mediaType, data: p.data })),
+          context: buildCoachContext(data, today, date),
+        }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error ?? "Le coach n'a pas pu répondre.");
-      const entry: CoachEntry = { id: uid(), at: Date.now(), date, mode, input: text, output: j.result };
+      const entry: CoachEntry = { id: uid(), at: Date.now(), date, mode, input: `${text}${photos.length ? `${text ? " · " : ""}${photos.length} photo${photos.length > 1 ? "s" : ""}` : ""}`, output: j.result };
       update((d) => ({ ...d, coach: [entry, ...d.coach].slice(0, 40) }));
       setCurrent(entry);
       setText("");
+      setPhotos([]);
       setTimeout(() => document.getElementById("coach-answer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     } catch (e) {
       setError((e as Error).message || "Pas de réseau ? Ton texte est conservé, réessaie.");
@@ -135,12 +143,18 @@ export default function CoachPage() {
             onChange={(e) => setText(e.target.value)}
           />
         </label>
-        <DictationButton
-          onText={(t) => setText((prev) => (prev ? `${prev} ${t}` : t))}
-          onInterim={setInterim}
-        />
+        <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
+          <DictationButton
+            onText={(t) => setText((prev) => (prev ? `${prev} ${t}` : t))}
+            onInterim={setInterim}
+          />
+          <PhotoPicker photos={photos} onChange={setPhotos} />
+        </div>
+        <p className="caption faint" style={{ margin: 0 }}>
+          Photo de l&apos;écran du rameur, du SkiErg, du BikeErg, de ta montre ou du tableau de la box : le coach lit les chiffres.
+        </p>
         {error && <div className="notice err">{error}</div>}
-        <button className="btn primary block" onClick={ask} disabled={busy || !text.trim() || configured === false}>
+        <button className="btn primary block" onClick={ask} disabled={busy || (!text.trim() && !photos.length) || configured === false}>
           {busy ? "Le coach réfléchit…" : mode === "seance" ? "Analyser ma séance" : mode === "idee" ? "Avoir l'avis du coach" : "Envoyer"}
         </button>
       </div>

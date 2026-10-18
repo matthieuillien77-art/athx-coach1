@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Ajoute ANTHROPIC_API_KEY dans les variables d'environnement." }, { status: 501 });
   }
   const body = (await request.json().catch(() => null)) as
-    | { mode?: Mode; text?: string; context?: unknown }
+    | { mode?: Mode; text?: string; context?: unknown; images?: { mediaType?: string; data?: string }[] }
     | null;
   const mode = body?.mode;
   const text = body?.text?.trim();
@@ -61,7 +61,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Texte trop long (6000 caractères max)" }, { status: 400 });
   }
 
-  const userContent = `${INSTRUCTIONS[mode]}
+  // Photos (écrans d'ergomètres, montre, tableau) : 4 max, JPEG/PNG/WebP, ~1,5 Mo chacune
+  const images = (body.images ?? [])
+    .filter((i) => i.data && ["image/jpeg", "image/png", "image/webp"].includes(i.mediaType ?? "") && i.data.length < 2_000_000)
+    .slice(0, 4);
+
+  const userContent = `${INSTRUCTIONS[mode]}${images.length ? `
+
+${images.length} photo(s) jointe(s) : ce sont des écrans d'ergomètres (rameur, SkiErg, BikeErg, tapis), de montre ou un tableau de box. Lis précisément chaque chiffre (distance, temps, allure /500 m ou /km, calories, watts, cadence, fréquence cardiaque, intervalles) et utilise-les comme ce que Matthieu a réellement fait. Si un chiffre est illisible, dis-le plutôt que de l'inventer.` : ""}
 
 <contexte>
 ${JSON.stringify(body.context ?? {}, null, 1).slice(0, 40_000)}
@@ -82,7 +89,13 @@ ${text}
       model: MODEL,
       max_tokens: 4000,
       system: SYSTEM,
-      messages: [{ role: "user", content: userContent }],
+      messages: [{
+        role: "user",
+        content: [
+          ...images.map((i) => ({ type: "image", source: { type: "base64", media_type: i.mediaType, data: i.data } })),
+          { type: "text", text: userContent },
+        ],
+      }],
       output_config: { format: { type: "json_schema", schema: SCHEMAS[mode] } },
     }),
   });
