@@ -86,6 +86,19 @@ PROBE = r"""
     const min = el.classList.contains('check') ? 28 : 40;
     if (r.height < min - 0.5 || (r.width < min - 0.5 && !el.matches('input,select,textarea'))) issues.push(['tap-target', label(el) + ` ${Math.round(r.width)}×${Math.round(r.height)}`]);
   }
+  // 5b. éléments qui débordent de leur cadre (carte, feuille, encadré…)
+  const FRAMES = '.card, .sheet, .liftform, .notice, .count, .lab-ai, .seg, .rest, .today-card, .verse, .lab-day, .chips, .grid2, .grid3, .lab-grid';
+  for (const el of document.querySelectorAll('main *, .sheet *, .focus *')) {
+    if (!vis(el) || el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+    const frame = el.parentElement && el.parentElement.closest(FRAMES);
+    if (!frame || frame === el) continue;
+    const fs = getComputedStyle(frame);
+    if (fs.overflowX === 'auto' || fs.overflowX === 'scroll') continue;
+    const r = el.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    const padR = parseFloat(fs.paddingRight) || 0, padL = parseFloat(fs.paddingLeft) || 0;
+    const bw = parseFloat(fs.borderRightWidth) || 0;
+    if (r.right > f.right - bw + 0.5 || r.left < f.left - 0.5) issues.push(['out-of-frame', label(el) + ' dans ' + label(frame) + ' [' + Math.round(r.left) + '→' + Math.round(r.right) + ' / ' + Math.round(f.left) + '→' + Math.round(f.right) + ']']);
+  }
   // 6. texte trop petit
   for (const el of document.querySelectorAll('main *')) {
     if (!vis(el) || el.children.length || !(el.textContent || '').trim()) continue;

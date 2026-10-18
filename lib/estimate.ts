@@ -76,11 +76,12 @@ const r05 = (x: number) => Math.round(x * 2) / 2;
 
 export function estimateMax(perfs: LiftPerf[], key: MaxKey, today: string): MaxEstimate | null {
   const sets = perfs
-    .filter((p) => p.key === key && p.load > 0 && p.reps > 0 && p.date <= today && diffDays(p.date, today) <= 180)
+    // au-delà de 12 reps, les formules ne veulent plus rien dire (séries de metcon, endurance)
+    .filter((p) => p.key === key && p.load > 0 && p.reps > 0 && p.reps <= 12 && p.date <= today && diffDays(p.date, today) <= 180)
     .map((p) => estimateSet(p, today));
   if (!sets.length) return null;
   const top = Math.max(...sets.map((s) => s.e1rm));
-  const kept = sets.filter((s) => s.e1rm >= top * 0.9 && s.weight > 0.05);
+  const kept = sets.filter((s) => s.e1rm >= top * 0.9 && s.weight > 0);
   const wsum = kept.reduce((t, s) => t + s.weight, 0) || 1;
   const value = kept.reduce((t, s) => t + s.e1rm * s.weight, 0) / wsum;
   const low = kept.reduce((t, s) => t + s.low * s.weight, 0) / wsum;

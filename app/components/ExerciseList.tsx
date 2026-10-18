@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatShort } from "@/lib/dates";
-import { COMMON_EXERCISES, exerciseStats, formatPerf, makePerf, type ExerciseStat } from "@/lib/exercises";
+import { COMMON_EXERCISES, exerciseStats, formatPerf, makePerf, theoreticalMax, type ExerciseStat } from "@/lib/exercises";
 import { uid, update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { IconLaurel } from "./Icons";
@@ -61,13 +61,20 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
               <div className="row" style={{ gap: 10, flex: "none" }}>
                 <Spark stat={s} />
                 <div style={{ textAlign: "right" }}>
-                  <div className="load" style={{ fontSize: 28 }}>
-                    {s.weighted ? fr(s.best?.load ?? 0) : s.best?.reps ?? "–"}
-                    <small>{s.weighted ? `kg × ${s.best?.reps ?? "?"}` : "reps"}</small>
-                  </div>
+                  {(() => {
+                    const th = s.weighted ? theoreticalMax(s, today) : null;
+                    return th && th.value > 0 ? (
+                      <>
+                        <div className="load" style={{ fontSize: 28 }}>{fr(th.value)}<small>kg</small></div>
+                        <div className="faint" style={{ fontSize: 12 }}>max théorique</div>
+                      </>
+                    ) : (
+                      <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
+                    );
+                  })()}
                   <div className="faint" style={{ fontSize: 12 }}>
                     {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
-                    record
+                    record {s.weighted ? `${fr(s.best?.load ?? 0)} × ${s.best?.reps ?? "?"}` : ""}
                   </div>
                 </div>
               </div>

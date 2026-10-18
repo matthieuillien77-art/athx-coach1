@@ -475,9 +475,9 @@ input[type="range"] { height: 40px; }
 .lab-grid > * { min-width: 0; }
 .lab-day { display: flex; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--line); align-items: baseline; }
 .lab-date { flex: none; width: 56px; }
-.lab-sets { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; min-width: 0; }
-.lab-set { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-.lab-del { all: unset; cursor: pointer; color: var(--faint); width: 40px; height: 40px; display: inline-grid; place-items: center; margin: -12px -12px -12px -8px; font-size: 18px; }
+.lab-sets { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 4px 12px; font-size: 14px; min-width: 0; }
+.lab-set { display: flex; align-items: center; justify-content: space-between; gap: 2px; white-space: nowrap; min-width: 0; }
+.lab-del { all: unset; cursor: pointer; color: var(--faint); width: 40px; height: 40px; display: inline-grid; place-items: center; margin: -12px 0 -12px -6px; font-size: 18px; flex: none; }
 .lab-del:hover { color: var(--danger); }
 .lab-ai { padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
 .lab-date { width: 64px; line-height: 1.3; }
@@ -485,3 +485,27 @@ input[type="range"] { height: 40px; }
 /* Logo : le σ de l'icône + « σθένος » en Noto Serif Display */
 .brand-mark { padding: 0; background: none; border-radius: 8px; display: block; }
 .brand { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 28px; letter-spacing: 0; }
+
+/* ── Accueil : changer de jour en glissant ── */
+.day-swipe { touch-action: pan-y; outline: none; user-select: none; -webkit-user-select: none; }
+.day-swipe:focus-visible .today-card { outline: 2px solid var(--accent); outline-offset: 2px; }
+.day-card { transition: transform .25s ease; will-change: transform; }
+.day-card.from-right { animation: from-right .28s ease-out; }
+.day-card.from-left { animation: from-left .28s ease-out; }
+@keyframes from-right { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-left { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.swipe-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.swipe-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.swipe-dots i.on { width: 18px; border-radius: 3px; background: var(--accent); }
+.swipe-dots span { font-size: 12px; color: var(--faint); margin-left: 8px; }
+.today-chip { min-height: 40px; padding: 0 14px; cursor: pointer; flex: none; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .day-card.from-right, .day-card.from-left { animation: none; } }
+
+/* ── Safari iPhone : champs date et listes qui débordent ── */
+.input, select.input, textarea.input { min-width: 0; max-width: 100%; }
+input.input[type="date"] { -webkit-appearance: none; appearance: none; display: block; line-height: 46px; text-align: left; }
+input.input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+select.input { -webkit-appearance: none; appearance: none; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e887f' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
+.grid2 > label, .grid3 > label, .lab-grid > * { min-width: 0; }

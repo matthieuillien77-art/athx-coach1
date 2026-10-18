@@ -1,3 +1,4 @@
+import { estimateMax, type MaxEstimate } from "./estimate";
 import { e1rmFromSet } from "./progress";
 import type { AppData, ExercisePerf } from "./types";
 
@@ -19,7 +20,7 @@ export function makePerf(
 }
 
 /** Exercices de force à la barre et d'haltérophilie : les seuls suivis dans Progrès. */
-const LIFTING = /(squat|deadlift|soulev|bench|développé couché|strict press|military|push press|jerk|clean|épaulé|snatch|arraché|thruster|good morning|rdl|romanian|sumo)/i;
+const LIFTING = /(squat|deadlift|soulev|bench|développé couché|strict press|military|push press|jerk|clean|épaulé|snatch|arraché|thruster|good morning|rdl|romanian|sumo|lesté|weighted)/i;
 export const isLifting = (name: string) => LIFTING.test(name) && !/haltère|db |dumbbell|kettlebell|sandbag|goblet|machine|poulie/i.test(name);
 
 export interface ExerciseStat {
@@ -47,8 +48,16 @@ export function exerciseStats(data: AppData): ExerciseStat[] {
     .sort((a, b) => b.last.date.localeCompare(a.last.date));
 }
 
+/** Max théorique d'un exercice (mêmes formules que pour les lifts ATHX). */
+export function theoreticalMax(stat: ExerciseStat, today: string): MaxEstimate | null {
+  const sets = stat.perfs
+    .filter((p) => p.load && p.reps)
+    .map((p) => ({ id: p.id, date: p.date, key: "squat" as const, load: p.load!, reps: p.reps!, rpe: p.rpe, e1rm: 0, source: "manuel" as const }));
+  return estimateMax(sets, "squat", today);
+}
+
 export const COMMON_EXERCISES = [
-  "Strict press", "Push press", "Push jerk", "Split jerk", "Bench press", "Front squat", "Overhead squat",
+  "Strict press", "Push press", "Tractions lestées", "Dips lestés", "Push jerk", "Split jerk", "Bench press", "Front squat", "Overhead squat",
   "Power clean", "Squat clean", "Clean & jerk", "Power snatch", "Snatch", "Romanian deadlift", "Sumo deadlift", "Thruster",
 ];
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addDays, formatLong } from "@/lib/dates";
 import { blockWeeks, daysUntil, sessionFor } from "@/lib/program";
 import { weeklyStreak } from "@/lib/streak";
@@ -17,8 +17,42 @@ export default function TodayPage() {
   const data = useData();
   const today = useToday();
   const [offset, setOffset] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const [enter, setEnter] = useState<"" | "from-right" | "from-left">("");
+  const start = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
 
   if (!today) return <TopBar />;
+
+  /** Changer de jour : glisser à gauche = lendemain, à droite = veille. */
+  const go = (d: number) => {
+    setOffset((o) => o + d);
+    setEnter(d > 0 ? "from-right" : "from-left");
+    setDrag(0);
+  };
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if ((e.target as HTMLElement).closest("a,button,summary,input")) return;
+      start.current = { x: e.clientX, y: e.clientY, horizontal: null };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const s0 = start.current;
+      if (!s0) return;
+      const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+      if (s0.horizontal === null && Math.hypot(dx, dy) > 8) s0.horizontal = Math.abs(dx) > Math.abs(dy);
+      if (s0.horizontal) setDrag(dx);
+    },
+    onPointerUp: () => {
+      const s0 = start.current;
+      start.current = null;
+      if (s0?.horizontal && Math.abs(drag) > 60) go(drag < 0 ? 1 : -1);
+      else setDrag(0);
+    },
+    onPointerCancel: () => { start.current = null; setDrag(0); },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    },
+  };
 
   const date = addDays(today, offset);
   const plan = sessionFor(data, date);
@@ -45,6 +79,20 @@ export default function TodayPage() {
       <TopBar />
       <VerseCard date={today} />
 
+      <div
+        className="day-swipe"
+        {...swipe}
+        tabIndex={0}
+        role="group"
+        aria-roledescription="carrousel"
+        aria-label="Séance du jour : glisse à gauche ou à droite pour changer de jour (flèches du clavier aussi)"
+      >
+      <div
+        key={date}
+        className={`day-card ${enter}`}
+        style={drag ? { transform: `translateX(${drag * 0.9}px) rotate(${drag / 60}deg)`, transition: "none" } : undefined}
+        onAnimationEnd={() => setEnter("")}
+      >
       <div className="between" style={{ alignItems: "flex-end" }}>
         <div style={{ minWidth: 0 }}>
           <div className="eyebrow">
@@ -54,14 +102,9 @@ export default function TodayPage() {
             {formatLong(date).split(" ").slice(1).join(" ")}
           </h1>
         </div>
-        <div className="row" style={{ flex: "none" }}>
-          <button className="icon-btn" aria-label="Jour précédent" onClick={() => setOffset((o) => o - 1)}>
-            <IconChevron dir="left" size={18} />
-          </button>
-          <button className="icon-btn" aria-label="Jour suivant" onClick={() => setOffset((o) => o + 1)}>
-            <IconChevron size={18} />
-          </button>
-        </div>
+        {offset !== 0 && (
+          <button className="pill today-chip" onClick={() => go(-offset)}>Aujourd&apos;hui</button>
+        )}
       </div>
       <p className="muted" style={{ margin: "6px 0 16px", fontSize: 14 }}>
         {plan.block ? `${plan.block.name} · semaine ${plan.week}/${blockWeeks(plan.block)}` : " "}
@@ -107,6 +150,12 @@ export default function TodayPage() {
           </p>
         ) : null}
       </article>
+      </div>
+      <div className="swipe-dots" aria-hidden>
+        {[-2, -1, 0, 1, 2].map((d) => <i key={d} className={d === 0 ? "on" : ""} />)}
+        <span>Glisse pour changer de jour</span>
+      </div>
+      </div>
 
       {strava.length > 0 && training && !logged?.stravaId && (
         <Link href={href} className="notice between" style={{ marginTop: 10 }}>
