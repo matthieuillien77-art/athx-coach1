@@ -686,7 +686,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 
 /* ── Accueil : Strava à rattacher, avancement ── */
 .strava-ask { border-left: 4px solid var(--kind, var(--accent)); }
-.prog-overview { display: block; color: inherit; text-decoration: none; margin-bottom: 12px; }
+.prog-overview { display: block; color: inherit; text-decoration: none; margin-bottom: 16px; }
 .prog-overview .countdown { margin: 14px 0 0; }
 .btn.pulse-once { animation: pulse-once 1.2s ease 2; }
 @keyframes pulse-once { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-fill) 45%, transparent); } }

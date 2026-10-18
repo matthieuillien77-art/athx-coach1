@@ -383,6 +383,7 @@ export default function TodayPage() {
     <>
       <TopBar />
       <MotivationLine today={today} />
+      <ProgramProgress data={data} today={today} />
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} />
       <div className="swipe-dots" aria-hidden>
@@ -395,8 +396,7 @@ export default function TodayPage() {
       <h2 className="display section-title">Accès rapide</h2>
       <Hub />
 
-      <h2 className="display section-title">Paris → Madrid</h2>
-      <ProgramProgress data={data} today={today} />
+      <div style={{ height: 12 }} />
       <Progress data={data} today={today} />
       <LastStrava data={data} />
     </>
