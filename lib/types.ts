@@ -48,6 +48,7 @@ export interface SessionLog {
     maxHr?: number;
     elevationM?: number;
     avgSpeed?: number; // m/s
+    time?: string; // heure de début locale HH:MM
   };
 }
 
@@ -151,6 +152,8 @@ export interface AppData {
   exPerfs: ExercisePerf[];
   profile: Profile;
   stravaLastSync?: number;
+  /** Activités Strava que tu as choisi de ne pas rattacher à une séance. */
+  stravaDismissed?: number[];
   seeds?: string[]; // imports ponctuels déjà appliqués
   stravaHistoryAt?: number; // date du dernier import complet de l'historique
 }

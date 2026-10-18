@@ -33,7 +33,7 @@ export default function SeancePage() {
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
   const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
-  const training = plan.kind !== "repos" && plan.kind !== "competition";
+  const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
 
   return (

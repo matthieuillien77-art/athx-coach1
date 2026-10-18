@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
-import { blockWeeks, daysUntil, sessionFor } from "@/lib/program";
+import { blockWeeks, sessionFor } from "@/lib/program";
 import { weeklyStreak } from "@/lib/streak";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
-import { IconCheck, IconChevron } from "./components/Icons";
+import { IconBarbell, IconCalendar, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconTests, IconUser } from "./components/Icons";
+import ProgramProgress from "./components/ProgramProgress";
+import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
@@ -31,7 +33,8 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
   const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: itemKey(si, ii) })));
   const shown = items.filter((x) => !x.it.warmup);
   const done = items.filter((x) => checks[x.key]?.done).length;
-  const training = plan.kind !== "repos" && plan.kind !== "competition";
+  const training = plan.kind !== "competition";
+  const linked = logged?.stravaId ? data.sessions.find((x) => x.strava?.id === logged.stravaId) : undefined;
   const q = off === 0 ? "" : `date=${date}`;
   const details = `/seance${q ? `?${q}` : ""}`;
   const go = `/seance?${q ? `${q}&` : ""}focus=1`;
@@ -48,42 +51,60 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
         {off !== 0 && <button className="pill today-chip" onClick={onToday}>Aujourd&apos;hui ↺</button>}
       </div>
 
-      <h2 className="display">{plan.title}</h2>
-
-      {shown.length > 0 ? (
-        <ul className="preview">
-          {shown.slice(0, 3).map(({ it, key }) => (
-            <li key={key} className={checks[key]?.done ? "done" : ""}>
-              <span>{it.name}</span>
-              {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint pv-detail">{it.detail.split("·")[0].trim()}</span>}
-            </li>
-          ))}
-          {shown.length > 3 && <li><span className="faint">+ {shown.length - 3} exercice{shown.length - 3 > 1 ? "s" : ""}</span></li>}
-        </ul>
-      ) : (
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: 15 }}>{plan.focus}</p>
-      )}
-
-      {training && items.length > 0 && !logged && done > 0 && (
-        <div className="progress" style={{ marginTop: 12 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
-      )}
-
-      {training ? (
-        logged ? (
-          <Link className="btn block go-btn done" href={details}><IconCheck size={18} /> Séance validée{logged.rpe ? ` · RPE ${logged.rpe}` : ""}</Link>
-        ) : (
-          <div className="go-row">
-            <Link className="btn primary go-btn" href={go}>
-              <span className="go-play" aria-hidden>▶</span>
-              {done > 0 ? `Reprendre · ${done}/${items.length}` : off === 0 ? "Commencer" : "Lancer"}
-            </Link>
-            <Link className="btn go-more" href={details} aria-label="Détails de la séance">Détails</Link>
+      {logged ? (
+        <>
+          <div className="done-banner"><IconCheck size={18} /> {off === 0 ? "Séance faite aujourd'hui" : "Séance faite"}{logged.coach ? ` · coach ${logged.coach.score}/100` : ""}</div>
+          <h2 className="display">{logged.title}</h2>
+          <div className="done-meta">
+            {logged.durationMin ? <span><b>{logged.durationMin}</b> min</span> : null}
+            {logged.rpe ? <span>RPE <b>{logged.rpe}</b></span> : null}
+            {linked?.strava ? <span><span className="strava-dot" style={{ display: "inline-block", marginRight: 6 }} />{linked.strava.distanceM > 100 ? `${(linked.strava.distanceM / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : "Strava"}</span> : null}
           </div>
-        )
-      ) : plan.kind === "repos" ? (
-        <p className="faint" style={{ margin: "12px 0 0", fontSize: 14 }}>Le repos fait partie du plan : cette journée compte dans ta série.</p>
+          {logged.items && logged.items.length > 0 && (
+            <ul className="preview">
+              {logged.items.slice(0, 3).map((it, i) => (
+                <li key={i}><span>{it.name}</span><span className="faint pv-detail">{it.done}</span></li>
+              ))}
+              {logged.items.length > 3 && <li><span className="faint">+ {logged.items.length - 3} exercice{logged.items.length - 3 > 1 ? "s" : ""}</span></li>}
+            </ul>
+          )}
+          {logged.coach?.resume && <p className="muted" style={{ margin: "10px 0 0", fontSize: 14 }}>{logged.coach.resume}</p>}
+          <div className="go-row">
+            <Link className="btn go-btn" href={details}>Voir le détail</Link>
+            <Link className="btn go-more" href={`/coach?mode=seance${q ? `&${q}` : ""}`}>{logged.coach ? "Coach" : "Raconter"}</Link>
+          </div>
+        </>
       ) : (
-        <Link className="btn block" style={{ marginTop: 14 }} href={details}>Voir le jour J</Link>
+        <>
+          <h2 className="display">{plan.title}</h2>
+          {shown.length > 0 ? (
+            <ul className="preview">
+              {shown.slice(0, 3).map(({ it, key }) => (
+                <li key={key} className={checks[key]?.done ? "done" : ""}>
+                  <span>{it.name}</span>
+                  {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint pv-detail">{it.detail.split("·")[0].trim()}</span>}
+                </li>
+              ))}
+              {shown.length > 3 && <li><span className="faint">+ {shown.length - 3} exercice{shown.length - 3 > 1 ? "s" : ""}</span></li>}
+            </ul>
+          ) : (
+            <p className="muted" style={{ margin: "8px 0 0", fontSize: 15 }}>{plan.focus}</p>
+          )}
+          {training && items.length > 0 && done > 0 && (
+            <div className="progress" style={{ marginTop: 12 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
+          )}
+          {training ? (
+            <div className="go-row">
+              <Link className="btn primary go-btn" href={go}>
+                <span className="go-play" aria-hidden>▶</span>
+                {done > 0 ? `Reprendre · ${done}/${items.length}` : off === 0 ? "Commencer" : "Lancer"}
+              </Link>
+              <Link className="btn go-more" href={details} aria-label="Détails de la séance">Détails</Link>
+            </div>
+          ) : (
+            <Link className="btn block" style={{ marginTop: 14 }} href={details}>Voir le jour J</Link>
+          )}
+        </>
       )}
 
       {plan.block && (
@@ -214,20 +235,73 @@ const SPORT: Record<string, string> = {
   Crossfit: "CrossFit", Rowing: "Rameur", Elliptical: "Elliptique", Yoga: "Yoga",
 };
 
-/** Mot du jour : un verset ou une phrase d'un grand personnage, et d'autres à la demande. */
-function Motivation({ today }: { today: string }) {
+/** Mot du jour, tout en haut : verset ou phrase d'un grand personnage, en entier. */
+function MotivationLine({ today }: { today: string }) {
   const all = motivations();
   const [i, setI] = useState(() => motivationIndex(today));
   const m = all[i % all.length];
   return (
-    <section className="card motiv" aria-live="polite">
-      <div className="between" style={{ gap: 8 }}>
-        <span className="eyebrow">{m.kind === "verset" ? "Verset du jour" : "Citation du jour"}</span>
-        <button className="btn small ghost motiv-next" onClick={() => setI((x) => x + 1)}>Une autre ↻</button>
-      </div>
+    <figure className="motiv-line" aria-live="polite">
       <blockquote>« {m.text} »</blockquote>
-      <div className="motiv-by"><b>{m.by}</b>{m.note ? <span className="faint"> · {m.note}</span> : null}</div>
-    </section>
+      <figcaption>
+        <span>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</span>
+        <button className="motiv-next" onClick={() => setI((x) => x + 1)} aria-label="Une autre phrase">↻</button>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Raccourcis vers tout le reste de l'app. */
+function Hub() {
+  const tiles = [
+    { href: "/programme", label: "Programme", sub: "Blocs et cycle", Icon: IconCalendar, k: "endurance" },
+    { href: "/coach?mode=seance", label: "Dicter", sub: "Ma séance au coach", Icon: IconCoach, k: "force" },
+    { href: "/coach?mode=seance&photo=1", label: "Photo", sub: "Écran d'ergo, montre", Icon: IconCamera, k: "mixte" },
+    { href: "/coach?mode=idee", label: "Idée", sub: "Avis du coach", Icon: IconSpark, k: "test" },
+    { href: "/progres", label: "Progrès", sub: "Max, courses, records", Icon: IconTests, k: "mobilite" },
+    { href: "/journal", label: "Journal", sub: "Toutes mes séances", Icon: IconJournal, k: "competition" },
+    { href: "/tests", label: "Tests", sub: "Mes résultats", Icon: IconBarbell, k: "repos" },
+    { href: "/reglages", label: "Profil", sub: "Strava, sauvegarde", Icon: IconUser, k: "mixte" },
+  ] as const;
+  return (
+    <nav className="hub" aria-label="Accès rapide">
+      {tiles.map(({ href, label, sub, Icon, k }) => (
+        <Link key={label} href={href} className="hub-tile" style={{ ["--k" as string]: `var(--k-${k})` }}>
+          <span className="hub-ic"><Icon size={20} /></span>
+          <span className="hub-txt"><b>{label}</b><small>{sub}</small></span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Activités Strava à rattacher : l'app te demande quand ce n'est pas évident. */
+function StravaQuestions({ data, today }: { data: Data; today: string }) {
+  const asks = linkQuestions(data, today).slice(0, 3);
+  if (!asks.length) return null;
+  return (
+    <div className="stack" style={{ gap: 8, marginTop: 12 }}>
+      {asks.map(({ activity: a, plan, logged }) => {
+        const st = a.strava!;
+        const d = toDate(a.date);
+        const km = st.distanceM / 1000;
+        const target = logged?.title ?? plan.title;
+        return (
+          <div key={st.id} className="card strava-ask" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
+            <div className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />Nouvelle activité Strava</div>
+            <p style={{ margin: "8px 0 0" }}>
+              <b>{a.title}</b> · {a.date === today ? "aujourd'hui" : `${WD[d.getUTCDay()]} ${d.getUTCDate()}`}{st.time ? ` à ${st.time.replace(":", "h")}` : ""}
+              {km > 0.1 ? ` · ${km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : ""} · {Math.round(st.movingTimeS / 60)} min
+            </p>
+            <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>C&apos;est ta séance « {target} » ?</p>
+            <div className="grid2" style={{ marginTop: 10 }}>
+              <button className="btn small ghost" onClick={() => dismissLink(st.id)}>Non, à part</button>
+              <button className="btn small primary" onClick={() => acceptLink(st.id)}>Oui, associer</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -300,20 +374,15 @@ export default function TodayPage() {
   const today = useToday();
   const [offset, setOffset] = useState(0);
 
-  if (!today) return <TopBar />;
+  // rattache automatiquement les activités Strava évidentes (ex. séance dictée au coach + course du jour)
+  useEffect(() => { if (today) autoLinkStrava(today); }, [today, data.sessions.length]);
 
-  const date = addDays(today, offset);
-  const plan = sessionFor(data, date);
-  const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-  const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
-  const paris = daysUntil(today, data.settings.parisDate);
-  const madrid = daysUntil(today, data.settings.madridDate);
-  const training = plan.kind !== "repos" && plan.kind !== "competition";
-  const href = `/seance${offset === 0 ? "" : `?date=${date}`}`;
+  if (!today) return <TopBar />;
 
   return (
     <>
       <TopBar />
+      <MotivationLine today={today} />
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} />
       <div className="swipe-dots" aria-hidden>
@@ -321,20 +390,13 @@ export default function TodayPage() {
         <span>Glisse pour voir les autres jours</span>
       </div>
 
-      {strava.length > 0 && training && !logged?.stravaId && (
-        <Link href={href} className="notice between" style={{ marginTop: 10 }}>
-          <span><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />
-            {strava.length} activité{strava.length > 1 ? "s" : ""} Strava ce jour-là : rattache-la à ta séance.</span>
-          <IconChevron size={16} />
-        </Link>
-      )}
+      <StravaQuestions data={data} today={today} />
 
-      <div className="countdown">
-        <div className={paris <= 30 ? "hot" : ""}><b>J−{paris}</b><span>Paris · 14 févr.</span></div>
-        <div><b>J−{madrid}</b><span>Madrid · mai</span></div>
-      </div>
+      <h2 className="display section-title">Accès rapide</h2>
+      <Hub />
 
-      <Motivation today={today} />
+      <h2 className="display section-title">Paris → Madrid</h2>
+      <ProgramProgress data={data} today={today} />
       <Progress data={data} today={today} />
       <LastStrava data={data} />
     </>

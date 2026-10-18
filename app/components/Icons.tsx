@@ -64,3 +64,9 @@ export const IconLaurel = ({ size = 18 }: P) => (
     <ellipse cx="16.2" cy="19.2" rx="1.4" ry="2.6" transform="rotate(100 16.2 19.2)" />
   </svg>
 );
+export const IconCamera = ({ size }: P) => (
+  <svg {...base(size)}><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
+);
+export const IconSpark = ({ size }: P) => (
+  <svg {...base(size)}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z" /></svg>
+);

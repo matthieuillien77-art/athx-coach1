@@ -1,11 +1,12 @@
 "use client";
 
 import { getData, uid, update } from "./store";
+import { autoLinkStrava } from "./strava-link";
 import type { SessionKind, SessionLog } from "./types";
 
 type StravaActivity = {
   id: number; name: string; sport: string; date: string; distanceM: number;
-  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number; avgSpeed?: number;
+  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number; avgSpeed?: number; time?: string;
 };
 
 function toLog(a: StravaActivity): SessionLog {
@@ -18,7 +19,7 @@ function toLog(a: StravaActivity): SessionLog {
     durationMin: Math.round(a.movingTimeS / 60),
     strava: {
       id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS,
-      avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM, avgSpeed: a.avgSpeed,
+      avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM, avgSpeed: a.avgSpeed, time: a.time,
     },
   };
 }
@@ -33,9 +34,9 @@ function mergeActivities(activities: StravaActivity[]): number {
     for (const a of activities) {
       const known = byId.get(a.id);
       if (!known) fresh.push(toLog(a));
-      else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined))) {
+      else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined) || (!known.strava.time && a.time))) {
         // complète une activité déjà connue (ex. importée sans cardio) avec ce que l'API renvoie
-        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: known.strava.avgSpeed ?? a.avgSpeed, avgHr: a.avgHr, maxHr: a.maxHr } });
+        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: known.strava.avgSpeed ?? a.avgSpeed, avgHr: a.avgHr ?? known.strava.avgHr, maxHr: a.maxHr ?? known.strava.maxHr, time: known.strava.time ?? a.time } });
       }
     }
     added = fresh.length;
@@ -76,6 +77,7 @@ export function importStrava(): Promise<ImportResult> {
       if (!res.ok) return { ok: false, reason: "error" };
       const { activities } = (await res.json()) as { activities: StravaActivity[] };
       const added = mergeActivities(activities);
+      autoLinkStrava();
       return { ok: true, added };
     } catch {
       return { ok: false, reason: "error" };

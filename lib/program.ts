@@ -295,11 +295,24 @@ function strengthParams(ctx: Ctx): { pct: number; scheme: string; heavy: string 
 
 const REST: (ctx: Ctx) => PlanSession = (ctx) => ({
   date: ctx.date,
-  title: "Repos",
-  focus: "Marche, sommeil, mobilité douce. C'est ici que tu progresses.",
+  title: "Récupération active",
+  focus: "Bouger doucement, relâcher, bien dormir : c'est ici que tu progresses.",
   kind: "repos",
-  durationMin: 15,
-  sections: [MOBILITE_QUOTIDIENNE],
+  durationMin: 35,
+  sections: [
+    { title: "Bouger (20 min)", items: [
+      { name: "Marche dehors ou vélo très facile", detail: "20 min · zone 1, tu peux parler sans effort" },
+    ] },
+    MOBILITE_QUOTIDIENNE,
+    { title: "Relâcher (5 min)", items: [
+      { name: "Respiration carrée", detail: "4 s inspire · 4 s bloque · 4 s expire · 4 s bloque · 3 min" },
+      { name: "Jambes au mur", detail: "2 min, respiration lente par le nez" },
+    ] },
+    { title: "Récupérer", items: [
+      { name: "Hydratation", detail: "2,5 à 3 L d'eau dans la journée" },
+      { name: "Sommeil", detail: "8 h visées, écrans coupés 30 min avant" },
+    ] },
+  ],
 });
 
 // ── Bloc 0 : tests ───────────────────────────────────────────

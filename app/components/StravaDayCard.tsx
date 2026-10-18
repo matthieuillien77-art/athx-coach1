@@ -63,7 +63,7 @@ function Activity({ a, max, plan, linked, onUse }: {
   }
 
   const rpe = suggestRpe(s.avgHr, max, plan.kind);
-  const canUse = plan.kind !== "repos" && plan.kind !== "competition";
+  const canUse = plan.kind !== "competition";
 
   return (
     <div className="strava-act">

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, toDate } from "@/lib/dates";
-import { BLOCKS, blockFor, blockWeeks, progressInProgram, sessionFor, type Block, type PlanSession } from "@/lib/program";
+import { BLOCKS, blockFor, blockWeeks, sessionFor, type Block, type PlanSession } from "@/lib/program";
 import { useData } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { IconCheck, IconChevron } from "../components/Icons";
-import { KIND_LABEL, KIND_ORDER, kindColor } from "../components/SessionCard";
+import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import ProgramSettings from "../components/ProgramSettings";
 import TopBar from "../components/TopBar";
 
@@ -32,7 +32,6 @@ export default function ProgrammePage() {
   const days = useMemo(() => new Map(BLOCKS.map((b) => [b.id, blockDays(data, b)])), [data]);
 
   if (!today) return <TopBar />;
-  const totalDays = diffDays(BLOCKS[0].start, BLOCKS[BLOCKS.length - 1].end) + 1;
   const loggedDates = new Set(data.sessions.filter((s) => s.source !== "strava").map((s) => s.date));
 
   return (
@@ -41,30 +40,7 @@ export default function ProgrammePage() {
       <div className="eyebrow">Programme</div>
       <h1 className="display" style={{ marginTop: 6 }}>Paris → Madrid</h1>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="between">
-          <span className="muted" style={{ fontSize: 14 }}>
-            {current ? current.name : today < BLOCKS[0].start ? "Démarrage lundi 19 octobre" : "Programme terminé"}
-          </span>
-          <span className="num" style={{ fontSize: 22 }}>{Math.round(progressInProgram(today) * 100)} %</span>
-        </div>
-        <div className="timeline" aria-hidden>
-          {BLOCKS.map((b) => {
-            const w = ((diffDays(b.start, b.end) + 1) / totalDays) * 100;
-            const cls = today > b.end ? "past" : b === current ? "now" : "";
-            return <div key={b.id} className={cls} style={{ width: `${w}%` }} />;
-          })}
-        </div>
-        <div className="between faint" style={{ fontSize: 12, marginTop: 6 }}>
-          <span>19 oct</span><span>Paris 14 fév</span><span>Madrid mai</span>
-        </div>
-        <div className="legend">
-          {KIND_ORDER.map((k) => (
-            <span key={k}><span className="kind-dot" style={{ background: kindColor(k) }} />{KIND_LABEL[k]}</span>
-          ))}
-        </div>
-      </div>
-
+      <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>Touche un bloc pour voir chaque jour du cycle.</p>
       <h2 className="display section-title">Les blocs</h2>
       <div className="stack">
         {BLOCKS.map((b, i) => {

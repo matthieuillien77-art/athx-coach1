@@ -6,6 +6,7 @@ import "./globals.css";
 import Nav from "./components/Nav";
 import StravaAutoSync from "./components/StravaAutoSync";
 import SwRegister from "./components/SwRegister";
+import Splash from "./components/Splash";
 
 export const metadata: Metadata = {
   title: "σθένος",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr">
       <body>
+        <Splash />
         <main className="shell">{children}</main>
         <Nav />
         <SwRegister />

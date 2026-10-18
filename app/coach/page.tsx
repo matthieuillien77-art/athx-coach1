@@ -13,6 +13,7 @@ import DictationButton from "../components/DictationButton";
 import PhotoPicker, { type Photo } from "../components/PhotoPicker";
 import { IconCheck } from "../components/Icons";
 import TopBar from "../components/TopBar";
+import { autoLinkStrava } from "@/lib/strava-link";
 
 const MODES: { id: CoachMode; label: string; hint: string; placeholder: string }[] = [
   {
@@ -49,6 +50,7 @@ export default function CoachPage() {
   const today = useToday();
   const qMode = useQueryParam("mode") as CoachMode | null;
   const qDate = useQueryParam("date");
+  const qPhoto = useQueryParam("photo");
   const [mode, setMode] = useState<CoachMode>("seance");
   const [date, setDate] = useState("");
   const [text, setText] = useState("");
@@ -63,6 +65,17 @@ export default function CoachPage() {
       .then((j) => setConfigured(Boolean(j.configured))).catch(() => setConfigured(false));
   }, []);
   useEffect(() => { if (qMode && MODES.some((m) => m.id === qMode)) setMode(qMode); }, [qMode]);
+  // depuis la tuile « Photo » de l'accueil : on amène directement au bouton Photos
+  useEffect(() => {
+    if (qPhoto !== "1") return;
+    const t = setTimeout(() => {
+      const b = document.querySelector<HTMLElement>(".btn.photo-add");
+      b?.scrollIntoView({ behavior: "smooth", block: "center" });
+      b?.focus();
+      b?.classList.add("pulse-once");
+    }, 300);
+    return () => clearTimeout(t);
+  }, [qPhoto, date]);
   useEffect(() => { if (today && !date) setDate(qDate ?? today); }, [today, qDate, date]);
 
   if (!today || !date) return <TopBar />;
@@ -89,6 +102,8 @@ export default function CoachPage() {
       if (!res.ok) throw new Error(res.status === 401 && j.error === "non autorisé" ? "Session expirée : reconnecte-toi avec ton mot de passe." : (j.error ?? "Le coach n'a pas pu répondre."));
       const entry: CoachEntry = { id: uid(), at: Date.now(), date, mode, input: `${text}${photos.length ? `${text ? " · " : ""}${photos.length} photo${photos.length > 1 ? "s" : ""}` : ""}`, output: j.result };
       update((d) => ({ ...d, coach: [entry, ...d.coach].slice(0, 40) }));
+      // la séance racontée est enregistrée tout de suite : elle apparaît sur l'accueil
+      if (mode === "seance") saveCoachSeance(entry);
       setCurrent(entry);
       setText("");
       setPhotos([]);
@@ -230,6 +245,33 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+/** Enregistre la séance racontée au coach dans le journal (elle apparaît sur l'accueil). */
+function saveCoachSeance(entry: CoachEntry) {
+  const r = entry.output as SeanceResult;
+  update((d) => {
+    const prev = d.sessions.find((s) => s.date === entry.date && s.source === "plan");
+    const log: SessionLog = {
+      id: `coach-${entry.id}`,
+      date: entry.date,
+      title: r.titre,
+      kind: r.type,
+      source: "plan",
+      durationMin: r.duree_min,
+      rpe: r.rpe,
+      notes: entry.input,
+      items: r.exercices.map((x) => ({ name: x.nom, done: x.realise })),
+      coach: { score: r.adequation.score, verdict: r.adequation.verdict, resume: r.adequation.resume },
+      stravaId: prev?.stravaId,
+    };
+    return {
+      ...d,
+      sessions: [...d.sessions.filter((s) => !(s.date === log.date && s.source === "plan") && s.id !== log.id), log]
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    };
+  });
+  autoLinkStrava();
+}
+
 function EntryView({ entry, fresh }: { entry: CoachEntry; fresh?: boolean }) {
   const data = useData();
   const [done, setDone] = useState<string | null>(null);
@@ -239,26 +281,7 @@ function EntryView({ entry, fresh }: { entry: CoachEntry; fresh?: boolean }) {
   if (entry.mode === "seance") {
     const r = entry.output as SeanceResult;
     const already = data.sessions.some((s) => s.id === `coach-${entry.id}`);
-    const save = () => {
-      const log: SessionLog = {
-        id: `coach-${entry.id}`,
-        date: entry.date,
-        title: r.titre,
-        kind: r.type,
-        source: "plan",
-        durationMin: r.duree_min,
-        rpe: r.rpe,
-        notes: entry.input,
-        items: r.exercices.map((x) => ({ name: x.nom, done: x.realise })),
-        coach: { score: r.adequation.score, verdict: r.adequation.verdict, resume: r.adequation.resume },
-      };
-      update((d) => ({
-        ...d,
-        sessions: [...d.sessions.filter((s) => !(s.date === log.date && s.source === "plan") && s.id !== log.id), log]
-          .sort((a, b) => b.date.localeCompare(a.date)),
-      }));
-      setDone("Enregistrée dans le journal.");
-    };
+    const save = () => { saveCoachSeance(entry); setDone("Enregistrée dans le journal."); };
     return wrap(
       <>
         <Verdict v={r.adequation.verdict} score={r.adequation.score} />

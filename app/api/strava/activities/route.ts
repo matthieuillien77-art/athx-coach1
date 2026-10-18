@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
       name: a.name,
       sport: a.sport_type ?? a.type,
       date: a.start_date_local.slice(0, 10),
+      time: a.start_date_local.slice(11, 16),
       distanceM: Math.round(a.distance),
       movingTimeS: a.moving_time,
       elevationM: a.total_elevation_gain ? Math.round(a.total_elevation_gain) : undefined,

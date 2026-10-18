@@ -28,7 +28,7 @@
   --k-mobilite: #27ae60;
   --k-test: #9b51e0;
   --k-competition: #f2c94c;
-  --k-repos: #8a8a8a;
+  --k-repos: #2ec4b6;
   --force: #4b5649;         /* sauge */
   --endurance: #7d6f58;     /* sable foncé */
   --mobilite: #6b675f;      /* béton */
@@ -584,7 +584,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .block-card[data-open="true"] .block-head .chev { transform: rotate(90deg); }
 .block-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 12px; height: 8px; }
 .block-strip i { display: block; height: 8px; padding: 0; margin: 0; border: 0; border-radius: 2px; background: var(--k); }
-.block-strip i.s-rest { opacity: .35; }
+.block-strip i.s-rest { opacity: .8; }
 .block-strip i.s-past { opacity: .45; }
 .block-body { border-top: 1px solid var(--line); padding: 4px 18px 14px; }
 .week-label { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -631,3 +631,43 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .strava-stats div { display: flex; flex-direction: column; }
 .strava-stats b { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 24px; line-height: 1.05; font-variant-numeric: lining-nums; }
 .strava-stats small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+
+/* ── Écran d'ouverture ────────────────── */
+.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg); transition: opacity .4s ease; }
+.splash.out { opacity: 0; pointer-events: none; }
+.splash-mark { width: 112px; height: 112px; border-radius: 26px; animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.splash-name { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 44px; letter-spacing: .01em; color: var(--text); animation: splash-in .7s .12s cubic-bezier(.2,.8,.2,1) both; }
+.splash-sub { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); animation: splash-in .7s .24s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes splash-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .splash-mark, .splash-name, .splash-sub { animation: none; } }
+
+/* ── Accueil : phrase du jour ─────────── */
+.motiv-line { margin: 0 0 16px; padding: 0 2px; }
+.motiv-line blockquote { margin: 0; font-family: var(--body); font-style: italic; font-weight: 400; font-size: 15px; line-height: 1.5; color: var(--text); text-wrap: pretty; }
+.motiv-line figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.motiv-line figcaption > span { min-width: 0; }
+.motiv-line .motiv-next { flex: none; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; border-radius: 50%; }
+.motiv-line .motiv-next:focus-visible { outline: 2px solid var(--accent); }
+
+/* ── Accueil : séance faite ───────────── */
+.done-banner { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--done) 18%, transparent); color: var(--text); font-size: 13px; font-weight: 700; }
+.done-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.done-meta b { color: var(--text); }
+.day-card .done-banner + h2.display { margin-top: 8px; }
+
+/* ── Accueil : accès rapide ───────────── */
+.hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .hub { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hub-tile { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; }
+.hub-tile:active { transform: scale(.98); }
+.hub-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: color-mix(in srgb, var(--k) 18%, transparent); color: color-mix(in srgb, var(--k) 70%, var(--text)); }
+.hub-txt { display: flex; flex-direction: column; min-width: 0; }
+.hub-txt b { font-size: 15px; font-weight: 700; }
+.hub-txt small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Accueil : Strava à rattacher, avancement ── */
+.strava-ask { border-left: 4px solid var(--kind, var(--accent)); }
+.prog-overview { display: block; color: inherit; text-decoration: none; margin-bottom: 12px; }
+.prog-overview .countdown { margin: 14px 0 0; }
+.btn.pulse-once { animation: pulse-once 1.2s ease 2; }
+@keyframes pulse-once { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-fill) 45%, transparent); } }
