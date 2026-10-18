@@ -9,11 +9,11 @@ import { IconLaurel } from "./Icons";
 
 const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
-/** Mini-courbe du meilleur 1RM estimé (ou des reps) par séance. */
+/** Mini-courbe de la charge la plus lourde (ou des reps) par séance. */
 function Spark({ stat }: { stat: ExerciseStat }) {
   const byDate = new Map<string, number>();
   for (const p of [...stat.perfs].reverse()) {
-    const v = stat.weighted ? p.e1rm ?? 0 : p.reps ?? 0;
+    const v = stat.weighted ? p.load ?? 0 : p.reps ?? 0;
     if (v) byDate.set(p.date, Math.max(byDate.get(p.date) ?? 0, v));
   }
   const vals = [...byDate.values()];
@@ -41,8 +41,8 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
       {stats.length === 0 && !adding && (
         <div className="card">
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            Pendant tes séances, touche un exercice (bench, tractions, front squat…) pour noter charge et reps : il
-            apparaîtra ici avec son record et sa progression. Tu peux aussi ajouter une perf à la main.
+            Ici apparaissent tes exercices de force à la barre et d'haltérophilie (bench, strict press, push press, cleans…)
+            avec ta meilleure charge et ta progression. Ajoute toi-même un record ou un autre exercice si tu veux le suivre.
           </p>
         </div>
       )}
@@ -62,12 +62,12 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
                 <Spark stat={s} />
                 <div style={{ textAlign: "right" }}>
                   <div className="load" style={{ fontSize: 28 }}>
-                    {s.weighted ? fr(s.best?.e1rm ?? 0) : s.best?.reps ?? "–"}
-                    <small>{s.weighted ? "kg" : "reps"}</small>
+                    {s.weighted ? fr(s.best?.load ?? 0) : s.best?.reps ?? "–"}
+                    <small>{s.weighted ? `kg × ${s.best?.reps ?? "?"}` : "reps"}</small>
                   </div>
                   <div className="faint" style={{ fontSize: 12 }}>
                     {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
-                    {s.weighted ? "1RM estimé" : "record"}
+                    record
                   </div>
                 </div>
               </div>
@@ -79,7 +79,7 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
                 <div key={p.id} className="item" style={{ padding: "6px 0", alignItems: "center" }}>
                   <span className="muted" style={{ fontSize: 14 }}>{formatShort(p.date)} · {p.source === "seance" ? "séance" : "ajout"}</span>
                   <span className="row" style={{ gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>{formatPerf(p)}{p.e1rm ? <span className="faint"> → {fr(p.e1rm)}</span> : null}</span>
+                    <span style={{ fontSize: 14 }}>{formatPerf(p)}</span>
                     <button className="btn small ghost danger" style={{ height: 28, padding: "0 8px" }} aria-label="Supprimer"
                       onClick={() => confirm("Supprimer cette perf ?") && update((d) => ({ ...d, exPerfs: d.exPerfs.filter((x) => x.id !== p.id) }))}>
                       ✕
@@ -113,7 +113,7 @@ function AddPerf({ today, known, onDone }: { today: string; known: string[]; onD
 
   function save() {
     if (!valid) return;
-    const p = makePerf(name, date, num(load), num(reps), rpe, "manuel", uid());
+    const p = makePerf(name, date, num(load), num(reps), rpe, "manuel", `u-${uid()}`);
     update((d) => ({ ...d, exPerfs: [...d.exPerfs, p] }));
     onDone();
   }

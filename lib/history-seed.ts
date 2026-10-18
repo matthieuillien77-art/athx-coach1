@@ -1,5 +1,5 @@
 import { estimateMax, estimateSet } from "./estimate";
-import { makePerf } from "./exercises";
+import { isLifting, makePerf } from "./exercises";
 import type { AppData, ExercisePerf, LiftPerf, MaxKey } from "./types";
 
 /**
@@ -71,46 +71,10 @@ const SEED2_ID = "strava-historique-complet-2026-10-18";
 // [date, exercice, charge (null = poids du corps), reps, nombre de séries]
 type X = [string, string, number | null, number, number];
 const OTHER: X[] = [
-  // 9 août — squat + deadlift (rien d'autre)
-  // 10 août — strict press (déjà importé), KB swing, tractions, DB snatch
-  ["2026-08-10", "KB swing", 24, 6, 8], ["2026-08-10", "KB swing", 24, 10, 1],
-  ["2026-08-10", "Tractions", null, 3, 9],
-  ["2026-08-10", "DB snatch", 20, 6, 8],
-  // 24 août — épaules
-  ["2026-08-24", "DB snatch", 25, 10, 5],
-  ["2026-08-24", "Wall walk", null, 2, 5],
+  // seuls les exercices de force à la barre sont importés (le reste se suit à la main si besoin)
   ["2026-08-24", "Push press", 30, 10, 5],
-  // 25 août — dos
-  ["2026-08-25", "Tractions", null, 6, 4],
-  ["2026-08-25", "Rowing barre", 70, 8, 4],
-  // 26 août — pecs, triceps
-  ["2026-08-26", "Dips anneaux", null, 5, 2], ["2026-08-26", "Dips anneaux", null, 4, 1], ["2026-08-26", "Dips anneaux", null, 3, 1],
-  ["2026-08-26", "Pompes", null, 60, 1],
   ["2026-08-26", "Push press", 20, 36, 1],
-  ["2026-08-26", "Triceps poulie", 60, 20, 1], ["2026-08-26", "Triceps poulie", 50, 10, 1], ["2026-08-26", "Triceps poulie", 40, 15, 1],
-  // 29 août — jambes
-  ["2026-08-29", "Presse à cuisses", 395, 8, 1], ["2026-08-29", "Presse à cuisses", 355, 10, 1], ["2026-08-29", "Presse à cuisses", 295, 15, 1],
-  ["2026-08-29", "Presse à cuisses", 250, 15, 1], ["2026-08-29", "Presse à cuisses", 210, 10, 1], ["2026-08-29", "Presse à cuisses", 160, 30, 1],
-  // 2 sept. — tractions après le strict press
-  ["2026-09-02", "Tractions", null, 50, 1],
-  // 3 sept. — pecs + metcon
-  ["2026-09-03", "KB swing", 32, 40, 1],
-  ["2026-09-03", "Écarté poulie basse", 15, 15, 2], ["2026-09-03", "Écarté poulie basse", 15, 10, 1],
-  ["2026-09-03", "Pallof press", 15, 10, 2],
-  ["2026-09-03", "Développé poulie unilatéral", 15, 30, 3],
-  ["2026-09-03", "Burpees", null, 40, 1],
   ["2026-09-03", "Push press", 20, 40, 1],
-  ["2026-09-03", "Devil press", 30, 32, 1],
-  // 4 sept. — après squat et deadlift
-  ["2026-09-04", "Hip thrust machine", 120, 15, 3],
-  ["2026-09-04", "Box jump", null, 50, 1],
-  ["2026-09-04", "Fentes sandbag", 20, 40, 1],
-  ["2026-09-04", "KB swing", 28, 60, 1],
-  // 9 sept.
-  ["2026-09-09", "Curl haltères", 15, 20, 6],
-  // 2025 — notes Strava : WOD Hyrox, rowing, SkiErg
-  ["2025-11-05", "Wall ball", 9, 25, 4],
-  ["2025-11-05", "Fentes chargées", 30, 25, 4],
 ];
 
 const LIFTS_2025: [string, MaxKey, number, number, number][] = [
@@ -146,7 +110,10 @@ function applySeed2(d: AppData): AppData {
 }
 
 export function applySeeds(d: AppData): AppData {
-  return applySeed2(applySeed1(d));
+  const out = applySeed2(applySeed1(d));
+  // nettoyage : les autres exercices importés (machines, poulie, poids du corps…) sont retirés
+  const exPerfs = out.exPerfs.filter((p) => !p.id.startsWith("sv2-") || isLifting(p.name));
+  return exPerfs.length === out.exPerfs.length ? out : { ...out, exPerfs };
 }
 
 function applySeed1(d: AppData): AppData {

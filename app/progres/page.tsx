@@ -70,7 +70,7 @@ export default function ProgresPage() {
         ))}
       </div>
 
-      <h2 className="display section-title">Tous mes exercices</h2>
+      <h2 className="display section-title">Haltéro &amp; force</h2>
       <ExerciseList data={data} today={today} />
 
 

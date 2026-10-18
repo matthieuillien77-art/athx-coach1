@@ -17,7 +17,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
       <div className="card">
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           Aucune course importée pour l'instant. Connecte Strava et importe ton historique dans{" "}
-          <Link href="/reglages" style={{ textDecoration: "underline" }}>Réglages</Link> : l'app calculera tes allures et tes zones.
+          <Link href="/reglages" style={{ textDecoration: "underline" }}>Profil</Link> : l'app calculera tes allures et tes zones.
         </p>
       </div>
     );

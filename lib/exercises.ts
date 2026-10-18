@@ -18,36 +18,38 @@ export function makePerf(
   };
 }
 
+/** Exercices de force à la barre et d'haltérophilie : les seuls suivis dans Progrès. */
+const LIFTING = /(squat|deadlift|soulev|bench|développé couché|strict press|military|push press|jerk|clean|épaulé|snatch|arraché|thruster|good morning|rdl|romanian|sumo)/i;
+export const isLifting = (name: string) => LIFTING.test(name) && !/haltère|db |dumbbell|kettlebell|sandbag|goblet|machine|poulie/i.test(name);
+
 export interface ExerciseStat {
   name: string;
   perfs: ExercisePerf[]; // du plus récent au plus ancien
-  best?: ExercisePerf; // meilleur 1RM estimé (ou meilleur nombre de reps au poids du corps)
+  best?: ExercisePerf; // charge la plus lourde (à égalité : le plus de reps)
   last: ExercisePerf;
   weighted: boolean;
 }
 
 export function exerciseStats(data: AppData): ExerciseStat[] {
   const groups = new Map<string, ExercisePerf[]>();
-  for (const p of data.exPerfs) {
+  // haltéro et force à la barre, plus ce que Matthieu ajoute lui-même avec « Ajouter une perf »
+  for (const p of data.exPerfs.filter((x) => isLifting(x.name) || x.id.startsWith("u-"))) {
     const k = keyOf(p.name);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   return [...groups.values()]
     .map((list) => {
       const perfs = [...list].sort((a, b) => b.date.localeCompare(a.date));
-      const weighted = perfs.some((p) => p.e1rm);
-      const best = weighted
-        ? [...perfs].filter((p) => p.e1rm).sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0]
-        : [...perfs].sort((a, b) => (b.reps ?? 0) - (a.reps ?? 0))[0];
+      const weighted = perfs.some((p) => p.load);
+      const best = [...perfs].sort((a, b) => (b.load ?? 0) - (a.load ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0];
       return { name: perfs[0].name, perfs, best, last: perfs[0], weighted };
     })
     .sort((a, b) => b.last.date.localeCompare(a.last.date));
 }
 
 export const COMMON_EXERCISES = [
-  "Front squat", "Strict press", "Push jerk", "Split jerk", "Bench press", "DB bench", "DB ground to overhead",
-  "Tractions", "Tractions lestées", "Dips", "Hip thrust", "Fentes marchées haltères", "Rowing haltère",
-  "Sandbag squats", "Power clean", "Snatch", "Romanian deadlift", "Farmer carry", "Pompes", "Burpees",
+  "Strict press", "Push press", "Push jerk", "Split jerk", "Bench press", "Front squat", "Overhead squat",
+  "Power clean", "Squat clean", "Clean & jerk", "Power snatch", "Snatch", "Romanian deadlift", "Sumo deadlift", "Thruster",
 ];
 
 export function formatPerf(p: ExercisePerf): string {

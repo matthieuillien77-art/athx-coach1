@@ -69,9 +69,8 @@ function load() {
   loaded = true;
   try {
     const raw = window.localStorage.getItem(KEY);
-    const seeded = !raw || ((JSON.parse(raw) as AppData).seeds?.length ?? 0) < 2;
     state = merge(raw ? JSON.parse(raw) : {});
-    if (seeded) persist();
+    persist();
   } catch {
     // stockage indisponible : on reste en mémoire
   }
