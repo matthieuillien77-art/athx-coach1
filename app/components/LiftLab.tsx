@@ -177,11 +177,11 @@ function AiMax({ liftKey, data, today, onNote }: { liftKey: MaxKey; data: AppDat
     <div className="liftform stack">
       <label className="field">
         <span>Raconte ou colle tes séances de {lift.short} (facultatif)</span>
-        <textarea className="input" value={text} onChange={(e) => setText(e.target.value)}
+        <textarea id="ai-max-text" className="input" value={text} onChange={(e) => setText(e.target.value)}
           placeholder={`Ex. : le 3 octobre, ${liftKey === "deadlift" ? "deadlift 5 × 3 à 150, la dernière dure" : liftKey === "squat" ? "squat 4 × 5 à 120, il en restait 2" : "push jerk 5 × 2 à 85, propre"}. La semaine d'avant…`} />
       </label>
       <div className="grid2">
-        <DictationButton onText={(t) => setText((x) => (x ? `${x} ${t}` : t))} />
+        <DictationButton value={text} onChange={setText} focusTarget="#ai-max-text" />
         <button className="btn small primary" onClick={ask} disabled={busy}>{busy ? "Analyse…" : "Estimer avec l'IA"}</button>
       </div>
       {error && <div className="notice err">{error}</div>}

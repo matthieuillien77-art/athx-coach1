@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 // Dictée vocale via l'API Web Speech (Chrome, Edge, Safari).
-// Si le navigateur ne la propose pas (ex. certaines PWA iPhone), le micro du clavier reste disponible.
+// Le texte s'écrit en direct dans le champ pendant que tu parles, et tout ce qui a été entendu
+// est gardé même si Safari coupe la dictée sans « finaliser » la phrase (fréquent sur iPhone).
 
 type Rec = {
   lang: string;
@@ -11,9 +12,11 @@ type Rec = {
   interimResults: boolean;
   start: () => void;
   stop: () => void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  abort: () => void;
+  onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
+  onstart: (() => void) | null;
 };
 
 function getRecognition(): (new () => Rec) | null {
@@ -22,19 +25,60 @@ function getRecognition(): (new () => Rec) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+const ERRORS: Record<string, string> = {
+  "not-allowed": "Micro refusé. Réglages iPhone › Safari › Micro › Autoriser, puis réessaie.",
+  "service-not-allowed": "L'iPhone bloque la dictée dans l'app installée. Utilise le micro du clavier (en bas à droite du clavier) ou ouvre l'app dans Safari.",
+  "audio-capture": "Aucun micro détecté.",
+  "no-speech": "Je n'ai rien entendu. Rapproche-toi du micro et réessaie.",
+  network: "La dictée a besoin d'internet. Vérifie ta connexion.",
+  "language-not-supported": "Le français n'est pas disponible pour la dictée sur cet appareil.",
+};
+
+/** Assemble tous les résultats (iOS renvoie parfois des résultats cumulés : on évite les doublons). */
+function joinResults(results: ArrayLike<{ 0: { transcript: string } }>) {
+  let acc = "";
+  for (let i = 0; i < results.length; i++) {
+    const t = results[i][0].transcript.trim();
+    if (!t) continue;
+    if (acc && t.toLowerCase().startsWith(acc.toLowerCase())) acc = t;
+    else if (!acc.toLowerCase().endsWith(t.toLowerCase())) acc = acc ? `${acc} ${t}` : t;
+  }
+  return acc;
+}
+
 export default function DictationButton({
-  onText,
-  onInterim,
+  value,
+  onChange,
+  focusTarget,
 }: {
-  onText: (finalText: string) => void;
-  onInterim?: (text: string) => void;
+  value: string;
+  onChange: (text: string) => void;
+  /** sélecteur du champ à focaliser quand on bascule sur le micro du clavier */
+  focusTarget?: string;
 }) {
-  const [supported, setSupported] = useState(false);
+  const [supported, setSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState(false);
   const [error, setError] = useState("");
+  const [secs, setSecs] = useState(0);
   const rec = useRef<Rec | null>(null);
+  const base = useRef("");
+  const latest = useRef(value);
+  latest.current = value;
 
   useEffect(() => setSupported(Boolean(getRecognition())), []);
+  useEffect(() => {
+    if (!listening) return;
+    setSecs(0);
+    const t = setInterval(() => setSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [listening]);
+  useEffect(() => () => rec.current?.abort(), []);
+
+  function focusField() {
+    const el = focusTarget ? document.querySelector<HTMLElement>(focusTarget) : null;
+    el?.focus();
+  }
 
   function toggle() {
     if (listening) {
@@ -43,54 +87,87 @@ export default function DictationButton({
     }
     const R = getRecognition();
     if (!R) return;
-    const r = new R();
+    let r: Rec;
+    try {
+      r = new R();
+    } catch {
+      setError(ERRORS["service-not-allowed"]);
+      return;
+    }
     r.lang = "fr-FR";
     r.continuous = true;
     r.interimResults = true;
+    base.current = latest.current.trim();
+    let got = false;
     r.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) onText(res[0].transcript.trim());
-        else interim += res[0].transcript;
-      }
-      onInterim?.(interim);
+      const said = joinResults(e.results);
+      if (!said) return;
+      got = true;
+      setHeard(true);
+      onChange(base.current ? `${base.current} ${said}` : said);
     };
     r.onerror = (e) => {
-      setError(e.error === "not-allowed" ? "Autorise le micro pour dicter." : "Dictée interrompue.");
-      setListening(false);
+      if (e.error === "aborted") return;
+      if (e.error === "no-speech" && got) return;
+      setError(ERRORS[e.error] ?? `Dictée interrompue (${e.error}).`);
     };
     r.onend = () => {
       setListening(false);
-      onInterim?.("");
+      rec.current = null;
     };
     rec.current = r;
     setError("");
-    r.start();
-    setListening(true);
+    setHeard(false);
+    try {
+      r.start();
+      setListening(true);
+    } catch {
+      setError(ERRORS["service-not-allowed"]);
+    }
   }
+
+  if (supported === null) return null;
 
   if (!supported) {
     return (
-      <p className="faint" style={{ fontSize: 12, margin: 0 }}>
-        Astuce : utilise le micro 🎙 de ton clavier pour dicter.
-      </p>
+      <div className="dictate">
+        <button type="button" className="btn" onClick={focusField}>
+          <span className="mic" aria-hidden />Dicter
+        </button>
+        <p className="caption faint" style={{ margin: 0 }}>
+          Ici, dicte avec le micro 🎙 de ton clavier : touche le champ puis le micro en bas à droite.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="row" style={{ gap: 10 }}>
+    <div className="dictate">
       <button
         type="button"
         onClick={toggle}
-        className={`btn ${listening ? "primary" : ""}`}
+        className={`btn ${listening ? "primary listening" : ""}`}
         aria-pressed={listening}
-        style={{ height: 40 }}
       >
         <span className={`mic ${listening ? "on" : ""}`} aria-hidden />
-        {listening ? "J'écoute… (stop)" : "Dicter"}
+        {listening ? `Stop · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "Dicter"}
       </button>
-      {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
+      {listening && (
+        <p className="caption dictate-status" role="status">
+          <span className="eq" aria-hidden><i /><i /><i /></span>
+          {heard ? "Je t'écris en direct dans le champ…" : "Je t'écoute, parle…"}
+        </p>
+      )}
+      {error && (
+        <div className="notice err" style={{ width: "100%" }}>
+          {error}
+          {focusTarget && (
+            <button type="button" className="btn small" style={{ marginTop: 8 }} onClick={focusField}>
+              Utiliser le micro du clavier
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

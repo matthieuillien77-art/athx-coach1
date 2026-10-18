@@ -40,12 +40,37 @@ Un écart n'est pas forcément négatif : s'il était justifié (fatigue, douleu
 
 type Mode = keyof typeof INSTRUCTIONS;
 
-export async function GET() {
-  return NextResponse.json({ configured: Boolean(process.env.ANTHROPIC_API_KEY), model: MODEL });
+/** Traduit une erreur de l'API Anthropic en message clair. */
+function explain(status: number, detail: string) {
+  let m = "";
+  try { m = (JSON.parse(detail) as { error?: { message?: string } }).error?.message ?? ""; } catch {}
+  if (status === 401) return "Clé API invalide : recopie-la depuis console.anthropic.com (elle commence par sk-ant-), puis redéploie.";
+  if (status === 403) return "Clé sans accès à ce modèle ou compte restreint.";
+  if (/credit|balance|billing/i.test(m)) return "Crédit épuisé sur ton compte Anthropic : recharge-le dans console.anthropic.com › Billing.";
+  if (status === 404 || /model/i.test(m)) return `Modèle « ${MODEL} » introuvable pour cette clé.${m ? ` (${m})` : ""}`;
+  if (status === 429) return "Trop de demandes d'un coup, réessaie dans une minute.";
+  if (status === 529 || status >= 500) return "Les serveurs d'Anthropic sont surchargés, réessaie dans un instant.";
+  return `Le coach n'a pas pu répondre (${status})${m ? ` : ${m}` : "."}`;
+}
+
+export async function GET(request: NextRequest) {
+  const key = process.env.ANTHROPIC_API_KEY?.trim();
+  if (request.nextUrl.searchParams.get("check") !== "1") {
+    return NextResponse.json({ configured: Boolean(key), model: MODEL });
+  }
+  if (!key) return NextResponse.json({ ok: false, error: "Clé ANTHROPIC_API_KEY absente sur le serveur : ajoute-la dans Vercel puis redéploie." }, { status: 501 });
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 5, messages: [{ role: "user", content: "ok" }] }),
+  }).catch(() => null);
+  if (!res) return NextResponse.json({ ok: false, error: "Le serveur n'arrive pas à joindre Anthropic." }, { status: 502 });
+  if (!res.ok) return NextResponse.json({ ok: false, error: explain(res.status, await res.text()) }, { status: 502 });
+  return NextResponse.json({ ok: true, model: MODEL });
 }
 
 export async function POST(request: NextRequest) {
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.ANTHROPIC_API_KEY?.trim();
   if (!key) {
     return NextResponse.json({ error: "Ajoute ANTHROPIC_API_KEY dans les variables d'environnement." }, { status: 501 });
   }
@@ -102,11 +127,7 @@ ${text}
 
   if (!res.ok) {
     const detail = await res.text();
-    const status = res.status === 401 ? 401 : 502;
-    return NextResponse.json(
-      { error: res.status === 401 ? "Clé API Anthropic invalide." : `Le coach n'a pas pu répondre (${res.status}).`, detail },
-      { status },
-    );
+    return NextResponse.json({ error: explain(res.status, detail) }, { status: 502 });
   }
 
   const msg = (await res.json()) as {

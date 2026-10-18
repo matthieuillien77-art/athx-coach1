@@ -52,7 +52,6 @@ export default function CoachPage() {
   const [mode, setMode] = useState<CoachMode>("seance");
   const [date, setDate] = useState("");
   const [text, setText] = useState("");
-  const [interim, setInterim] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -87,7 +86,7 @@ export default function CoachPage() {
         }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error ?? "Le coach n'a pas pu répondre.");
+      if (!res.ok) throw new Error(res.status === 401 && j.error === "non autorisé" ? "Session expirée : reconnecte-toi avec ton mot de passe." : (j.error ?? "Le coach n'a pas pu répondre."));
       const entry: CoachEntry = { id: uid(), at: Date.now(), date, mode, input: `${text}${photos.length ? `${text ? " · " : ""}${photos.length} photo${photos.length > 1 ? "s" : ""}` : ""}`, output: j.result };
       update((d) => ({ ...d, coach: [entry, ...d.coach].slice(0, 40) }));
       setCurrent(entry);
@@ -116,11 +115,7 @@ export default function CoachPage() {
       </div>
       <p className="muted" style={{ fontSize: 14, margin: "10px 0 12px" }}>{m.hint}</p>
 
-      {configured === false && (
-        <div className="notice warn" style={{ marginBottom: 12 }}>
-          Le coach IA n'est pas encore branché : ajoute ANTHROPIC_API_KEY dans Vercel (voir le guide, étape 2).
-        </div>
-      )}
+      <CoachCheck configured={configured} />
 
       <div className="card stack">
         {mode !== "question" && (
@@ -139,15 +134,13 @@ export default function CoachPage() {
             className="input"
             style={{ minHeight: 130 }}
             placeholder={m.placeholder}
-            value={interim ? `${text}${text ? " " : ""}${interim}` : text}
+            id="coach-text"
+            value={text}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
         <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
-          <DictationButton
-            onText={(t) => setText((prev) => (prev ? `${prev} ${t}` : t))}
-            onInterim={setInterim}
-          />
+          <DictationButton value={text} onChange={setText} focusTarget="#coach-text" />
           <PhotoPicker photos={photos} onChange={setPhotos} />
         </div>
         <p className="caption faint" style={{ margin: 0 }}>
@@ -181,6 +174,37 @@ export default function CoachPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Bandeau d'état du coach + test réel de la clé (appel minuscule à l'API). */
+function CoachCheck({ configured }: { configured: boolean | null }) {
+  const [state, setState] = useState<"idle" | "busy" | "ok" | "err">("idle");
+  const [msg, setMsg] = useState("");
+  async function check() {
+    setState("busy"); setMsg("");
+    try {
+      const r = await fetch("/api/coach?check=1", { cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { setState("ok"); setMsg(`Coach branché et opérationnel (modèle ${j.model}).`); }
+      else { setState("err"); setMsg(r.status === 401 && j.error === "non autorisé" ? "Session expirée : reconnecte-toi." : j.error ?? `Erreur ${r.status}`); }
+    } catch {
+      setState("err"); setMsg("Pas de réseau.");
+    }
+  }
+  return (
+    <div className={`notice ${configured === false || state === "err" ? "err" : state === "ok" ? "ok" : ""}`} style={{ marginBottom: 12 }}>
+      <div className="between" style={{ gap: 10, flexWrap: "wrap" }}>
+        <span style={{ minWidth: 0, flex: "1 1 180px" }}>
+          {configured === false
+            ? "Clé ANTHROPIC_API_KEY absente sur le serveur : ajoute-la dans Vercel puis redéploie."
+            : msg || (configured ? "Clé détectée. Teste-la pour être sûr qu'elle marche." : "Vérification du coach…")}
+        </span>
+        <button type="button" className="btn small" onClick={check} disabled={state === "busy"}>
+          {state === "busy" ? "Test…" : "Tester le coach"}
+        </button>
+      </div>
+    </div>
   );
 }
 
