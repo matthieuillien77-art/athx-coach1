@@ -33,8 +33,9 @@ function mergeActivities(activities: StravaActivity[]): number {
     for (const a of activities) {
       const known = byId.get(a.id);
       if (!known) fresh.push(toLog(a));
-      else if (known.strava && known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) {
-        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: a.avgSpeed } });
+      else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined))) {
+        // complète une activité déjà connue (ex. importée sans cardio) avec ce que l'API renvoie
+        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: known.strava.avgSpeed ?? a.avgSpeed, avgHr: a.avgHr, maxHr: a.maxHr } });
       }
     }
     added = fresh.length;

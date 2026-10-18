@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatShort } from "@/lib/dates";
-import { COMMON_EXERCISES, exerciseStats, formatPerf, makePerf, theoreticalMax, type ExerciseStat } from "@/lib/exercises";
+import { EXERCISE_GROUPS, exerciseStats, makePerf, theoreticalMax, type ExerciseStat } from "@/lib/exercises";
 import { uid, update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { IconLaurel } from "./Icons";
@@ -34,7 +33,6 @@ function Spark({ stat }: { stat: ExerciseStat }) {
 export default function ExerciseList({ data, today }: { data: AppData; today: string }) {
   const stats = exerciseStats(data);
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
 
   return (
     <div className="stack">
@@ -49,53 +47,34 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
 
       {stats.map((s) => (
         <div key={s.name} className="card">
-          <button style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}
-            onClick={() => setOpen(open === s.name ? null : s.name)} aria-expanded={open === s.name}>
-            <div className="between">
-              <div style={{ minWidth: 0 }}>
-                <div className="item-name">{s.name}</div>
-                <div className="item-detail">
-                  Dernière : {formatPerf(s.last)} · {formatShort(s.last.date)} · {s.perfs.length} perf{s.perfs.length > 1 ? "s" : ""}
-                </div>
+          <div className="between">
+            <div style={{ minWidth: 0 }}>
+              <div className="item-name">{s.name}</div>
+              <div className="item-detail">
+                Calculé sur {s.perfs.length} série{s.perfs.length > 1 ? "s" : ""}
               </div>
-              <div className="row" style={{ gap: 10, flex: "none" }}>
-                <Spark stat={s} />
-                <div style={{ textAlign: "right" }}>
-                  {(() => {
-                    const th = s.weighted ? theoreticalMax(s, today) : null;
-                    return th && th.value > 0 ? (
-                      <>
-                        <div className="load" style={{ fontSize: 28 }}>{fr(th.value)}<small>kg</small></div>
-                        <div className="faint" style={{ fontSize: 12 }}>max théorique</div>
-                      </>
-                    ) : (
-                      <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
-                    );
-                  })()}
-                  <div className="faint" style={{ fontSize: 12 }}>
-                    {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
-                    record {s.weighted ? `${fr(s.best?.load ?? 0)} × ${s.best?.reps ?? "?"}` : ""}
-                  </div>
+            </div>
+            <div className="row" style={{ gap: 10, flex: "none" }}>
+              <Spark stat={s} />
+              <div style={{ textAlign: "right" }}>
+                {(() => {
+                  const th = s.weighted ? theoreticalMax(s, today) : null;
+                  return th && th.value > 0 ? (
+                    <>
+                      <div className="load" style={{ fontSize: 28 }}>{fr(th.value)}<small>kg</small></div>
+                      <div className="faint" style={{ fontSize: 12 }}>max théorique</div>
+                    </>
+                  ) : (
+                    <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
+                  );
+                })()}
+                <div className="faint" style={{ fontSize: 12 }}>
+                  {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
+                  record {s.weighted ? `${fr(s.best?.load ?? 0)} × ${s.best?.reps ?? "?"}` : ""}
                 </div>
               </div>
             </div>
-          </button>
-          {open === s.name && (
-            <div style={{ marginTop: 10 }}>
-              {s.perfs.map((p) => (
-                <div key={p.id} className="item" style={{ padding: "6px 0", alignItems: "center" }}>
-                  <span className="muted" style={{ fontSize: 14 }}>{formatShort(p.date)} · {p.source === "seance" ? "séance" : "ajout"}</span>
-                  <span className="row" style={{ gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>{formatPerf(p)}</span>
-                    <button className="btn small ghost danger" style={{ height: 28, padding: "0 8px" }} aria-label="Supprimer"
-                      onClick={() => confirm("Supprimer cette perf ?") && update((d) => ({ ...d, exPerfs: d.exPerfs.filter((x) => x.id !== p.id) }))}>
-                      ✕
-                    </button>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       ))}
 
@@ -109,14 +88,17 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
 }
 
 function AddPerf({ today, known, onDone }: { today: string; known: string[]; onDone: () => void }) {
-  const [name, setName] = useState("");
+  const [choice, setChoice] = useState("");
+  const [other, setOther] = useState("");
   const [load, setLoad] = useState("");
   const [reps, setReps] = useState("");
   const [rpe, setRpe] = useState<number | undefined>();
   const [date, setDate] = useState(today);
   const num = (s: string) => { const n = Number(s.replace(",", ".")); return n > 0 ? n : undefined; };
-  const options = [...new Set([...known, ...COMMON_EXERCISES])];
-  const valid = name.trim() && (num(load) || num(reps));
+  const listed = new Set(EXERCISE_GROUPS.flatMap((g) => g.items));
+  const mine = known.filter((k) => !listed.has(k));
+  const name = choice === "__autre" ? other.trim() : choice;
+  const valid = name && (num(load) || num(reps));
 
   function save() {
     if (!valid) return;
@@ -129,17 +111,31 @@ function AddPerf({ today, known, onDone }: { today: string; known: string[]; onD
     <div className="card stack">
       <label className="field">
         <span>Exercice</span>
-        <input className="input" list="exercise-names" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Bench press" />
-        <datalist id="exercise-names">{options.map((o) => <option key={o} value={o} />)}</datalist>
+        <select className="input" value={choice} onChange={(e) => setChoice(e.target.value)}>
+          <option value="" disabled>Choisis un exercice</option>
+          {mine.length > 0 && (
+            <optgroup label="Mes exercices">{mine.map((o) => <option key={o} value={o}>{o}</option>)}</optgroup>
+          )}
+          {EXERCISE_GROUPS.map((g) => (
+            <optgroup key={g.label} label={g.label}>{g.items.map((o) => <option key={o} value={o}>{o}</option>)}</optgroup>
+          ))}
+          <option value="__autre">Autre exercice…</option>
+        </select>
       </label>
-      <div className="grid3">
+      {choice === "__autre" && (
+        <label className="field">
+          <span>Nom de l&apos;exercice</span>
+          <input className="input" value={other} onChange={(e) => setOther(e.target.value)} placeholder="ex. Pause squat" />
+        </label>
+      )}
+      <div className="grid2">
         <label className="field"><span>Charge (kg)</span>
-          <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder="vide = PDC" /></label>
+          <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder="kg" /></label>
         <label className="field"><span>Reps</span>
           <input className="input" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} /></label>
-        <label className="field"><span>Date</span>
-          <input className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       </div>
+      <label className="field"><span>Date</span>
+        <input className="input" type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       <div className="chips">
         {[6, 7, 8, 9, 10].map((v) => (
           <button key={v} type="button" className={`chip ${rpe === v ? "on" : ""}`} onClick={() => setRpe(rpe === v ? undefined : v)}>

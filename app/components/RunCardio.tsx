@@ -4,6 +4,8 @@ import Link from "next/link";
 import { aerobicEfficiency, fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary, runWeeks } from "@/lib/run-profile";
 import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
+import { bestEfforts, fmtDuration, fmtPaceKm, racePredictions, RACE_DISTANCES } from "@/lib/run-records";
+import { formatShort } from "@/lib/dates";
 import { EfficiencyChart, KmChart } from "./Charts";
 
 export default function RunCardio({ data, today }: { data: AppData; today: string }) {
@@ -25,8 +27,46 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
 
   const effTrend = eff.length >= 2 ? eff[eff.length - 1].value - eff[0].value : 0;
 
+  const best = bestEfforts(data);
+  const pred = racePredictions(data, today);
+  const km = (d: number) => `${d / 1000} km`;
+
   return (
     <div className="stack">
+      <div className="card">
+        <div className="between"><span className="item-name">Tes records</span><span className="caption faint">toutes tes sorties</span></div>
+        <div className="race-grid" style={{ marginTop: 8 }}>
+          {RACE_DISTANCES.map((D) => {
+            const b = best.find((x) => x.distance === D);
+            return (
+              <div key={D} className="race">
+                <span className="eyebrow">{km(D)}</span>
+                <span className="num race-time">{b ? fmtDuration(b.timeS) : "–"}</span>
+                <span className="caption faint">{b ? `${fmtPaceKm(b.timeS, D)} · ${formatShort(b.session.date)}${b.trail ? " · trail" : ""}` : "pas encore couru"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {pred && (
+        <div className="card">
+          <div className="between"><span className="item-name">Tes perfs théoriques</span><span className="caption faint">forme actuelle</span></div>
+          <p className="caption faint" style={{ margin: "4px 0 8px" }}>
+            Calculées sur tes {pred.basedOn} course{pred.basedOn > 1 ? "s" : ""} des 90 derniers jours (formule de Riegel). Elles bougent avec tes séances.
+          </p>
+          <div className="race-grid">
+            {pred.preds.map((p) => (
+              <div key={p.distance} className="race">
+                <span className="eyebrow">{km(p.distance)}</span>
+                <span className="num race-time">{fmtDuration(p.timeS)}</span>
+                <span className="caption faint">{fmtPaceKm(p.timeS, p.distance)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid3">
         <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 12 }}>4 dernières sem.</div></div>
         <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 12 }}>km, 4 sem.</div></div>

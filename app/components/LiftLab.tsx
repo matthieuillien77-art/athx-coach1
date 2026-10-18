@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { buildCoachContext } from "@/lib/coach-context";
 import type { MaxResult } from "@/lib/coach-schemas";
-import { formatShort } from "@/lib/dates";
 import { estimateMax, estimateSet } from "@/lib/estimate";
 import { LIFTS } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
@@ -49,11 +48,7 @@ export default function LiftLab({ liftKey, data, today }: { liftKey: MaxKey; dat
   const [adding, setAdding] = useState(false);
   const [ai, setAi] = useState(false);
   const [note, setNote] = useState("");
-  const [showAll, setShowAll] = useState(false);
 
-  const perfs = data.perfs.filter((p) => p.key === liftKey).sort((a, b) => b.date.localeCompare(a.date) || b.e1rm - a.e1rm);
-  const dates = [...new Set(perfs.map((p) => p.date))];
-  const shownDates = showAll ? dates : dates.slice(0, 4);
 
   return (
     <div className="lab">
@@ -88,40 +83,6 @@ export default function LiftLab({ liftKey, data, today }: { liftKey: MaxKey; dat
       )}
       {ai && <AiMax liftKey={liftKey} data={data} today={today} onNote={setNote} />}
 
-      {dates.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <div className="eyebrow" style={{ marginBottom: 4 }}>Tes séances de {lift.short}</div>
-          {perfs.some((p) => p.note?.startsWith("strict")) && (
-            <p className="caption faint" style={{ margin: "0 0 4px" }}>
-              SP = strict press. En attendant tes premiers jerks notés, ton S2OH est estimé à strict press ÷ 0,75.
-            </p>
-          )}
-          {shownDates.map((d) => (
-            <div key={d} className="lab-day">
-              <div className="caption muted lab-date">
-                {formatShort(d)}
-                {perfs.some((p) => p.date === d && p.source === "strava") && <><br />Strava</>}
-                {perfs.some((p) => p.date === d && p.note === "déclaré") && <><br />déclaré</>}
-              </div>
-              <div className="lab-sets">
-                {perfs.filter((p) => p.date === d).map((p) => (
-                  <span key={p.id} className="lab-set">
-                    {p.note?.startsWith("strict") ? `SP ${p.note.match(/\d+/)?.[0]} × ${p.reps}` : `${fr(p.load)} × ${p.reps}`}{p.rpe ? ` @${fr(p.rpe)}` : ""}
-                    <span className="faint"> → {fr(p.e1rm, 0)}</span>
-                    <button className="lab-del" aria-label={`Supprimer ${fr(p.load)} × ${p.reps}`}
-                      onClick={() => update((x) => ({ ...x, perfs: x.perfs.filter((q) => q.id !== p.id) }))}>×</button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-          {dates.length > 4 && (
-            <button className="btn small ghost block" style={{ marginTop: 6 }} onClick={() => setShowAll((s) => !s)}>
-              {showAll ? "Voir moins" : `Voir les ${dates.length} séances`}
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

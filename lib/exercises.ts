@@ -56,10 +56,19 @@ export function theoreticalMax(stat: ExerciseStat, today: string): MaxEstimate |
   return estimateMax(sets, "squat", today);
 }
 
-export const COMMON_EXERCISES = [
-  "Strict press", "Push press", "Tractions lestées", "Dips lestés", "Push jerk", "Split jerk", "Bench press", "Front squat", "Overhead squat",
-  "Power clean", "Squat clean", "Clean & jerk", "Power snatch", "Snatch", "Romanian deadlift", "Sumo deadlift", "Thruster",
+/** Liste déroulante de « Ajouter une perf » : force à la barre et haltérophilie. */
+export const EXERCISE_GROUPS: { label: string; items: string[] }[] = [
+  { label: "Haltérophilie", items: [
+    "Snatch", "Power snatch", "Hang snatch", "Squat clean", "Power clean", "Hang clean",
+    "Clean & jerk", "Split jerk", "Push jerk", "Overhead squat", "Snatch balance",
+  ]},
+  { label: "Force", items: [
+    "Front squat", "Pause squat", "Bench press", "Strict press", "Push press",
+    "Romanian deadlift", "Sumo deadlift", "Deficit deadlift", "Good morning", "Thruster",
+  ]},
+  { label: "Lestés", items: ["Tractions lestées", "Dips lestés"] },
 ];
+export const COMMON_EXERCISES = EXERCISE_GROUPS.flatMap((g) => g.items);
 
 export function formatPerf(p: ExercisePerf): string {
   const parts: string[] = [];

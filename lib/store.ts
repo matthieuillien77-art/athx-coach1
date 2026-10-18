@@ -146,7 +146,7 @@ export async function pull(): Promise<void> {
       persist();
       emit();
       // l'import ponctuel vient d'être ajouté aux données du serveur : on le renvoie
-      if ((body.data.seeds?.length ?? 0) < 2) { await push(); return; }
+      if ((body.data.seeds?.length ?? 0) < 3) { await push(); return; }
     } else if (state.updatedAt > (body.data?.updatedAt ?? 0)) {
       await push();
       return;
