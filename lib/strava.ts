@@ -34,15 +34,19 @@ export function stravaConfigured(): boolean {
 }
 
 export async function readTokens(request: NextRequest): Promise<StravaTokens | null> {
+  // Supabase d'abord : c'est la connexion partagée par tous tes appareils, et elle survit aux
+  // redéploiements. Le cookie ne sert que de secours (et recopie la connexion dans Supabase).
+  const saved = await getRow<StravaTokens>(ROW);
+  if (saved?.refresh_token) return saved;
   const raw = request.cookies.get(STRAVA_COOKIE)?.value;
-  if (raw) {
-    try {
-      return JSON.parse(raw) as StravaTokens;
-    } catch {
-      /* cookie illisible : on tente Supabase */
-    }
+  if (!raw) return null;
+  try {
+    const t = JSON.parse(raw) as StravaTokens;
+    if (t?.refresh_token) { await putRow(ROW, t); return t; }
+  } catch {
+    /* cookie illisible */
   }
-  return getRow<StravaTokens>(ROW);
+  return null;
 }
 
 export async function clearTokens(res: NextResponse) {

@@ -549,3 +549,12 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 30px;
 @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
 @media (prefers-reduced-motion: reduce) { .eq i { animation: none; height: 10px; } }
 .notice.ok { border-left-color: var(--done); }
+
+/* ── Lignes d'état (Réglages) ─────────── */
+.status-line { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; min-height: 28px; }
+.status-line.ok { color: var(--text); }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 4px color-mix(in srgb, var(--done) 22%, transparent); flex: none; }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); font-weight: 600; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "›"; margin-left: 8px; transition: transform .2s; }
+details.more[open] > summary::after { transform: rotate(90deg); }

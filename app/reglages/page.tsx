@@ -17,14 +17,6 @@ const STRAVA_MSG: Record<string, { text: string; tone?: "warn" | "err" }> = {
   missing: { text: "Ajoute STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET dans les variables d'environnement.", tone: "warn" },
 };
 
-const SYNC_LABEL = {
-  off: "Non configurée (données sur cet appareil uniquement)",
-  idle: "En attente",
-  syncing: "Synchronisation…",
-  ok: "À jour",
-  error: "Pas synchronisé",
-  locked: "Reconnecte-toi",
-};
 
 
 export default function ReglagesPage() {
@@ -80,61 +72,54 @@ export default function ReglagesPage() {
           <p className="muted" style={{ margin: 0 }}>Vérification…</p>
         ) : strava.connected ? (
           <>
-            <div className="between">
-              <span>Connecté{strava.athlete ? ` · ${strava.athlete}` : ""}</span>
-              <button className="btn small ghost" onClick={disconnect}>Déconnecter</button>
-            </div>
-            <HistoryImport auto />
+            <div className="status-line ok"><span className="status-dot" aria-hidden />Connecté{strava.athlete ? ` · ${strava.athlete}` : ""}</div>
+            <HistoryImport auto onDisconnect={disconnect} />
           </>
         ) : strava.configured ? (
           <>
             <a className="btn primary block" href="/api/strava/connect">Connecter Strava</a>
-            <StravaDomain domain={strava.callbackDomain} />
+            {stravaParam === "error" && <StravaDomain domain={strava.callbackDomain} />}
           </>
         ) : (
-          <div className="notice warn">
-            Strava n'est pas encore configuré sur le serveur : ajoute STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET (voir README).
-          </div>
+          <div className="notice warn">Strava n&apos;est pas configuré sur le serveur.</div>
         )}
       </div>
 
       <h2 className="display section-title">Sauvegarde</h2>
       <div className="card stack">
-        <div className="between">
-          <span className="muted" style={{ fontSize: 14 }}>Synchro Supabase</span>
-          <span style={{ fontSize: 14, fontWeight: 600, color: sync === "ok" ? "var(--accent)" : sync === "error" ? "var(--danger)" : "var(--muted)" }}>
-            {SYNC_LABEL[sync]}
-          </span>
-        </div>
-        {sync === "ok" && lastSyncAt > 0 && (
-          <p className="caption faint" style={{ margin: 0 }}>
-            Dernière sauvegarde en ligne à {new Date(lastSyncAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.
-            Tes données restent sur ton téléphone et dans Supabase : un redéploiement de l&apos;app n&apos;efface rien.
-          </p>
-        )}
-        {sync === "error" && (
+        {sync === "ok" || sync === "syncing" || sync === "idle" ? (
+          <div className="status-line ok">
+            <span className="status-dot" aria-hidden />
+            {sync === "ok" && lastSyncAt > 0
+              ? `Sauvegardé · ${new Date(lastSyncAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
+              : "Sauvegarde…"}
+          </div>
+        ) : sync === "error" ? (
           <div className="notice err">
-            {syncError || "La sauvegarde en ligne a échoué."}
-            <div className="caption" style={{ marginTop: 6 }}>Rien n&apos;est perdu : tout reste sur ce téléphone, et l&apos;app réessaie toute seule.</div>
+            {syncError || "La sauvegarde en ligne a échoué."} Rien n&apos;est perdu, l&apos;app réessaie toute seule.
+            <button className="btn small block" style={{ marginTop: 8 }} onClick={() => void push()}>Réessayer</button>
           </div>
+        ) : sync === "locked" ? (
+          <div className="notice warn">Session expirée. <a href="/login">Reconnecte-toi</a> pour reprendre la sauvegarde.</div>
+        ) : (
+          <div className="notice warn">Sauvegarde en ligne non branchée : données sur cet appareil uniquement.</div>
         )}
-        {sync === "locked" && (
-          <div className="notice warn">Ta session a expiré. <a href="/login">Reconnecte-toi</a> pour reprendre la sauvegarde.</div>
-        )}
-        {sync === "off" && (
-          <div className="notice warn">Supabase n&apos;est pas branché : tes données ne sont que sur cet appareil. Exporte-les régulièrement.</div>
-        )}
-        {sync !== "off" && (
-          <div className="grid2">
-            <button className="btn small" onClick={() => void pull()}>Récupérer</button>
-            <button className="btn small" onClick={() => void push()}>{sync === "error" ? "Réessayer" : "Envoyer"}</button>
+        <details className="more">
+          <summary>Options</summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            {sync !== "off" && (
+              <div className="grid2">
+                <button className="btn small" onClick={() => void pull()}>Récupérer</button>
+                <button className="btn small" onClick={() => void push()}>Envoyer</button>
+              </div>
+            )}
+            {sync !== "off" && <Backups />}
+            <div className="grid2">
+              <button className="btn small" onClick={exportJson}>Exporter (JSON)</button>
+              <button className="btn small" onClick={() => fileRef.current?.click()}>Importer</button>
+            </div>
           </div>
-        )}
-        {sync !== "off" && <Backups />}
-        <div className="grid2">
-          <button className="btn small" onClick={exportJson}>Exporter (JSON)</button>
-          <button className="btn small" onClick={() => fileRef.current?.click()}>Importer</button>
-        </div>
+        </details>
         <input ref={fileRef} type="file" accept="application/json" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ""; }} />
       </div>
@@ -193,7 +178,7 @@ function Backups() {
   );
 }
 
-function HistoryImport({ auto }: { auto: boolean }) {
+function HistoryImport({ auto, onDisconnect }: { auto: boolean; onDisconnect: () => void }) {
   const data = useData();
   const [state, setState] = useState<"idle" | "running" | "done" | "error">("idle");
   const [read, setRead] = useState(0);
@@ -215,24 +200,20 @@ function HistoryImport({ auto }: { auto: boolean }) {
   }, [auto]);
 
   return (
-    <div className="stack">
-      {state === "running" ? (
-        <div className="notice">Import de ton historique… {read} activités lues. Laisse l'app ouverte.</div>
-      ) : state === "done" ? (
-        <div className="notice">Historique importé : {read} activités lues, {added} nouvelles. Tes allures et tes zones sont dans Progrès.</div>
-      ) : state === "error" ? (
-        <div className="notice err">Import interrompu ({read} activités lues). Strava limite les requêtes : réessaie dans 15 minutes, l'import reprendra sans doublons.</div>
-      ) : (
-        <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-          {data.stravaHistoryAt
-            ? `Historique importé (${runs} courses). Les nouvelles activités arrivent toutes seules.`
-            : "Importe tout ton historique pour calculer tes allures de course et tes zones cardio."}
-        </p>
-      )}
-      <button className="btn small" onClick={run} disabled={state === "running"}>
-        {data.stravaHistoryAt ? "Réimporter tout l'historique" : "Importer tout mon historique Strava"}
-      </button>
-    </div>
+    <>
+      {state === "running" && <div className="notice">Import de ton historique… {read} activités lues. Laisse l&apos;app ouverte.</div>}
+      {state === "done" && <div className="notice ok">Historique importé : {added} nouvelles activités.</div>}
+      {state === "error" && <div className="notice err">Import interrompu ({read} activités lues). Strava limite les requêtes : réessaie dans 15 minutes.</div>}
+      <details className="more">
+        <summary>Options</summary>
+        <div className="stack" style={{ marginTop: 12 }}>
+          <button className="btn small" onClick={run} disabled={state === "running"}>
+            {data.stravaHistoryAt ? `Réimporter tout l'historique (${runs} courses)` : "Importer tout mon historique Strava"}
+          </button>
+          <button className="btn small ghost" onClick={onDisconnect}>Déconnecter Strava</button>
+        </div>
+      </details>
+    </>
   );
 }
 
