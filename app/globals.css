@@ -29,6 +29,11 @@
   --k-test: #9b51e0;
   --k-competition: #f2c94c;
   --k-repos: #2ec4b6;
+  /* Progrès : un seul code couleur partout */
+  --p-past: #6b7588;        /* passé : performances et records déjà faits */
+  --p-now: #0f9d63;         /* évolution : où tu en es, ce qui progresse */
+  --p-down: #d93f3f;        /* recul / retard */
+  --p-goal: #b07d00;        /* objectif */
   --force: #4b5649;         /* sauge */
   --endurance: #7d6f58;     /* sable foncé */
   --mobilite: #6b675f;      /* béton */
@@ -72,6 +77,10 @@
     --test: #f4f1eb;
     --mixte: #b8ab95;
     --repos: #76726c;
+    --p-past: #8d99ae;
+    --p-now: #2ee59d;
+    --p-down: #ff6b6b;
+    --p-goal: #ffc83d;
 
     --nav-bg: rgba(19, 19, 19, 0.96);
     --backdrop: rgba(0, 0, 0, 0.65);
@@ -710,3 +719,38 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .restbar.over .restbar-num { color: var(--k-competition); }
 .restbar-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--k-repos); transition: width .25s linear; }
 @media (max-width: 360px) { .restbar-num { font-size: 26px; } .restbar .btn.small { padding: 0 8px; } }
+
+/* ── Progrès : passé · évolution · objectif ── */
+.p-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
+.p-legend span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.p-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.p-past-c { color: var(--p-past); }
+.p-now-c { color: var(--p-now); }
+.p-goal-c { color: var(--p-goal); }
+.p-down-c { color: var(--p-down); }
+.progres .load { color: var(--p-now); }
+.progres .load small { color: var(--muted); }
+.progres .chart .series { stroke: var(--p-past); stroke-width: 2.5; }
+.progres .chart .dot { fill: var(--p-past); }
+.progres .chart .dot.last { fill: var(--p-now); stroke-width: 3; }
+.progres .chart .now-seg { stroke: var(--p-now); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.progres .chart .goal { stroke: var(--p-goal); stroke-width: 2; }
+.progres .chart .goal-dot { fill: var(--p-goal); stroke: var(--surface); stroke-width: 2; }
+.progres .chart .goal-txt { fill: var(--p-goal); font-weight: 700; }
+.progres .chart .now-txt { fill: var(--p-now); font-weight: 800; font-size: 13px; }
+.progres .chart .bar { fill: var(--p-past); opacity: .7; }
+.progres .chart .bar.now { fill: var(--p-now); opacity: 1; }
+.goalbar { position: relative; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--p-past) 22%, transparent); margin-top: 12px; }
+.goalbar > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--p-now); }
+.goalbar > i { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--p-goal); right: 0; }
+.goalbar > u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--p-past); }
+.goal-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; }
+.chip-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.chip-state.now { background: color-mix(in srgb, var(--p-now) 18%, transparent); color: var(--p-now); }
+.chip-state.goal { background: color-mix(in srgb, var(--p-goal) 18%, transparent); color: var(--p-goal); }
+.chip-state.down { background: color-mix(in srgb, var(--p-down) 18%, transparent); color: var(--p-down); }
+.chip-state.past { background: color-mix(in srgb, var(--p-past) 18%, transparent); color: var(--p-past); }
+.progres .race-past .race-time { color: var(--p-past); }
+.progres .race-now .race-time { color: var(--p-now); }
+.progres .lab-est .load { color: var(--p-now); }
+.progres .rec-past { color: var(--p-past); font-weight: 700; }

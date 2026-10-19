@@ -14,12 +14,12 @@ import LiftLab from "../components/LiftLab";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
 
-const STATE: Record<GoalState, { label: string; color: string }> = {
-  "atteint": { label: "Objectif atteint", color: "var(--accent)" },
-  "en-avance": { label: "En avance", color: "var(--accent)" },
-  "dans-les-temps": { label: "Dans les temps", color: "var(--endurance)" },
-  "en-retard": { label: "En retard", color: "var(--test)" },
-  "a-mesurer": { label: "À mesurer", color: "var(--muted)" },
+const STATE: Record<GoalState, { label: string; cls: "now" | "goal" | "down" | "past" }> = {
+  "atteint": { label: "Objectif atteint", cls: "goal" },
+  "en-avance": { label: "En avance", cls: "now" },
+  "dans-les-temps": { label: "Dans les temps", cls: "now" },
+  "en-retard": { label: "En retard", cls: "down" },
+  "a-mesurer": { label: "À mesurer", cls: "past" },
 };
 
 const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -36,10 +36,15 @@ export default function ProgresPage() {
   const avg4 = last4.reduce((t, w) => t + w.sessions, 0) / 4;
 
   return (
-    <>
+    <div className="progres">
       <TopBar />
       <div className="eyebrow">Progrès</div>
       <h1 className="display" style={{ marginTop: 6 }}>Ta progression</h1>
+      <div className="p-legend" aria-label="Code couleur">
+        <span className="p-past-c"><i style={{ background: "var(--p-past)" }} />Passé</span>
+        <span className="p-now-c"><i style={{ background: "var(--p-now)" }} />Évolution</span>
+        <span className="p-goal-c"><i style={{ background: "var(--p-goal)" }} />Objectif</span>
+      </div>
 
       <div className="grid2" style={{ marginTop: 16 }}>
         <Link href="/journal" className="card between" style={{ margin: 0 }}>
@@ -103,7 +108,7 @@ export default function ProgresPage() {
       </div>
 
       <Ambitions data={data} />
-    </>
+    </div>
   );
 }
 
@@ -134,17 +139,37 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
             {record && <span className="laurel" style={{ marginRight: 6 }} title="Record"><IconLaurel size={22} /></span>}
             {current ? fr(current) : "–"}<small>kg</small>
           </div>
-          {goal && <div className="muted" style={{ fontSize: 12 }}>objectif {fr(goal.target)} kg · {formatShort(goal.date)}</div>}
+          {goal && <div className="p-goal-c" style={{ fontSize: 12, fontWeight: 700 }}>objectif {fr(goal.target)} kg · {formatShort(goal.date)}</div>}
         </div>
       </div>
 
+      {goal && current && (() => {
+        const first = hist[0]?.value ?? current;
+        const lo = Math.min(first, current) * 0.9;
+        const pct = (v: number) => Math.max(0, Math.min(100, ((v - lo) / (goal.target - lo || 1)) * 100));
+        return (
+          <>
+            <div className="goalbar" aria-hidden>
+              <b style={{ width: `${pct(current)}%` }} />
+              {first < current && <u style={{ left: `${pct(first)}%` }} />}
+              <i />
+            </div>
+            <div className="goal-meta">
+              <span className="p-past-c">départ {fr(first)}</span>
+              <span className="p-now-c">{current >= goal.target ? "atteint" : `encore ${fr(goal.target - current)} kg`}</span>
+              <span className="p-goal-c">{fr(goal.target)} kg</span>
+            </div>
+          </>
+        );
+      })()}
+
       {status && (
-        <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 12 }}>
-          <span className="status"><i style={{ background: STATE[status.state].color }} />{STATE[status.state].label}</span>
+        <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 10 }}>
+          <span className={`chip-state ${STATE[status.state].cls}`}>{STATE[status.state].label}</span>
           {status.state !== "atteint" && status.current && (
             <span className="muted" style={{ fontSize: 12 }}>
-              Il faut +{fr(status.neededPerWeek)} kg/sem.
-              {status.trend !== null && <> · tu fais {status.trend >= 0 ? "+" : ""}{fr(status.trend)} kg/sem.</>}
+              Il faut <b className="p-goal-c">+{fr(status.neededPerWeek)} kg/sem.</b>
+              {status.trend !== null && <> · tu fais <b className={status.trend >= 0 ? "p-now-c" : "p-down-c"}>{status.trend >= 0 ? "+" : ""}{fr(status.trend)} kg/sem.</b></>}
             </span>
           )}
         </div>

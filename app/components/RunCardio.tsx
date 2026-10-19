@@ -34,8 +34,8 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
   return (
     <div className="stack">
       <div className="card">
-        <div className="between"><span className="item-name">Tes records</span><span className="caption faint">toutes tes sorties</span></div>
-        <div className="race-grid" style={{ marginTop: 8 }}>
+        <div className="between"><span className="item-name">Tes records</span><span className="chip-state past">Passé</span></div>
+        <div className="race-grid race-past" style={{ marginTop: 8 }}>
           {RACE_DISTANCES.map((D) => {
             const b = best.find((x) => x.distance === D);
             return (
@@ -51,11 +51,11 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
 
       {pred && (
         <div className="card">
-          <div className="between"><span className="item-name">Tes perfs théoriques</span><span className="caption faint">forme actuelle</span></div>
+          <div className="between"><span className="item-name">Tes perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
           <p className="caption faint" style={{ margin: "4px 0 8px" }}>
             Calculées sur tes {pred.basedOn} course{pred.basedOn > 1 ? "s" : ""} des 90 derniers jours (formule de Riegel). Elles bougent avec tes séances.
           </p>
-          <div className="race-grid">
+          <div className="race-grid race-now">
             {pred.preds.map((p) => (
               <div key={p.distance} className="race">
                 <span className="eyebrow">{km(p.distance)}</span>

@@ -45,17 +45,20 @@ export function LiftChart({
         <>
           <line className="goal" x1={L} x2={x(goal.date)} y1={y(goal.target)} y2={y(goal.target)} />
           <line className="goal" x1={x(last.date)} y1={y(last.value)} x2={x(goal.date)} y2={y(goal.target)} style={{ opacity: 0.5 }} />
-          <circle cx={x(goal.date)} cy={y(goal.target)} r={4} fill="var(--surface)" stroke="var(--muted)" strokeWidth={1.5} />
-          <text x={x(goal.date)} y={y(goal.target) - 8} textAnchor="end">objectif {goal.target}</text>
+          <circle className="goal-dot" cx={x(goal.date)} cy={y(goal.target)} r={5} fill="var(--surface)" stroke="var(--muted)" strokeWidth={1.5} />
+          <text className="goal-txt" x={x(goal.date)} y={y(goal.target) - 9} textAnchor="end">objectif {goal.target}</text>
         </>
       )}
       <path className="series" d={path} />
+      {pts.length > 1 && (
+        <line className="now-seg" x1={x(pts[pts.length - 2].date)} y1={y(pts[pts.length - 2].value)} x2={x(last.date)} y2={y(last.value)} />
+      )}
       {pts.map((p, i) => (
-        <circle key={i} className="dot" cx={x(p.date)} cy={y(p.value)} r={i === pts.length - 1 ? 5 : 3.5}>
+        <circle key={i} className={`dot ${i === pts.length - 1 ? "last" : ""}`} cx={x(p.date)} cy={y(p.value)} r={i === pts.length - 1 ? 6 : 3.5}>
           <title>{`${formatShort(p.date)} : ${p.value.toLocaleString("fr-FR")} kg`}</title>
         </circle>
       ))}
-      <text x={x(last.date)} y={y(last.value) + 18} textAnchor="middle" style={{ fill: "var(--text)", fontWeight: 600 }}>
+      <text className="now-txt" x={x(last.date)} y={y(last.value) + 20} textAnchor="middle" style={{ fill: "var(--text)", fontWeight: 600 }}>
         {last.value.toLocaleString("fr-FR")}
       </text>
       <text x={L} y={H - 4}>{formatShort(start)}</text>
@@ -147,6 +150,7 @@ export function KmChart({ weeks }: { weeks: { monday: string; km: number; runs: 
         <g key={w.monday}>
           {w.km > 0 && (
             <rect x={L + i * bw + 3} y={y(w.km)} width={bw - 6} height={y(0) - y(w.km)} rx={3}
+              className={`bar ${i === weeks.length - 1 ? "now" : ""}`}
               fill={i === weeks.length - 1 ? "var(--accent)" : "var(--endurance)"}>
               <title>{`Semaine du ${formatShort(w.monday)} : ${w.km.toLocaleString("fr-FR")} km, ${w.runs} sortie(s)`}</title>
             </rect>
@@ -180,9 +184,9 @@ export function EfficiencyChart({ points }: { points: { month: string; value: nu
           <text x={L - 6} y={y(t) + 4} textAnchor="end">{t.toLocaleString("fr-FR")}</text>
         </g>
       ))}
-      <path d={path} fill="none" stroke="var(--done)" strokeWidth={2} strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="var(--p-past, var(--done))" strokeWidth={2.5} strokeLinejoin="round" />
       {points.map((p, i) => (
-        <circle key={p.month} cx={x(i)} cy={y(p.value)} r={4} fill="var(--done)" stroke="var(--surface)" strokeWidth={2}>
+        <circle key={p.month} cx={x(i)} cy={y(p.value)} r={i === points.length - 1 ? 6 : 4} fill={i === points.length - 1 ? "var(--p-now, var(--done))" : "var(--p-past, var(--done))"} stroke="var(--surface)" strokeWidth={2}>
           <title>{`${label(p.month)} : ${p.value.toLocaleString("fr-FR")} m/battement (${p.n} sorties)`}</title>
         </circle>
       ))}

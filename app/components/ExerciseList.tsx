@@ -24,8 +24,8 @@ function Spark({ stat }: { stat: ExerciseStat }) {
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
       <path d={vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}
-        fill="none" stroke={up ? "var(--done)" : "var(--danger)"} strokeWidth={2} strokeLinejoin="round" />
-      <circle cx={x(vals.length - 1)} cy={y(vals[vals.length - 1])} r={3} fill={up ? "var(--done)" : "var(--danger)"} />
+        fill="none" stroke="var(--p-past)" strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={x(vals.length - 1)} cy={y(vals[vals.length - 1])} r={3.5} fill={up ? "var(--p-now)" : "var(--p-down)"} />
     </svg>
   );
 }
@@ -68,7 +68,7 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
                     <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
                   );
                 })()}
-                <div className="faint" style={{ fontSize: 12 }}>
+                <div className="rec-past" style={{ fontSize: 12 }}>
                   {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
                   record {s.weighted ? `${fr(s.best?.load ?? 0)} × ${s.best?.reps ?? "?"}` : ""}
                 </div>
