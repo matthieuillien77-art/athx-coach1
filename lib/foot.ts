@@ -40,7 +40,9 @@ export function footStats(data: AppData, today: string): FootStats | null {
   const loads = games.map((g) => footLoad(g, max));
   const kms = recent.map((g) => g.strava!.distanceM / 1000).filter((k) => k >= 2);
   const hrs = recent.map((g) => g.strava!.avgHr).filter((h): h is number => !!h);
-  const speeds = games.map((g) => g.strava!.maxSpeed ?? 0).filter((v) => v > 0 && v < 11);
+  // pointe : celle des matchs analysés (pics GPS filtrés), sinon le résumé Strava sans les valeurs aberrantes
+  const analyzed = games.map((g) => g.strava!.match?.topKmh ?? 0).filter((v) => v > 0).map((v) => v / 3.6);
+  const speeds = analyzed.length ? analyzed : games.map((g) => g.strava!.maxSpeed ?? 0).filter((v) => v > 0 && v <= 8);
   const sixMonths = new Date(Date.parse(today) - 182 * 864e5).toISOString().slice(0, 10);
   return {
     games,
@@ -51,7 +53,7 @@ export function footStats(data: AppData, today: string): FootStats | null {
     avgKm: mean(kms),
     avgHrPct: hrs.length ? Math.round((mean(hrs)! / max) * 100) : null,
     topSpeedKmh: speeds.length ? Math.round(Math.max(...speeds) * 3.6 * 10) / 10 : null,
-    lastTopKmh: games[0].strava!.maxSpeed ? Math.round(games[0].strava!.maxSpeed! * 3.6 * 10) / 10 : null,
+    lastTopKmh: games[0].strava!.match?.topKmh ?? (games[0].strava!.maxSpeed ? Math.round(games[0].strava!.maxSpeed! * 3.6 * 10) / 10 : null),
     loads: games.slice(0, 10).map((g, i) => ({ date: g.date, load: loads[i] })).reverse(),
     perMonth: Math.round((games.filter((g) => g.date >= sixMonths).length / 6) * 10) / 10,
   };

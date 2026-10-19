@@ -777,3 +777,9 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .match-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .match-mini { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .match-mini b { color: var(--text); }
+
+/* ── Poids ────────────────────────────── */
+.weigh-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.weigh-card { border-left: 4px solid var(--k-endurance); margin-top: 12px; }
+.weigh-line { padding: 4px 0; border-top: 1px dashed var(--line); }
+.weigh-line .icon-btn { width: 40px; height: 40px; font-size: 14px; }

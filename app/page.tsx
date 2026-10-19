@@ -13,6 +13,7 @@ import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/st
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
+import { WeighCard } from "./components/Weight";
 import FootMatch from "./components/FootMatch";
 import StravaSyncButton from "./components/StravaSyncButton";
 import { LIFTS } from "@/lib/progress";
@@ -394,6 +395,7 @@ export default function TodayPage() {
       </div>
 
       <StravaQuestions data={data} today={today} />
+      <WeighCard data={data} today={today} />
 
       <h2 className="display section-title">Accès rapide</h2>
       <Hub />

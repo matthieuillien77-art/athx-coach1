@@ -5,8 +5,10 @@ import { pull, push, replaceAll, update, useData, useSyncInfo } from "@/lib/stor
 import type { AppData } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
+import WeighReminder from "../components/WeighReminder";
 import { importStravaHistory } from "@/lib/strava-client";
 import { getData } from "@/lib/store";
+import { addWeight } from "@/lib/weight";
 
 type StravaStatus = { configured: boolean; connected: boolean; athlete: string | null; callbackDomain?: string };
 
@@ -64,6 +66,9 @@ export default function ReglagesPage() {
       <h1 className="display" style={{ marginTop: 6 }}>Toi &amp; tes données</h1>
 
       <ProfileCard data={data} />
+
+      <h2 className="display section-title">Rappel de pesée</h2>
+      <WeighReminder data={data} />
 
       <h2 className="display section-title">Strava</h2>
       <div className="card stack">
@@ -282,14 +287,7 @@ function ProfileCard({ data }: { data: AppData }) {
               const kg = num(e.target.value);
               if (!kg || kg === p.weightKg) return;
               const date = new Date().toISOString().slice(0, 10);
-              update((d) => ({
-                ...d,
-                profile: {
-                  ...d.profile,
-                  weightKg: kg,
-                  weightLog: [...d.profile.weightLog.filter((w) => w.date !== date), { date, kg }],
-                },
-              }));
+              update((d) => addWeight(d, date, kg));
             }} />
         </label>
       </div>

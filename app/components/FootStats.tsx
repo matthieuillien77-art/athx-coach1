@@ -33,7 +33,7 @@ export default function FootStats({ data, today }: { data: AppData; today: strin
         <div className="between"><span className="item-name">Charge match après match</span><span className="chip-state past">{f.games.length} matchs</span></div>
         <svg className="chart" viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label="Charge des 10 derniers matchs" style={{ marginTop: 10 }}>
           <line x1={0} x2={W} y1={y(f.avgLoad)} y2={y(f.avgLoad)} className="goal" />
-          <text x={W} y={y(f.avgLoad) - 4} textAnchor="end" className="goal-txt">moyenne {f.avgLoad}</text>
+          <text x={2} y={y(f.avgLoad) - 5} textAnchor="start" className="goal-txt">moyenne {f.avgLoad}</text>
           {f.loads.map((l, i) => (
             <g key={l.date}>
               <rect className={`bar ${i === f.loads.length - 1 ? "now" : ""}`} x={i * bw + 4} y={y(l.load)} width={bw - 8} height={H - y(l.load)} rx={3}>

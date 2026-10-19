@@ -10,6 +10,8 @@ export interface Settings {
   /** compétition test avant Madrid */
   testComp?: "bruxelles" | "paris" | "aucune";
   testDate?: string;
+  /** jour de la pesée hebdomadaire (1 = lundi … 7 = dimanche) */
+  weighDay?: number;
   sandbagKg: number;
   dbKg: number;
   fcMax?: number;

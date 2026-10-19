@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE, expectedToken } from "./lib/auth";
 
-const PUBLIC = ["/login", "/api/login", "/api/strava/callback", "/strava-ok", "/manifest.webmanifest", "/sw.js", "/offline"];
+const PUBLIC = ["/login", "/api/login", "/api/strava/callback", "/api/cron", "/strava-ok", "/manifest.webmanifest", "/sw.js", "/offline"];
 
 export async function proxy(request: NextRequest) {
   const expected = await expectedToken();

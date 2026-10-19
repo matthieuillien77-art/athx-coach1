@@ -12,6 +12,7 @@ import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
 import FootStats from "../components/FootStats";
+import { WeightSection } from "../components/Weight";
 import LiftLab from "../components/LiftLab";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
@@ -86,6 +87,9 @@ export default function ProgresPage() {
 
       <h2 className="display section-title">Foot</h2>
       <FootStats data={data} today={today} />
+
+      <h2 className="display section-title">Poids</h2>
+      <WeightSection data={data} today={today} />
 
       <h2 className="display section-title">Régularité</h2>
       <div className="grid2" style={{ marginBottom: 12 }}>
