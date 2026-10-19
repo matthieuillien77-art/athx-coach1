@@ -5,8 +5,13 @@ import { fmtPace, hrZonesBpm, runPaces } from "./run-profile";
 import type { AppData, MaxKey, SessionKind } from "./types";
 
 // ─────────────────────────────────────────────────────────────
-// Périodisation : Paris (14 février 2027) puis Madrid (mi-mai 2027)
+// Périodisation : compétition test (Bruxelles, Paris ou aucune) puis Madrid (objectif)
+// Semaine type : lundi foot (soir), mardi force bas, mercredi intervalles,
+// jeudi force haut + zone 2, vendredi deadlift + metcon, samedi spécifique, dimanche récup.
 // ─────────────────────────────────────────────────────────────
+
+/** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
+export const PROGRAM_START = "2026-10-20";
 
 export type BlockType =
   | "tests"
@@ -25,55 +30,104 @@ export interface Block {
   cycle: 1 | 2;
   deloadWeeks: number[];
   goal: string;
+  /** date de la compétition qui conclut ce bloc d'affûtage */
+  comp?: string;
 }
 
-export const BLOCKS: Block[] = [
-  {
-    id: "b0", name: "Tests et remise en route", type: "tests", cycle: 1,
-    start: "2026-10-19", end: "2026-11-01", deloadWeeks: [],
-    goal: "Mesurer tes vrais chiffres sur les trois épreuves, technique jerk et SkiErg.",
-  },
-  {
-    id: "b1", name: "Accumulation", type: "accumulation", cycle: 1,
-    start: "2026-11-02", end: "2026-12-06", deloadWeeks: [5],
-    goal: "Volume : force à 70-77,5 %, beaucoup de zone 2, séries longues.",
-  },
-  {
-    id: "b2", name: "Intensification", type: "intensification", cycle: 1,
-    start: "2026-12-07", end: "2027-01-17", deloadWeeks: [3],
-    goal: "Intensité : force à 82,5-92,5 %, seuil et VO2max, morceaux de Metcon X.",
-  },
-  {
-    id: "b3", name: "Spécifique Paris", type: "specifique", cycle: 1,
-    start: "2027-01-18", end: "2027-02-07", deloadWeeks: [],
-    goal: "Une simulation complète par semaine, montées de charges, pacing.",
-  },
-  {
-    id: "b4", name: "Affûtage Paris", type: "affutage", cycle: 1,
-    start: "2027-02-08", end: "2027-02-14", deloadWeeks: [1],
-    goal: "Volume divisé par deux, intensité conservée. Compétition dimanche.",
-  },
-  {
-    id: "b5", name: "Récupération", type: "recuperation", cycle: 2,
-    start: "2027-02-15", end: "2027-02-28", deloadWeeks: [1, 2],
-    goal: "Actif léger, débrief chiffré de Paris.",
-  },
-  {
-    id: "b6", name: "Accumulation 2", type: "accumulation", cycle: 2,
-    start: "2027-03-01", end: "2027-03-28", deloadWeeks: [4],
-    goal: "Priorité aux deux points faibles révélés à Paris.",
-  },
-  {
-    id: "b7", name: "Intensification 2", type: "intensification", cycle: 2,
-    start: "2027-03-29", end: "2027-04-25", deloadWeeks: [],
-    goal: "Charges lourdes, intervalles durs, simulations partielles.",
-  },
-  {
-    id: "b8", name: "Spécifique + affûtage Madrid", type: "specifique", cycle: 2,
-    start: "2027-04-26", end: "2027-05-16", deloadWeeks: [3],
-    goal: "Deux semaines de simulations puis affûtage.",
-  },
-];
+export type TestComp = "bruxelles" | "paris" | "aucune";
+export const TEST_COMP_NAME: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "Bruxelles", paris: "Paris" };
+export const TEST_COMP_DATE: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "2027-03-20", paris: "2027-02-14" };
+
+type Spec = { name: string; type: BlockType; weeks: number | "fill"; deload?: number[]; goal: string; cycle: 1 | 2; comp?: string };
+
+/** Enchaîne les blocs semaine par semaine à partir du lundi 19 octobre ; un bloc « fill » absorbe l'écart jusqu'à la fin. */
+function chain(specs: Spec[], lastSunday: string): Block[] {
+  const fixed = specs.reduce((t, x) => t + (x.weeks === "fill" ? 0 : x.weeks), 0);
+  const total = Math.round((diffDays("2026-10-19", lastSunday) + 1) / 7);
+  const fill = Math.max(1, total - fixed);
+  let start = "2026-10-19";
+  return specs.map((x, i) => {
+    const w = x.weeks === "fill" ? fill : x.weeks;
+    const end = addDays(start, w * 7 - 1);
+    const deload = (x.deload ?? []).map((d) => (d < 0 ? w + 1 + d : d)).filter((d) => d >= 1 && d <= w);
+    const blk: Block = { id: `b${i}`, name: x.name, type: x.type, start, end, cycle: x.cycle, deloadWeeks: deload, goal: x.goal, comp: x.comp };
+    start = addDays(end, 1);
+    return blk;
+  });
+}
+
+function mondayOfIso(iso: string): string {
+  const wd = weekday(iso);
+  return addDays(iso, 1 - wd);
+}
+
+export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; madridDate: string }): Block[] {
+  const madrid = settings.madridDate;
+  const madridSunday = addDays(mondayOfIso(madrid), 6);
+  const tests: Spec = { name: "Tests et remise en route", type: "tests", weeks: 2, cycle: 1,
+    goal: "Mesurer tes vrais chiffres sur les trois épreuves, technique jerk et SkiErg. Début mardi 20 octobre." };
+  const acc1: Spec = { name: "Accumulation", type: "accumulation", weeks: 6, deload: [6], cycle: 1,
+    goal: "Volume : force à 70-77,5 %, beaucoup de zone 2, séries longues." };
+  const int1: Spec = { name: "Intensification", type: "intensification", weeks: 6, deload: [3], cycle: 1,
+    goal: "Intensité : force à 82,5-92,5 %, seuil et VO2max, morceaux de Metcon X. Maxima testés la dernière semaine." };
+  const tailMadrid = (intWeeks: number): Spec[] => [
+    { name: "Intensification Madrid", type: "intensification", weeks: intWeeks, cycle: 2,
+      goal: "Charges lourdes, intervalles durs, simulations partielles. Maxima testés la dernière semaine." },
+    { name: "Spécifique Madrid", type: "specifique", weeks: 2, cycle: 2, goal: "Une simulation complète par semaine, montées de charges, pacing." },
+    { name: "Affûtage Madrid", type: "affutage", weeks: 1, cycle: 2, comp: madrid,
+      goal: "Volume divisé par deux, intensité conservée. Compétition samedi." },
+  ];
+  const comp = settings.testComp ?? "bruxelles";
+  if (comp === "aucune") {
+    return chain([
+      tests, acc1, int1,
+      { name: "Accumulation 2", type: "accumulation", weeks: "fill", deload: [-1], cycle: 2, goal: "Nouveau bloc de volume, priorité à tes deux points faibles." },
+      { name: "Intensification Madrid", type: "intensification", weeks: 6, deload: [3], cycle: 2, goal: "Charges lourdes, intervalles durs, simulations partielles. Maxima testés la dernière semaine." },
+      { name: "Spécifique Madrid", type: "specifique", weeks: 3, cycle: 2, goal: "Une simulation complète par semaine, montées de charges, pacing." },
+      { name: "Affûtage Madrid", type: "affutage", weeks: 1, cycle: 2, comp: madrid, goal: "Volume divisé par deux, intensité conservée. Compétition samedi." },
+    ], madridSunday);
+  }
+  const testDate = settings.testDate ?? TEST_COMP_DATE[comp];
+  const name = TEST_COMP_NAME[comp];
+  const testSunday = addDays(mondayOfIso(testDate), 6);
+  const front = chain([
+    tests,
+    comp === "paris" ? { ...acc1, weeks: 5, deload: [5] } : acc1,
+    int1,
+    ...(comp === "paris" ? [] : [{ name: "Accumulation 2", type: "accumulation" as BlockType, weeks: "fill" as const, deload: [-1], cycle: 1 as const,
+      goal: `Second bloc de volume avant ${name}, priorité à tes points faibles.` }]),
+    { name: `Spécifique ${name}`, type: "specifique", weeks: comp === "paris" ? "fill" : 3, cycle: 1, goal: "Une simulation complète par semaine, montées de charges, pacing." },
+    { name: `Affûtage ${name}`, type: "affutage", weeks: 1, cycle: 1, comp: testDate,
+      goal: `Volume divisé par deux, intensité conservée. Compétition ${weekday(testDate) === 7 ? "dimanche" : "samedi"}.` },
+  ], testSunday);
+  const after = addDays(testSunday, 1);
+  const remaining = Math.round((diffDays(after, madridSunday) + 1) / 7);
+  const rec: Spec = { name: "Récupération", type: "recuperation", weeks: remaining >= 9 ? 2 : 1, deload: [1, 2], cycle: 2, goal: `Actif léger, débrief chiffré de ${name}.` };
+  const back: Spec[] = [rec];
+  const left = remaining - (rec.weeks as number) - 3; // 2 spé + 1 affûtage
+  if (left >= 7) back.push({ name: "Accumulation 2", type: "accumulation", weeks: left - 3, deload: [-1], cycle: 2, goal: `Priorité aux points faibles révélés à ${name}.` });
+  back.push(...tailMadrid(left >= 7 ? 3 : Math.max(1, left)));
+  let start = after;
+  const tail = back.map((x, i) => {
+    const w = x.weeks as number;
+    const end = addDays(start, w * 7 - 1);
+    const deload = (x.deload ?? []).map((d) => (d < 0 ? w + 1 + d : d)).filter((d) => d >= 1 && d <= w);
+    const blk: Block = { id: `b${front.length + i}`, name: x.name, type: x.type, start, end, cycle: x.cycle, deloadWeeks: deload, goal: x.goal, comp: x.comp };
+    start = addDays(end, 1);
+    return blk;
+  });
+  return [...front, ...tail];
+}
+
+// Les blocs suivent tes réglages (compétition test, date de Madrid) : recalculés à chaque changement.
+export let BLOCKS: Block[] = buildBlocks({ testComp: "bruxelles", madridDate: "2027-05-08" });
+let planKey = "";
+export function configurePlan(settings: { testComp?: TestComp; testDate?: string; madridDate: string }) {
+  const key = `${settings.testComp}|${settings.testDate}|${settings.madridDate}`;
+  if (key === planKey) return;
+  planKey = key;
+  BLOCKS = buildBlocks(settings);
+}
 
 export function blockFor(date: string): Block | undefined {
   return BLOCKS.find((b) => date >= b.start && date <= b.end);
@@ -322,13 +376,20 @@ function testsSession(ctx: Ctx): PlanSession {
   const s2oh = ctx.data.maxes.s2oh;
   switch (key) {
     case "1-1":
-      return maxTestSession(ctx, "s2oh", "Premier chiffre de référence.");
+    case "2-1":
+      return foot(ctx);
     case "1-2":
+      return maxTestSession(ctx, "s2oh", "Premier chiffre de référence, au lendemain du foot : épaules fraîches, jambes peu sollicitées.");
+    case "1-6":
       return {
-        ...base, kind: "mobilite", title: "Zone 2 + tests mobilité", durationMin: 60,
-        focus: "Cardio facile, puis on mesure ta mobilité de départ.",
+        ...base, kind: "mobilite", title: "Zone 2 longue + tests mobilité", durationMin: 80,
+        focus: "Cardio facile en mixte, puis on mesure ta mobilité de départ.",
         sections: [
-          { title: "Cardio", items: [{ name: "Course ou vélo zone 2", detail: "40 min, conversationnel" }] },
+          { title: "Cardio", items: [
+            { name: "Course zone 2", detail: "30 min" },
+            { name: "Rameur zone 2", detail: "10 min" },
+            { name: "SkiErg zone 2", detail: "10 min" },
+          ] },
           { title: "Tests mobilité", items: [
             { name: "Genou au mur", detail: "cm, côté le plus faible", testId: "ankle" },
             { name: "Overhead squat au bâton", detail: "note /5", testId: "ohs" },
@@ -350,7 +411,7 @@ function testsSession(ctx: Ctx): PlanSession {
         ],
       };
     case "1-4":
-      return maxTestSession(ctx, "squat", "Trois jours après le S2OH, jambes fraîches.");
+      return maxTestSession(ctx, "squat", "Deux jours après le S2OH. Si le 3 km d'hier pique encore, échauffe-toi plus longtemps.");
     case "1-5":
       return {
         ...base, title: "Test SkiErg 12 min", durationMin: 50,
@@ -363,19 +424,9 @@ function testsSession(ctx: Ctx): PlanSession {
           { title: "Jerk", items: [{ name: "Push jerk technique", detail: "10 min léger" }] },
         ],
       };
-    case "1-6":
-      return {
-        ...base, kind: "endurance", title: "Zone 2 longue", durationMin: 60,
-        focus: "Mixte, sans forcer.",
-        sections: [{ title: "Cardio", items: [
-          { name: "Course zone 2", detail: "30 min" },
-          { name: "Rameur zone 2", detail: "15 min" },
-          { name: "SkiErg zone 2", detail: "15 min" },
-        ]}],
-      };
-    case "2-1":
-      return maxTestSession(ctx, "deadlift", "Dernier test de force du bloc.");
     case "2-2":
+      return maxTestSession(ctx, "deadlift", "Dernier test de force du bloc.");
+    case "2-3":
       return {
         ...base, title: "Test rameur + zone 2", durationMin: 55,
         focus: "Test court puis cardio facile.",
@@ -384,7 +435,7 @@ function testsSession(ctx: Ctx): PlanSession {
           { title: "Cardio", items: [{ name: "Course zone 2", detail: "30 min" }] },
         ],
       };
-    case "2-3":
+    case "2-4":
       return {
         ...base, kind: "force", title: "Haut du corps technique", durationMin: 60,
         focus: "Jerk, press, poussée en séries longues.",
@@ -395,15 +446,6 @@ function testsSession(ctx: Ctx): PlanSession {
           { name: "Tractions", detail: "4 × max − 2" },
           { name: "Rowing haltère", detail: "3 × 12/côté" },
         ]}],
-      };
-    case "2-4":
-      return {
-        ...base, kind: "endurance", title: "Zone 2", durationMin: 60,
-        focus: "Récupération active avant le test Metcon X.",
-        sections: [
-          { title: "Cardio", items: [{ name: "Course zone 2", detail: "45 min" }] },
-          MOBILITE_QUOTIDIENNE,
-        ],
       };
     case "2-5":
       return {
@@ -429,14 +471,48 @@ function testsSession(ctx: Ctx): PlanSession {
   }
 }
 
+// ── Foot du lundi soir ───────────────────────────────────────
+function foot(ctx: Ctx): PlanSession {
+  return {
+    date: ctx.date, kind: "foot", title: "Foot", durationMin: 90,
+    focus: "Ta séance d'intensité du lundi : sprints répétés, changements de direction, cardio haut. Strava l'enregistre, l'app la rattache toute seule.",
+    sections: [
+      { title: "Avant (10 min)", items: [
+        { name: "Activation hanches et chevilles", detail: "fentes, pas chassés, montées de genoux · 5 min" },
+        { name: "Accélérations progressives", detail: "4 × 20 m" },
+      ] },
+      { title: "Match", items: [{ name: "Foot (match ou entraînement)", detail: "le temps du match · note ton ressenti à la fin" }] },
+      { title: "Après", items: [
+        { name: "Retour au calme", detail: "5 min de marche, étirements légers mollets et ischios" },
+        { name: "Recharge", detail: "protéines + glucides et 500 mL d'eau dans l'heure" },
+      ] },
+    ],
+  };
+}
+
+/** Foot d'hier soir (Strava) : charge relative à tes matchs habituels. */
+export function lastFootLoad(data: AppData, date: string): { ratio: number; effort: number } | null {
+  const y = addDays(date, -1);
+  const games = data.sessions.filter((s) => s.strava && /soccer|football/i.test(s.strava.sport));
+  const g = games.find((s) => s.date === y);
+  if (!g?.strava) return null;
+  const load = (x: typeof g) => x.strava?.effort ?? Math.round((x.strava!.movingTimeS / 60) * ((x.strava!.avgHr ?? 140) / 140));
+  const others = games.filter((s) => s !== g).map(load).filter((v) => v > 0);
+  const avg = others.length ? others.reduce((a, b) => a + b, 0) / others.length : load(g);
+  return { effort: load(g), ratio: load(g) / (avg || 1) };
+}
+
 // ── Blocs généraux ───────────────────────────────────────────
 function lowerBody(ctx: Ctx): PlanSession {
   const p = strengthParams(ctx);
+  const ff = lastFootLoad(ctx.data, ctx.date);
   const sb = ctx.data.settings.sandbagKg;
   const sbScheme = ctx.deload ? "2 × 12" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   return {
     date: ctx.date, kind: "force", title: "Force bas du corps", durationMin: 70,
-    focus: `Squat ${p.heavy}. Sandbag en séries longues pour le Metcon X.`,
+    focus: ff && ff.ratio >= 1.3
+      ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : garde la charge du squat mais enlève une série, et échauffe les ischios plus longtemps.`
+      : `Squat ${p.heavy}. Sandbag en séries longues pour le Metcon X.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}) : séance normale.` : ""}`,
     sections: [
       { title: "Force", items: [
         warmup(ctx, "Back squat", "squat", p.pct),
@@ -494,8 +570,8 @@ function upperBody(ctx: Ctx): PlanSession {
   const db = ctx.data.settings.dbKg;
   const benchScheme = ctx.deload ? "2 × 15" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   return {
-    date: ctx.date, kind: "force", title: "Force haut du corps", durationMin: 70,
-    focus: "Le jerk est ton plus gros levier sur le S2OH.",
+    date: ctx.date, kind: "force", title: "Force haut du corps + zone 2", durationMin: 95,
+    focus: "Le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile de la semaine.",
     sections: [
       { title: "Technique", items: [{ name: "Drills jerk", detail: "8 min : dip & drive, réception" }] },
       { title: "Force", items: [
@@ -510,6 +586,10 @@ function upperBody(ctx: Ctx): PlanSession {
         { name: "DB ground to overhead", detail: `${ctx.deload ? "2 × 10" : "3 × 12"} · ${db} kg · repos 90 s` },
         { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
       ]},
+      { title: "Cardio zone 2 (25 min)", items: [{
+        name: "Rameur, vélo ou course facile",
+        detail: `25 min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm), conversationnel`,
+      }] },
     ],
   };
 }
@@ -616,27 +696,37 @@ function specific(ctx: Ctx): PlanSession {
 }
 
 function taper(ctx: Ctx): PlanSession {
-  const p = { 1: "Force légère", 2: "Activation course", 3: "Haut du corps léger", 4: "Repos actif", 5: "Activation courte", 6: "Repos" } as Record<number, string>;
-  const title = p[ctx.wd] ?? "Repos";
-  if (ctx.wd === 4 || ctx.wd === 6) return { ...REST(ctx), title };
-  const items: Record<number, PlanItem[]> = {
-    1: [lift(ctx, "Back squat", "squat", 75, "3 × 2"), lift(ctx, "Deadlift", "deadlift", 75, "2 × 2")],
-    2: [{ name: "Course", detail: "20 min facile + 4 × 1 min allure 3 km" }, { name: "SkiErg", detail: "3 × 1 min allure" }],
-    3: [lift(ctx, "Split jerk", "s2oh", 80, "4 × 1"), { name: "DB bench", detail: "2 × 10" }],
-    5: [{ name: "Rameur + SkiErg", detail: "10 min facile + 3 accélérations" }, { name: "Barre légère", detail: "jerk, squat, deadlift : 2 × 2 à 60 %" }],
+  // jours restants avant la compétition du bloc (samedi pour Bruxelles et Madrid, dimanche pour Paris)
+  const k = ctx.block.comp ? diffDays(ctx.date, ctx.block.comp) : 99;
+  if (k < 0) return REST(ctx);
+  if (ctx.wd === 1 && k >= 4) {
+    return { ...foot(ctx), title: "Foot tranquille (ou repos)",
+      focus: "Semaine de compétition : joue détendu, sans sprint ni duel à fond. Le moindre pépin coûte plus cher que le match." };
+  }
+  const plan: Record<number, { title: string; items: PlanItem[] } | "rest"> = {
+    5: { title: "Haut du corps léger", items: [lift(ctx, "Split jerk", "s2oh", 80, "4 × 1"), { name: "DB bench", detail: "2 × 10" }] },
+    4: { title: "Force légère", items: [
+      lift(ctx, "Back squat", "squat", 75, "3 × 2"), lift(ctx, "Deadlift", "deadlift", 75, "2 × 2"), lift(ctx, "Split jerk", "s2oh", 80, "3 × 1"),
+    ] },
+    3: { title: "Activation course", items: [{ name: "Course", detail: "20 min facile + 4 × 1 min allure 3 km" }, { name: "SkiErg", detail: "3 × 1 min allure" }] },
+    2: "rest",
+    1: { title: "Activation courte", items: [{ name: "Rameur + SkiErg", detail: "10 min facile + 3 accélérations" }, { name: "Barre légère", detail: "jerk, squat, deadlift : 2 × 2 à 60 %" }] },
   };
+  const p = plan[k];
+  if (!p || p === "rest") return { ...REST(ctx), title: k === 2 ? "Repos actif" : "Repos" };
   return {
-    date: ctx.date, kind: "force", title, durationMin: 40,
+    date: ctx.date, kind: k === 3 ? "endurance" : k === 1 ? "mixte" : "force", title: p.title, durationMin: 40,
     focus: "Volume divisé par deux. Tu arrives frais, pas rouillé.",
-    sections: [{ title: "Séance", items: items[ctx.wd] ?? [] }],
+    sections: [{ title: "Séance", items: p.items }],
   };
 }
 
 function recovery(ctx: Ctx): PlanSession {
+  if (ctx.wd === 1) return { ...foot(ctx), focus: "Semaine de récup : joue pour le plaisir, sans te mettre dans le rouge." };
   if (ctx.wd === 7 || ctx.wd === 4) return REST(ctx);
   return {
     date: ctx.date, kind: "endurance", title: "Actif léger", durationMin: 45,
-    focus: "Bouger sans fatigue. Débrief de Paris : qu'est-ce qui t'a coûté le plus de places ?",
+    focus: "Bouger sans fatigue. Débrief de la compétition : qu'est-ce qui t'a coûté le plus de places ?",
     sections: [
       { title: "Au choix", items: [{ name: "Vélo, natation, course facile", detail: "30-45 min zone 1-2" }] },
       MOBILITE_QUOTIDIENNE,
@@ -644,8 +734,15 @@ function recovery(ctx: Ctx): PlanSession {
   };
 }
 
+export function testComp(data: AppData): { name: string; date: string } | null {
+  const c = data.settings.testComp ?? "bruxelles";
+  if (c === "aucune") return null;
+  return { name: TEST_COMP_NAME[c], date: data.settings.testDate ?? TEST_COMP_DATE[c] };
+}
+
 export function competitionFor(data: AppData, date: string): string | null {
-  if (date === data.settings.parisDate) return "ATHX Paris";
+  const t = testComp(data);
+  if (t && date === t.date) return `ATHX ${t.name}`;
   if (date === data.settings.madridDate) return "ATHX Madrid";
   return null;
 }
@@ -679,12 +776,16 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
     };
   }
   const wd = weekday(date);
-  if (!block) {
-    const before = date < BLOCKS[0].start;
+  if (!block || date < PROGRAM_START) {
+    if (wd === 1 && date >= "2026-10-19") {
+      const fb = block ?? BLOCKS[0];
+      return { ...foot({ data, block: fb, week: 1, deload: false, wd, date }), block: fb, week: 1 };
+    }
+    const before = date < PROGRAM_START;
     return {
       date, title: before ? "Avant le bloc 0" : "Hors programme", kind: "repos", durationMin: 20,
       focus: before
-        ? "Les tests commencent lundi 19 octobre. Mobilité et sommeil d'ici là."
+        ? "Les tests commencent mardi 20 octobre. Mobilité et sommeil d'ici là."
         : "Le programme est terminé : on construit la suite ensemble.",
       sections: [MOBILITE_QUOTIDIENNE],
     };
@@ -693,14 +794,14 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
   const ctx: Ctx = { data, block, week, deload: block.deloadWeeks.includes(week), wd, date };
   let s: PlanSession;
   if (block.type === "tests") s = testsSession(ctx);
-  else if (block.type === "affutage" || (block.type === "specifique" && ctx.deload)) s = taper(ctx);
+  else if (block.type === "affutage") s = taper(ctx);
   else if (block.type === "recuperation") s = recovery(ctx);
   else {
     const byDay: Record<number, (c: Ctx) => PlanSession> = {
-      1: lowerBody, 2: intervals, 3: upperBody, 4: zone2, 5: posterior, 6: specific, 7: REST,
+      1: foot, 2: lowerBody, 3: intervals, 4: upperBody, 5: posterior, 6: specific, 7: REST,
     };
-    if (isMaxWeek(ctx) && wd === 1) s = maxTestSession(ctx, "squat", "Fin du bloc lourd : on mesure ce qu'il a donné.");
-    else if (isMaxWeek(ctx) && wd === 3) s = maxTestSession(ctx, "s2oh", "Deux jours après le squat.");
+    if (isMaxWeek(ctx) && wd === 2) s = maxTestSession(ctx, "squat", "Fin du bloc lourd : on mesure ce qu'il a donné. Si le foot d'hier a été intense, décale à mercredi.");
+    else if (isMaxWeek(ctx) && wd === 4) s = maxTestSession(ctx, "s2oh", "Deux jours après le squat.");
     else if (isMaxWeek(ctx) && wd === 5) s = maxTestSession(ctx, "deadlift", "Dernier max de la semaine.");
     else if (isMaxWeek(ctx) && wd === 6) s = zone2(ctx);
     else s = byDay[wd](ctx);

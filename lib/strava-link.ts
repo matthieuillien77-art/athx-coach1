@@ -10,14 +10,15 @@
 //  - sinon (séance de force, plusieurs activités, sport différent…), l'app te pose la question.
 
 import { addDays, diffDays } from "./dates";
-import { BLOCKS, sessionFor, type PlanSession } from "./program";
+import { sessionFor, type PlanSession } from "./program";
 import { getData, uid, update } from "./store";
 import type { AppData, SessionKind, SessionLog } from "./types";
 
-type Family = "cardio" | "muscu" | "souple" | "marche";
+type Family = "cardio" | "muscu" | "souple" | "marche" | "foot";
 
 function family(sport: string): Family {
   const s = sport.toLowerCase();
+  if (s.includes("soccer") || s.includes("football")) return "foot";
   if (s.includes("weight") || s.includes("crossfit") || s.includes("workout") || s.includes("hiit")) return "muscu";
   if (s.includes("yoga") || s.includes("pilates") || s.includes("stretch")) return "souple";
   if (s === "walk" || s.includes("hike")) return "marche";
@@ -34,6 +35,7 @@ export function fits(kind: SessionKind, sport: string): boolean {
     case "test": return f === "muscu" || f === "cardio";
     case "mobilite": return f === "souple" || f === "cardio";
     case "repos": return f === "marche" || f === "souple" || f === "cardio";
+    case "foot": return f === "foot" || f === "cardio";
     default: return false;
   }
 }
@@ -52,7 +54,7 @@ function recent(d: AppData, today: string) {
   const from = addDays(today, -WINDOW_DAYS);
   return d.sessions.filter((s) =>
     s.source === "strava" && s.strava && !linked.has(s.strava.id) && !dismissed.has(s.strava.id)
-    && s.date >= BLOCKS[0].start && s.date >= from && s.date <= today);
+    && s.date >= "2026-10-19" && s.date >= from && s.date <= today);
 }
 
 function markAllDone(d: AppData, plan: PlanSession): AppData["checks"] {
@@ -86,7 +88,7 @@ function linkInto(d: AppData, a: SessionLog, plan: PlanSession): AppData {
   const log = logFromActivity(plan, a);
   return {
     ...d,
-    checks: plan.kind === "endurance" || plan.kind === "repos" ? markAllDone(d, plan) : d.checks,
+    checks: plan.kind === "endurance" || plan.kind === "repos" || plan.kind === "foot" ? markAllDone(d, plan) : d.checks,
     sessions: [...d.sessions, log].sort((x, y) => y.date.localeCompare(x.date)),
   };
 }
@@ -112,7 +114,7 @@ export function autoLinkStrava(today = todayStr()): number {
       if (ok.length !== 1) continue; // plusieurs possibilités (ou aucune) : on demandera
       const logged = next.sessions.find((s) => s.date === date && s.source !== "strava");
       if (logged?.stravaId) continue;
-      if (logged || plan.kind === "endurance" || plan.kind === "repos") {
+      if (logged || plan.kind === "endurance" || plan.kind === "repos" || plan.kind === "foot") {
         next = linkInto(next, ok[0], plan);
         n++;
       }

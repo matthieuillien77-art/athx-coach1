@@ -14,6 +14,8 @@ interface RawActivity {
   average_heartrate?: number;
   max_heartrate?: number;
   average_speed?: number;
+  max_speed?: number;
+  suffer_score?: number;
 }
 
 export async function GET(request: NextRequest) {
@@ -58,6 +60,8 @@ export async function GET(request: NextRequest) {
       avgHr: a.average_heartrate ? Math.round(a.average_heartrate) : undefined,
       maxHr: a.max_heartrate ? Math.round(a.max_heartrate) : undefined,
       avgSpeed: a.average_speed ? Math.round(a.average_speed * 1000) / 1000 : undefined,
+      maxSpeed: a.max_speed ? Math.round(a.max_speed * 100) / 100 : undefined,
+      effort: a.suffer_score ? Math.round(a.suffer_score) : undefined,
     }));
     const res = NextResponse.json({ activities, more });
     if (changed) await writeTokens(res, tokens);

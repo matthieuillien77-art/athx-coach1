@@ -6,7 +6,7 @@ import type { SessionKind, SessionLog } from "./types";
 
 type StravaActivity = {
   id: number; name: string; sport: string; date: string; distanceM: number;
-  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number; avgSpeed?: number; time?: string;
+  movingTimeS: number; elevationM?: number; avgHr?: number; maxHr?: number; avgSpeed?: number; time?: string; maxSpeed?: number; effort?: number;
 };
 
 function toLog(a: StravaActivity): SessionLog {
@@ -19,7 +19,7 @@ function toLog(a: StravaActivity): SessionLog {
     durationMin: Math.round(a.movingTimeS / 60),
     strava: {
       id: a.id, sport: a.sport, distanceM: a.distanceM, movingTimeS: a.movingTimeS,
-      avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM, avgSpeed: a.avgSpeed, time: a.time,
+      avgHr: a.avgHr, maxHr: a.maxHr, elevationM: a.elevationM, avgSpeed: a.avgSpeed, time: a.time, maxSpeed: a.maxSpeed, effort: a.effort,
     },
   };
 }
@@ -34,9 +34,9 @@ function mergeActivities(activities: StravaActivity[]): number {
     for (const a of activities) {
       const known = byId.get(a.id);
       if (!known) fresh.push(toLog(a));
-      else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined) || (!known.strava.time && a.time))) {
+      else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined) || (!known.strava.time && a.time) || (known.strava.effort === undefined && a.effort !== undefined))) {
         // complète une activité déjà connue (ex. importée sans cardio) avec ce que l'API renvoie
-        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: known.strava.avgSpeed ?? a.avgSpeed, avgHr: a.avgHr ?? known.strava.avgHr, maxHr: a.maxHr ?? known.strava.maxHr, time: known.strava.time ?? a.time } });
+        refreshed.set(known.id, { ...known, strava: { ...known.strava, avgSpeed: known.strava.avgSpeed ?? a.avgSpeed, avgHr: a.avgHr ?? known.strava.avgHr, maxHr: a.maxHr ?? known.strava.maxHr, time: known.strava.time ?? a.time, maxSpeed: known.strava.maxSpeed ?? a.maxSpeed, effort: known.strava.effort ?? a.effort } });
       }
     }
     added = fresh.length;
@@ -57,6 +57,7 @@ export type ImportResult =
 
 export function stravaKind(sport: string): SessionKind {
   const s = sport.toLowerCase();
+  if (s.includes("soccer") || s.includes("football")) return "foot";
   if (s.includes("weight") || s.includes("crossfit") || s.includes("workout") || s.includes("hiit")) return "mixte";
   if (s.includes("yoga") || s.includes("pilates")) return "mobilite";
   return "endurance";

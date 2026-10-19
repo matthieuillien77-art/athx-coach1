@@ -13,6 +13,7 @@ import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/st
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
+import StravaSyncButton from "./components/StravaSyncButton";
 import { LIFTS } from "@/lib/progress";
 import { motivationIndex, motivations } from "@/lib/quotes";
 import { fmtPace } from "@/lib/run-profile";
@@ -381,7 +382,7 @@ export default function TodayPage() {
 
   return (
     <>
-      <TopBar />
+      <TopBar extra={<StravaSyncButton />} />
       <MotivationLine today={today} />
       <ProgramProgress data={data} today={today} />
 

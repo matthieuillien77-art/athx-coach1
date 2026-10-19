@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, toDate } from "@/lib/dates";
-import { BLOCKS, blockFor, blockWeeks, sessionFor, type Block, type PlanSession } from "@/lib/program";
+import { BLOCKS, blockFor, blockWeeks, sessionFor, testComp, type Block, type PlanSession } from "@/lib/program";
 import { useData } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
@@ -38,7 +38,7 @@ export default function ProgrammePage() {
     <>
       <TopBar />
       <div className="eyebrow">Programme</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Paris → Madrid</h1>
+      <h1 className="display" style={{ marginTop: 6 }}>{testComp(data) ? `${testComp(data)!.name} → Madrid` : "Cap sur Madrid"}</h1>
 
       <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>Touche un bloc pour voir chaque jour du cycle.</p>
       <h2 className="display section-title">Les blocs</h2>

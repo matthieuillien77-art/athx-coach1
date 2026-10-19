@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { applySeeds } from "./history-seed";
+import { configurePlan } from "./program";
 import type { AppData } from "./types";
 
 const KEY = "athx-coach:v1";
@@ -24,7 +25,9 @@ export const DEFAULT_DATA: AppData = {
   settings: {
     category: "ATHX",
     parisDate: "2027-02-14",
-    madridDate: "2027-05-16",
+    madridDate: "2027-05-08",
+    testComp: "bruxelles",
+    testDate: "2027-03-20",
     sandbagKg: 50,
     dbKg: 20,
   },
@@ -66,12 +69,22 @@ async function errorOf(res: Response) {
   return j.error ?? `Erreur serveur (${res.status}).`;
 }
 
+/** Réglages : Paris complet en solo → compétition test au choix (Bruxelles par défaut), Madrid le 8 mai. */
+function migrateSettings(st: Partial<AppData["settings"]> | undefined): AppData["settings"] {
+  const s = { ...DEFAULT_DATA.settings, ...st };
+  if (!st?.testComp) { s.testComp = "bruxelles"; s.testDate = "2027-03-20"; }
+  if (s.madridDate === "2027-05-16") s.madridDate = "2027-05-08";
+  return s;
+}
+
 function merge(raw: Partial<AppData>): AppData {
+  const settings = migrateSettings(raw.settings);
+  configurePlan(settings);
   return applySeeds({
     ...DEFAULT_DATA,
     ...raw,
     maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
-    settings: { ...DEFAULT_DATA.settings, ...raw.settings },
+    settings,
     tests: raw.tests ?? [],
     sessions: raw.sessions ?? [],
     overrides: raw.overrides ?? {},
@@ -126,6 +139,7 @@ export function getData(): AppData {
 export function update(fn: (d: AppData) => AppData) {
   load();
   state = { ...fn(state), updatedAt: Date.now() };
+  configurePlan(state.settings);
   persist();
   emit();
   schedulePush();
@@ -180,7 +194,7 @@ export async function pull(): Promise<void> {
       persist();
       emit();
       // l'import ponctuel vient d'être ajouté aux données du serveur : on le renvoie
-      if ((body.data.seeds?.length ?? 0) < 3) { await push(); return; }
+      if ((body.data.seeds?.length ?? 0) < 4) { await push(); return; }
     } else if (state.updatedAt > (body.data?.updatedAt ?? 0)) {
       await push();
       return;

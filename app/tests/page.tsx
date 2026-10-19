@@ -161,7 +161,7 @@ function TestCard({ def, data, today, open, onToggle }: {
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>{def.protocol}</p>
           {def.targets && (
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-              <span className="pill">Objectif Paris : {def.targets.paris}</span>
+              <span className="pill">Objectif compétition test : {def.targets.paris}</span>
               <span className="pill">Madrid : {def.targets.madrid}</span>
             </div>
           )}

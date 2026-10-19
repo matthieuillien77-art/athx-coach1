@@ -1,5 +1,6 @@
 import { addDays, dayName, mondayOf } from "./dates";
-import { daysUntil, sessionFor, type PlanSession } from "./program";
+import { daysUntil, sessionFor, testComp, type PlanSession } from "./program";
+import { footStats } from "./foot";
 import { goalStatus, LIFTS, priorityLift } from "./progress";
 import { fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary } from "./run-profile";
 import { exerciseStats, formatPerf } from "./exercises";
@@ -57,8 +58,9 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
     categorie: `Individual ${data.settings.category}`,
     materiel: { halteres_kg: data.settings.dbKg, sandbag_kg: data.settings.sandbagKg },
     competitions: {
-      paris: { date: data.settings.parisDate, dans_jours: daysUntil(today, data.settings.parisDate) },
-      madrid: { date: data.settings.madridDate, dans_jours: daysUntil(today, data.settings.madridDate) },
+      ...(testComp(data) ? { test: { nom: `ATHX ${testComp(data)!.name}`, date: testComp(data)!.date, dans_jours: daysUntil(today, testComp(data)!.date), role: "compétition test / préparation" } } : { test: "aucune : tout est construit vers Madrid" }),
+      madrid: { nom: "ATHX Madrid", date: data.settings.madridDate, dans_jours: daysUntil(today, data.settings.madridDate), role: "objectif principal" },
+      note: "Paris complet en solo : pas de Paris sauf changement.",
     },
     bloc: plan.block ? { nom: plan.block.name, semaine: plan.week, objectif: plan.block.goal } : "hors programme",
     maxima_1rm_estimes_kg: data.maxes,
@@ -79,6 +81,14 @@ export function buildCoachContext(data: AppData, today: string, date: string) {
       record: s.weighted ? `1RM estimé ${s.best?.e1rm} kg` : `${s.best?.reps} reps`,
       derniere: `${s.last.date} ${formatPerf(s.last)}`,
     })),
+    foot: (() => {
+      const f = footStats(data, today);
+      return f ? {
+        habitude: "foot tous les lundis soir (match ou entraînement), compté comme la séance d'intensité du lundi",
+        dernier_match: { date: f.last.date, minutes: Math.round(f.last.strava!.movingTimeS / 60), charge: f.lastLoad, charge_moyenne: f.avgLoad, fc_moy: f.last.strava!.avgHr, fc_max: f.last.strava!.maxHr },
+        matchs_par_mois: f.perMonth, intensite_moy_pct_fcmax: f.avgHrPct,
+      } : { habitude: "foot tous les lundis soir" };
+    })(),
     course_et_cardio: (() => {
       const p = runPaces(data, today);
       const s = runSummary(data, today);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatShort } from "@/lib/dates";
+import { testComp } from "@/lib/program";
 import { goalStatus, LIFTS, maxSeries, priorityLift, weeklyStats, type GoalState } from "@/lib/progress";
 import { update, useData } from "@/lib/store";
 import type { AppData, MaxKey } from "@/lib/types";
@@ -10,6 +11,7 @@ import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
+import FootStats from "../components/FootStats";
 import LiftLab from "../components/LiftLab";
 import RunCardio from "../components/RunCardio";
 import TopBar from "../components/TopBar";
@@ -81,6 +83,9 @@ export default function ProgresPage() {
 
       <h2 className="display section-title">Course &amp; cardio</h2>
       <RunCardio data={data} today={today} />
+
+      <h2 className="display section-title">Foot</h2>
+      <FootStats data={data} today={today} />
 
       <h2 className="display section-title">Régularité</h2>
       <div className="grid2" style={{ marginBottom: 12 }}>
@@ -205,14 +210,14 @@ function GoalForm({ liftKey, data, onDone }: { liftKey: MaxKey; data: AppData; o
   const g = data.goals[liftKey];
   const [target, setTarget] = useState(String(g?.target ?? ""));
   const [when, setWhen] = useState<"paris" | "madrid" | "autre">(
-    !g || g.date === data.settings.madridDate ? "madrid" : g.date === data.settings.parisDate ? "paris" : "autre",
+    !g || g.date === data.settings.madridDate ? "madrid" : g.date === testComp(data)?.date ? "paris" : "autre",
   );
   const [custom, setCustom] = useState(g?.date ?? data.settings.madridDate);
   const [max, setMax] = useState(String(data.maxes[liftKey] ?? ""));
   const num = (s: string) => { const n = Number(s.replace(",", ".")); return n > 0 ? n : undefined; };
 
   function save() {
-    const date = when === "paris" ? data.settings.parisDate : when === "madrid" ? data.settings.madridDate : custom;
+    const date = when === "paris" ? testComp(data)?.date ?? data.settings.madridDate : when === "madrid" ? data.settings.madridDate : custom;
     const t = num(target);
     const m = num(max);
     const today = new Date().toISOString().slice(0, 10);
@@ -244,9 +249,9 @@ function GoalForm({ liftKey, data, onDone }: { liftKey: MaxKey; data: AppData; o
         </label>
       </div>
       <div className="seg">
-        {(["paris", "madrid", "autre"] as const).map((w) => (
+        {(testComp(data) ? (["paris", "madrid", "autre"] as const) : (["madrid", "autre"] as const)).map((w) => (
           <button key={w} className={when === w ? "on" : ""} onClick={() => setWhen(w)} type="button">
-            {w === "paris" ? "Paris" : w === "madrid" ? "Madrid" : "Autre date"}
+            {w === "paris" ? testComp(data)?.name : w === "madrid" ? "Madrid" : "Autre date"}
           </button>
         ))}
       </div>

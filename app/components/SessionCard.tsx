@@ -9,13 +9,14 @@ export const KIND_LABEL: Record<SessionKind, string> = {
   mobilite: "Mobilité",
   test: "Test",
   repos: "Repos",
+  foot: "Foot",
   competition: "Compétition",
 };
 
 /** Couleur propre à chaque type de séance (tokens --k-*, définis dans globals.css). */
 export const kindColor = (k: SessionKind) => `var(--k-${k})`;
 
-export const KIND_ORDER: SessionKind[] = ["force", "endurance", "mixte", "mobilite", "test", "competition", "repos"];
+export const KIND_ORDER: SessionKind[] = ["force", "endurance", "mixte", "mobilite", "foot", "test", "competition", "repos"];
 
 export default function SessionCard({ session }: { session: PlanSession }) {
   return (

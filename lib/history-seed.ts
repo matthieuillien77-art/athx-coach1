@@ -241,8 +241,40 @@ function applySeed3(d: AppData): AppData {
   return { ...d, sessions, seeds: [...(d.seeds ?? []), SEED3_ID] };
 }
 
+// ── Foot : matchs du lundi soir importés depuis Strava (avec fréquence cardiaque) ──
+const SEED4_ID = "strava-foot-2026-10-19";
+type F = [id: number, date: string, time: string, title: string, distM: number, movingS: number, avgHr: number, maxHr: number, maxSpeed: number, effort: number];
+const FOOT: F[] = [
+  [20652090925, "2026-10-19", "20:56", "Foot du lundi", 5721, 3730, 151, 175, 7.32, 103],
+  [20381689376, "2026-09-28", "21:01", "Foot du lundi", 4255, 2990, 145, 179, 5.8, 66],
+  [20272416036, "2026-09-21", "20:41", "Foot du lundi", 5472, 3943, 147, 187, 6.84, 93],
+  [19883299435, "2026-08-24", "20:40", "Foot du lundi", 5326, 4502, 140, 168, 5.54, 76],
+  [18975954666, "2026-06-18", "21:12", "Foot (enregistrement partiel)", 0, 1660, 163, 181, 0, 75],
+  [18653194398, "2026-05-25", "20:57", "Foot du lundi", 4897, 2904, 148, 178, 6.46, 74],
+  [18468434295, "2026-05-11", "20:36", "Foot du lundi", 7111, 4825, 132, 167, 7.28, 51],
+  [18283225017, "2026-04-27", "20:37", "Foot du lundi", 3913, 2389, 137, 176, 7.7, 35],
+  [18232135396, "2026-04-23", "22:40", "Five", 0, 5028, 153, 182, 5.27, 159],
+  [18188862826, "2026-04-20", "20:40", "Foot du lundi", 4593, 2808, 143, 180, 8.32, 56],
+  [18096138519, "2026-04-13", "20:39", "Foot du lundi", 3866, 2961, 126, 173, 6.82, 22],
+  [17746736141, "2026-03-16", "20:46", "Foot du lundi", 3208, 2120, 136, 180, 6.86, 32],
+];
+
+function applySeed4(d: AppData): AppData {
+  if (d.seeds?.includes(SEED4_ID)) return d;
+  const known = new Set(d.sessions.map((s) => s.strava?.id).filter(Boolean));
+  const fresh: SessionLog[] = FOOT.filter((f) => !known.has(f[0])).map(([id, date, time, title, distanceM, movingTimeS, avgHr, maxHr, maxSpeed, effort]) => ({
+    id: `sv4-${id}`, date, title, kind: "foot", source: "strava", durationMin: Math.round(movingTimeS / 60),
+    strava: { id, sport: "Soccer", distanceM, movingTimeS, avgHr, maxHr, time, maxSpeed: maxSpeed || undefined, effort,
+      avgSpeed: distanceM ? Math.round((distanceM / movingTimeS) * 1000) / 1000 : undefined },
+  }));
+  // le doublon « Foot » enregistré en course le 24 août n'est pas une vraie course
+  const sessions = [...d.sessions.map((s) => (s.strava?.id === 19913789320 ? { ...s, kind: "foot" as const, title: "Foot", strava: { ...s.strava, sport: "Soccer" } } : s)), ...fresh]
+    .sort((a, b) => b.date.localeCompare(a.date));
+  return { ...d, sessions, seeds: [...(d.seeds ?? []), SEED4_ID] };
+}
+
 export function applySeeds(d: AppData): AppData {
-  const out = applySeed3(applySeed2(applySeed1(d)));
+  const out = applySeed4(applySeed3(applySeed2(applySeed1(d))));
   // nettoyage : les autres exercices importés (machines, poulie, poids du corps…) sont retirés
   const exPerfs = out.exPerfs.filter((p) => !p.id.startsWith("sv2-") || isLifting(p.name));
   return exPerfs.length === out.exPerfs.length ? out : { ...out, exPerfs };

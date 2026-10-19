@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { diffDays } from "@/lib/dates";
-import { BLOCKS, blockFor, daysUntil, progressInProgram } from "@/lib/program";
+import { BLOCKS, blockFor, daysUntil, PROGRAM_START, progressInProgram, testComp } from "@/lib/program";
 import type { AppData } from "@/lib/types";
 import { IconChevron } from "./Icons";
 import { KIND_LABEL, KIND_ORDER, kindColor } from "./SessionCard";
@@ -9,13 +9,15 @@ import { KIND_LABEL, KIND_ORDER, kindColor } from "./SessionCard";
 export default function ProgramProgress({ data, today }: { data: AppData; today: string }) {
   const current = blockFor(today);
   const totalDays = diffDays(BLOCKS[0].start, BLOCKS[BLOCKS.length - 1].end) + 1;
-  const paris = daysUntil(today, data.settings.parisDate);
+  const t = testComp(data);
+  const test = t ? daysUntil(today, t.date) : null;
   const madrid = daysUntil(today, data.settings.madridDate);
+  const dm = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "");
   return (
     <Link href="/programme" className="card prog-overview">
       <div className="between" style={{ gap: 10 }}>
         <span className="muted" style={{ fontSize: 14, minWidth: 0 }}>
-          {current ? current.name : today < BLOCKS[0].start ? "Démarrage lundi 19 octobre" : "Programme terminé"}
+          {current ? current.name : today < PROGRAM_START ? "Démarrage mardi 20 octobre" : "Programme terminé"}
         </span>
         <span className="row" style={{ gap: 4, flex: "none" }}>
           <span className="num" style={{ fontSize: 22 }}>{Math.round(progressInProgram(today) * 100)} %</span>
@@ -30,11 +32,11 @@ export default function ProgramProgress({ data, today }: { data: AppData; today:
         })}
       </div>
       <div className="between faint" style={{ fontSize: 12, marginTop: 6 }}>
-        <span>19 oct</span><span>Paris 14 fév</span><span>Madrid mai</span>
+        <span>20 oct</span>{t && <span>{t.name} {dm(t.date)}</span>}<span>Madrid {dm(data.settings.madridDate)}</span>
       </div>
       <div className="countdown">
-        <div className={paris <= 30 ? "hot" : ""}><b>J−{paris}</b><span>Paris</span></div>
-        <div><b>J−{madrid}</b><span>Madrid</span></div>
+        {t && test !== null && <div className={test <= 30 ? "hot" : ""}><b>J−{test}</b><span>{t.name}</span></div>}
+        <div className={madrid <= 30 ? "hot" : ""} style={t ? undefined : { gridColumn: "1 / -1" }}><b>J−{madrid}</b><span>Madrid</span></div>
       </div>
       <div className="legend">
         {KIND_ORDER.map((k) => (

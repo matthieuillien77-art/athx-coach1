@@ -4,8 +4,12 @@ export type Category = "ATHX" | "PRO";
 
 export interface Settings {
   category: Category;
+  /** ancienne date de Paris (gardée pour compatibilité) */
   parisDate: string;
   madridDate: string;
+  /** compétition test avant Madrid */
+  testComp?: "bruxelles" | "paris" | "aucune";
+  testDate?: string;
   sandbagKg: number;
   dbKg: number;
   fcMax?: number;
@@ -49,6 +53,8 @@ export interface SessionLog {
     elevationM?: number;
     avgSpeed?: number; // m/s
     time?: string; // heure de début locale HH:MM
+    maxSpeed?: number; // m/s
+    effort?: number; // « Relative Effort » Strava
   };
 }
 
@@ -59,6 +65,7 @@ export type SessionKind =
   | "mobilite"
   | "test"
   | "repos"
+  | "foot"
   | "competition";
 
 /** Séance du programme remplacée (validée par le coach ou choisie à la main). */

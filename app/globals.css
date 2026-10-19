@@ -29,6 +29,7 @@
   --k-test: #9b51e0;
   --k-competition: #f2c94c;
   --k-repos: #2ec4b6;
+  --k-foot: #ec5fa8;
   /* Progrès : un seul code couleur partout */
   --p-past: #6b7588;        /* passé : performances et records déjà faits */
   --p-now: #0f9d63;         /* évolution : où tu en es, ce qui progresse */
@@ -625,7 +626,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .day-card .preview .pv-detail { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 @media (max-width: 360px) { .go-btn { font-size: 15px; letter-spacing: .04em; } .go-play { width: 24px; height: 24px; } }
 .countdown { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 12px; }
-.countdown > div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius, 10px); background: var(--surface); min-width: 0; }
+.countdown > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius, 10px); background: var(--surface); min-width: 0; }
 .countdown b { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 30px; line-height: 1; font-variant-numeric: lining-nums; }
 .countdown span { font-size: 12px; color: var(--muted); font-weight: 600; }
 .countdown .hot { border-color: var(--k-competition); }
@@ -754,3 +755,15 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .progres .race-now .race-time { color: var(--p-now); }
 .progres .lab-est .load { color: var(--p-now); }
 .progres .rec-past { color: var(--p-past); font-weight: 700; }
+
+/* ── Bouton Strava (accueil) ──────────── */
+.strava-sync { display: flex; align-items: center; gap: 6px; }
+.strava-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, #fc4c02 45%, var(--line)); background: color-mix(in srgb, #fc4c02 10%, var(--surface)); color: var(--text); cursor: pointer; font: inherit; }
+.strava-btn:disabled { opacity: .8; }
+.strava-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fc4c02; color: #fff; flex: none; }
+.strava-ic.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.strava-txt { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+.strava-txt b { font-size: 13px; font-weight: 800; }
+.strava-txt small { font-size: 11px; color: var(--muted); white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 360px) { .strava-txt small { max-width: 72px; } .brand { font-size: 24px; } }
