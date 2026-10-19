@@ -474,14 +474,17 @@ function testsSession(ctx: Ctx): PlanSession {
 // ── Foot du lundi soir ───────────────────────────────────────
 function foot(ctx: Ctx): PlanSession {
   return {
-    date: ctx.date, kind: "foot", title: "Foot", durationMin: 90,
-    focus: "Ta séance d'intensité du lundi : sprints répétés, changements de direction, cardio haut. Strava l'enregistre, l'app la rattache toute seule.",
+    date: ctx.date, kind: "foot", title: "Foot à 7", durationMin: 75,
+    focus: "2 × 30 min, temps de jeu variable selon les rotations. Ta séance d'intensité du lundi : sprints répétés, changements de direction. Lance Strava, l'app récupère tes stats et les rattache toute seule.",
     sections: [
       { title: "Avant (10 min)", items: [
         { name: "Activation hanches et chevilles", detail: "fentes, pas chassés, montées de genoux · 5 min" },
         { name: "Accélérations progressives", detail: "4 × 20 m" },
       ] },
-      { title: "Match", items: [{ name: "Foot (match ou entraînement)", detail: "le temps du match · note ton ressenti à la fin" }] },
+      { title: "Match · 2 × 30 min", items: [
+        { name: "1re mi-temps", detail: "30 min" },
+        { name: "2e mi-temps", detail: "30 min · bois entre les deux" },
+      ] },
       { title: "Après", items: [
         { name: "Retour au calme", detail: "5 min de marche, étirements légers mollets et ischios" },
         { name: "Recharge", detail: "protéines + glucides et 500 mL d'eau dans l'heure" },

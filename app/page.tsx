@@ -13,6 +13,7 @@ import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/st
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
+import FootMatch from "./components/FootMatch";
 import StravaSyncButton from "./components/StravaSyncButton";
 import { LIFTS } from "@/lib/progress";
 import { motivationIndex, motivations } from "@/lib/quotes";
@@ -56,12 +57,12 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
         <>
           <div className="done-banner"><IconCheck size={18} /> {off === 0 ? "Séance faite aujourd'hui" : "Séance faite"}{logged.coach ? ` · coach ${logged.coach.score}/100` : ""}</div>
           <h2 className="display">{logged.title}</h2>
-          <div className="done-meta">
+          {linked?.strava && plan.kind === "foot" ? <FootMatch data={data} activity={linked} compact /> : <div className="done-meta">
             {logged.durationMin ? <span><b>{logged.durationMin}</b> min</span> : null}
             {logged.rpe ? <span>RPE <b>{logged.rpe}</b></span> : null}
             {linked?.strava ? <span><span className="strava-dot" style={{ display: "inline-block", marginRight: 6 }} />{linked.strava.distanceM > 100 ? `${(linked.strava.distanceM / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : "Strava"}</span> : null}
-          </div>
-          {logged.items && logged.items.length > 0 && (
+          </div>}
+          {logged.items && logged.items.length > 0 && plan.kind !== "foot" && (
             <ul className="preview">
               {logged.items.slice(0, 3).map((it, i) => (
                 <li key={i}><span>{it.name}</span><span className="faint pv-detail">{it.done}</span></li>

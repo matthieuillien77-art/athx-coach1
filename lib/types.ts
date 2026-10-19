@@ -55,6 +55,8 @@ export interface SessionLog {
     time?: string; // heure de début locale HH:MM
     maxSpeed?: number; // m/s
     effort?: number; // « Relative Effort » Strava
+    /** Analyse détaillée d'un match de foot (flux Strava). */
+    match?: import("./match").MatchAnalysis;
   };
 }
 

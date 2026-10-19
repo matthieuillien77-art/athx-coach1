@@ -13,6 +13,8 @@ import LiveSession from "../components/LiveSession";
 import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
+import FootMatch from "../components/FootMatch";
+import { isFoot } from "@/lib/foot";
 
 export default function SeancePage() {
   const data = useData();
@@ -33,6 +35,7 @@ export default function SeancePage() {
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
   const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
+  const footGame = strava.filter(isFoot).sort((a, b) => b.strava!.movingTimeS - a.strava!.movingTimeS)[0];
   const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
 
@@ -52,6 +55,13 @@ export default function SeancePage() {
         <button className="btn primary block" style={{ marginBottom: 12 }} onClick={() => setFocus(true)}>
           <IconFocus size={20} /> Mode focus
         </button>
+      )}
+
+      {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
+      {plan.kind === "foot" && !footGame && (
+        <div className="notice" style={{ marginBottom: 12 }}>
+          Lance une activité « Football » sur Strava pendant le match : dès que tu l&apos;importes (bouton Strava de l&apos;accueil), tes stats s&apos;affichent ici.
+        </div>
       )}
 
       <LiveSession session={plan} checks={checks} />

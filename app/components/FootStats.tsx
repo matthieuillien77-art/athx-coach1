@@ -1,7 +1,7 @@
 import { formatShort } from "@/lib/dates";
 import { footStats } from "@/lib/foot";
-import { fcMax } from "@/lib/run-profile";
 import type { AppData } from "@/lib/types";
+import FootMatch from "./FootMatch";
 
 const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
@@ -15,33 +15,18 @@ export default function FootStats({ data, today }: { data: AppData; today: strin
       </p></div>
     );
   }
-  const st = f.last.strava!;
   const ratio = f.lastLoad / (f.avgLoad || 1);
   const H = 90, W = 340, bw = W / f.loads.length;
   const top = Math.max(...f.loads.map((l) => l.load), f.avgLoad) * 1.1;
   const y = (v: number) => H - (v / top) * (H - 14);
   return (
     <div className="stack">
-      <div className="card">
-        <div className="between" style={{ gap: 8 }}>
-          <span className="item-name">Dernier match · {formatShort(f.last.date)}</span>
-          <span className={`chip-state ${ratio >= 1.3 ? "down" : ratio >= 0.85 ? "now" : "past"}`}>
-            {ratio >= 1.3 ? "Très intense" : ratio >= 0.85 ? "Dans ta moyenne" : "Plus léger"}
-          </span>
-        </div>
-        <div className="race-grid race-now" style={{ marginTop: 8 }}>
-          <div className="race"><span className="eyebrow">Durée</span><span className="num race-time">{Math.round(st.movingTimeS / 60)}<small style={{ fontSize: 14 }}> min</small></span></div>
-          <div className="race"><span className="eyebrow">Distance</span><span className="num race-time">{st.distanceM >= 2000 ? fr(st.distanceM / 1000) : "–"}<small style={{ fontSize: 14 }}> km</small></span></div>
-          <div className="race"><span className="eyebrow">Charge</span><span className="num race-time">{f.lastLoad}</span><span className="caption faint">moy. {f.avgLoad}</span></div>
-          <div className="race"><span className="eyebrow">FC moy.</span><span className="num race-time">{st.avgHr ?? "–"}</span><span className="caption faint">{st.avgHr ? `${Math.round((st.avgHr / fcMax(data)) * 100)} % FC max` : ""}</span></div>
-          <div className="race"><span className="eyebrow">FC max</span><span className="num race-time">{st.maxHr ?? "–"}</span></div>
-          <div className="race"><span className="eyebrow">Pointe</span><span className="num race-time">{f.lastTopKmh ? fr(f.lastTopKmh) : "–"}<small style={{ fontSize: 14 }}> km/h</small></span></div>
-        </div>
-        <p className="caption muted" style={{ margin: "10px 0 0" }}>
-          {ratio >= 1.3
-            ? `Match ${Math.round((ratio - 1) * 100)} % plus dur que ta moyenne : la séance de force bas du corps du lendemain est allégée d'une série.`
-            : "Charge habituelle : le programme du lendemain reste tel quel."}
-        </p>
+      <FootMatch data={data} activity={f.last} />
+      <div className={`notice ${ratio >= 1.3 ? "err" : "ok"}`}>
+        <b>Charge {f.lastLoad}</b> (moyenne {f.avgLoad}) ·{" "}
+        {ratio >= 1.3
+          ? `match ${Math.round((ratio - 1) * 100)} % plus dur que d'habitude : la force bas du corps du lendemain est allégée d'une série.`
+          : ratio >= 0.85 ? "dans ta moyenne : le programme du lendemain reste tel quel." : "plus léger que d'habitude."}
       </div>
 
       <div className="card">

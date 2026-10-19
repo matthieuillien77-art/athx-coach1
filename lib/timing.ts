@@ -6,6 +6,8 @@ export type Work =
   | { mode: "countdown"; work: number; rounds: number; rest: number }
   | { mode: "stopwatch" };
 
+/** distances d'ergo ou de course : 200 m et plus, km, calories (pas les « 4 × 20 m » d'échauffement) */
+const DIST = /(?:\d{3,}\s*m\b|\d+(?:[.,]\d+)?\s*km\b|\d+\s*cal\b)/i;
 const ERGO = /rameur|row|ski\s?erg|skierg|bike|vélo|assault|tapis|course|run|footing|marche|corde|natation/i;
 
 /** Retire « repos 90 s », « récup 2 min » : ce n'est pas la durée d'effort. */
@@ -37,12 +39,12 @@ export function workOf(item: PlanItem): Work | null {
     if (all.length) return { mode: "countdown", rounds: 1, work: Math.max(...all), rest: 0 };
   }
   // distances, calories, ergos : chrono libre
-  if (/\d+\s*(?:m|km|cal)\b/i.test(d) || ERGO.test(item.name)) return { mode: "stopwatch" };
+  if (DIST.test(d) || ERGO.test(item.name)) return { mode: "stopwatch" };
   return null;
 }
 
 /** L'exercice se fait sur un ergo / en cardio : on propose la photo de l'écran. */
-export const isErgo = (item: PlanItem) => ERGO.test(item.name) || /\d+\s*(?:m|km|cal)\b/i.test(item.detail);
+export const isErgo = (item: PlanItem) => ERGO.test(item.name) || DIST.test(item.detail);
 
 /** Nombre de séries prévu : champ sets, sinon « 5 × 3 » dans le détail. */
 export function setsOf(item: PlanItem): number {
