@@ -176,6 +176,10 @@ export interface PlanSession {
   deload?: boolean;
   custom?: boolean;
   reason?: string;
+  /** séance décalée par Matthieu ce jour-là (repos) */
+  postponed?: boolean;
+  /** séance arrivée ici depuis ce jour (décalage) */
+  movedFrom?: string;
 }
 
 type Ctx = {
@@ -750,7 +754,78 @@ export function competitionFor(data: AppData, date: string): string | null {
   return null;
 }
 
-export function sessionFor(data: AppData, date: string): PlanSession {
+// ── Décalage d'une séance (« pas en forme aujourd'hui ») ────────────
+// La séance du jour décalé passe au lendemain et toute la suite de la semaine glisse d'un jour.
+// Le foot du lundi et les compétitions ne bougent pas. Pour rester dans la semaine, on consomme
+// d'abord le jour de repos ; si ce n'est pas possible, la séance la moins utile de la semaine saute.
+
+/** Moins c'est utile à ce moment, plus ça saute en premier quand la semaine déborde. */
+const KEEP: Record<SessionKind, number> = { repos: 0, mobilite: 1, endurance: 2, mixte: 3, foot: 9, force: 4, test: 5, competition: 9 };
+
+const isFixed = (s: PlanSession) => s.kind === "foot" || s.kind === "competition" || !!s.custom;
+
+export interface WeekShift { sessions: PlanSession[]; dropped: PlanSession[] }
+
+export function shiftedWeek(data: AppData, monday: string): WeekShift | null {
+  const posts = (data.postponed ?? []).filter((d) => d >= monday && d <= addDays(monday, 6));
+  if (!posts.length) return null;
+  const base = Array.from({ length: 7 }, (_, i) => baseSessionFor(data, addDays(monday, i)));
+  const slots = base.map((s, i) => ({ i, s })).filter((x) => !isFixed(x.s) && x.s.date >= PROGRAM_START);
+  const queue = slots.map((x) => x.s);
+  const dropped: PlanSession[] = [];
+  // on ne décale que vers l'avant : ce qui est avant le premier jour décalé reste en place
+  const first = Math.min(...slots.map((x, k) => (posts.includes(x.s.date) ? k : 99)));
+  const tail = queue.slice(first);
+  if (first === 99) return null;
+  const tailSlots = slots.slice(first).filter((x) => !posts.includes(x.s.date)).length;
+  while (tail.length > tailSlots) {
+    // 1) un jour de repos de la fin de semaine ; 2) sinon la séance la moins prioritaire (la plus tardive à égalité)
+    let k = -1;
+    for (let j = tail.length - 1; j >= 0; j--) if (tail[j].kind === "repos") { k = j; break; }
+    if (k < 0) {
+      let best = Infinity;
+      for (let j = tail.length - 1; j >= 0; j--) if (KEEP[tail[j].kind] < best) { best = KEEP[tail[j].kind]; k = j; }
+    }
+    const [gone] = tail.splice(k, 1);
+    if (gone.kind !== "repos") dropped.push(gone);
+  }
+  const out = [...base];
+  let q = 0;
+  for (let k = 0; k < slots.length; k++) {
+    const { i, s } = slots[k];
+    if (k < first) continue;
+    if (posts.includes(s.date)) {
+      out[i] = {
+        ...REST({ data, block: s.block ?? BLOCKS[0], week: s.week ?? 1, deload: false, wd: weekday(s.date), date: s.date }),
+        title: "Séance décalée", block: s.block, week: s.week, deload: s.deload, postponed: true,
+        focus: "Pas en forme aujourd'hui : on décale à demain. Dors, marche un peu, hydrate-toi. La semaine s'est recalée toute seule.",
+      };
+    } else {
+      const moved = tail[q++];
+      out[i] = moved ? { ...moved, date: s.date, movedFrom: moved.date !== s.date ? moved.date : undefined } : base[i];
+    }
+  }
+  if (dropped.length) {
+    const lastPost = [...out].reverse().find((x) => x.postponed);
+    if (lastPost) lastPost.focus += ` Pour garder une semaine tenable, « ${dropped.map((x) => x.title).join(" », « ")} » saute cette semaine.`;
+  }
+  return { sessions: out, dropped };
+}
+
+/** Peut-on décaler la séance de ce jour ? (pas le foot, ni une compétition, ni un jour de repos, ni le dimanche) */
+export function canPostpone(data: AppData, date: string, today: string): boolean {
+  if (date < today || date < PROGRAM_START || weekday(date) === 7) return false;
+  const s = sessionFor(data, date);
+  return !s.postponed && s.kind !== "repos" && s.kind !== "foot" && s.kind !== "competition";
+}
+
+/** Aperçu de la semaine si on décale ce jour (pour confirmer). */
+export function previewPostpone(data: AppData, date: string): WeekShift | null {
+  const monday = addDays(date, 1 - weekday(date));
+  return shiftedWeek({ ...data, postponed: [...(data.postponed ?? []), date] }, monday);
+}
+
+function baseSessionFor(data: AppData, date: string): PlanSession {
   const o = data.overrides?.[date];
   if (o) {
     const block = blockFor(date);
@@ -761,6 +836,15 @@ export function sessionFor(data: AppData, date: string): PlanSession {
     };
   }
   return plannedSessionFor(data, date);
+}
+
+export function sessionFor(data: AppData, date: string): PlanSession {
+  if (data.postponed?.length) {
+    const wd = weekday(date);
+    const w = shiftedWeek(data, addDays(date, 1 - wd));
+    if (w) return w.sessions[wd - 1];
+  }
+  return baseSessionFor(data, date);
 }
 
 export function plannedSessionFor(data: AppData, date: string): PlanSession {

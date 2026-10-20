@@ -13,6 +13,7 @@ import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/st
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
+import Postpone from "./components/Postpone";
 import { WeighCard } from "./components/Weight";
 import FootMatch from "./components/FootMatch";
 import StravaSyncButton from "./components/StravaSyncButton";
@@ -110,6 +111,10 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
         </>
       )}
 
+      {plan.movedFrom && !logged && (
+        <div className="caption" style={{ marginTop: 8, color: "var(--muted)" }}>↷ Séance décalée, prévue initialement le {WD[toDate(plan.movedFrom).getUTCDay()]} {toDate(plan.movedFrom).getUTCDate()}</div>
+      )}
+      {!logged && <Postpone data={data} date={date} today={today} />}
       {plan.block && (
         <div className="caption faint" style={{ marginTop: 10 }}>
           {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}{plan.deload ? " · allégée" : ""}{plan.custom ? " · séance du coach" : ""}

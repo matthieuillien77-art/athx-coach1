@@ -783,3 +783,11 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .weigh-card { border-left: 4px solid var(--k-endurance); margin-top: 12px; }
 .weigh-line { padding: 4px 0; border-top: 1px dashed var(--line); }
 .weigh-line .icon-btn { width: 40px; height: 40px; font-size: 14px; }
+
+/* ── Décaler une séance ───────────────── */
+.postpone-btn { margin-top: 10px; color: var(--muted); }
+.postpone { margin-top: 12px; padding: 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+.postpone-list { display: flex; flex-direction: column; gap: 6px; }
+.postpone-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.postpone-row .pday-bar { height: 20px; }
+.postpone-day { width: 52px; flex: none; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

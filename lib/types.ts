@@ -158,6 +158,8 @@ export interface AppData {
   sessions: SessionLog[];
   settings: Settings;
   overrides: Record<string, Override>;
+  /** Jours où la séance a été décalée (pas en forme) : la semaine se recale autour. */
+  postponed?: string[];
   coach: CoachEntry[];
   checks: Record<string, Record<string, ItemCheck>>;
   perfs: LiftPerf[];

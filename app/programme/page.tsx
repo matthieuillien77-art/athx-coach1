@@ -93,7 +93,7 @@ export default function ProgrammePage() {
                                 <b>{d.getUTCDate()}</b>
                               </span>
                               <span style={{ flex: 1, minWidth: 0 }}>
-                                <span className="pday-kind">{KIND_LABEL[s.kind]}{s.durationMin > 0 ? ` · ${s.durationMin} min` : ""}</span>
+                                <span className="pday-kind">{s.postponed ? "Décalée" : KIND_LABEL[s.kind]}{s.durationMin > 0 && !s.postponed ? ` · ${s.durationMin} min` : ""}{s.movedFrom ? " · ↷ décalée" : ""}</span>
                                 <span className="row" style={{ gap: 6 }}>
                                   <span className="item-name" style={{ minWidth: 0 }}>{s.title}</span>
                                   {loggedDates.has(s.date) && <span style={{ color: "var(--done)", flex: "none" }}><IconCheck size={16} /></span>}
