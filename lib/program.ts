@@ -11,7 +11,7 @@ import type { AppData, MaxKey, SessionKind } from "./types";
 // ─────────────────────────────────────────────────────────────
 
 /** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
-export const PROGRAM_START = "2026-10-20";
+export const PROGRAM_START = "2026-10-21";
 
 export type BlockType =
   | "tests"
@@ -65,7 +65,7 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
   const madrid = settings.madridDate;
   const madridSunday = addDays(mondayOfIso(madrid), 6);
   const tests: Spec = { name: "Tests et remise en route", type: "tests", weeks: 2, cycle: 1,
-    goal: "Mesurer tes vrais chiffres sur les trois épreuves, technique jerk et SkiErg. Début mardi 20 octobre." };
+    goal: "Mesurer tes vrais chiffres sur les trois épreuves, technique jerk et SkiErg. Début mercredi 21 octobre." };
   const acc1: Spec = { name: "Accumulation", type: "accumulation", weeks: 6, deload: [6], cycle: 1,
     goal: "Volume : force à 70-77,5 %, beaucoup de zone 2, séries longues." };
   const int1: Spec = { name: "Intensification", type: "intensification", weeks: 6, deload: [3], cycle: 1,
@@ -376,7 +376,9 @@ const REST: (ctx: Ctx) => PlanSession = (ctx) => ({
 // ── Bloc 0 : tests ───────────────────────────────────────────
 function testsSession(ctx: Ctx): PlanSession {
   const base = { date: ctx.date, kind: "test" as SessionKind };
-  const key = `${ctx.week}-${ctx.wd}`;
+  // semaine 1 : les tests démarrent le jour du début du programme (le foot du lundi reste fixe)
+  const shift = ctx.week === 1 && ctx.wd !== 1 ? weekday(PROGRAM_START) - 2 : 0;
+  const key = `${ctx.week}-${ctx.wd - shift}`;
   const s2oh = ctx.data.maxes.s2oh;
   switch (key) {
     case "1-1":
@@ -872,7 +874,7 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
     return {
       date, title: before ? "Avant le bloc 0" : "Hors programme", kind: "repos", durationMin: 20,
       focus: before
-        ? "Les tests commencent mardi 20 octobre. Mobilité et sommeil d'ici là."
+        ? "Les tests commencent mercredi 21 octobre. Mobilité et sommeil d'ici là."
         : "Le programme est terminé : on construit la suite ensemble.",
       sections: [MOBILITE_QUOTIDIENNE],
     };

@@ -17,7 +17,7 @@ export default function ProgramProgress({ data, today }: { data: AppData; today:
     <Link href="/programme" className="card prog-overview">
       <div className="between" style={{ gap: 10 }}>
         <span className="muted" style={{ fontSize: 14, minWidth: 0 }}>
-          {current ? current.name : today < PROGRAM_START ? "Démarrage mardi 20 octobre" : "Programme terminé"}
+          {current ? current.name : today < PROGRAM_START ? "Démarrage mercredi 21 octobre" : "Programme terminé"}
         </span>
         <span className="row" style={{ gap: 4, flex: "none" }}>
           <span className="num" style={{ fontSize: 22 }}>{Math.round(progressInProgram(today) * 100)} %</span>
@@ -32,7 +32,7 @@ export default function ProgramProgress({ data, today }: { data: AppData; today:
         })}
       </div>
       <div className="between faint" style={{ fontSize: 12, marginTop: 6 }}>
-        <span>20 oct</span>{t && <span>{t.name} {dm(t.date)}</span>}<span>Madrid {dm(data.settings.madridDate)}</span>
+        <span>21 oct</span>{t && <span>{t.name} {dm(t.date)}</span>}<span>Madrid {dm(data.settings.madridDate)}</span>
       </div>
       <div className="countdown">
         {t && test !== null && <div className={test <= 30 ? "hot" : ""}><b>J−{test}</b><span>{t.name}</span></div>}
