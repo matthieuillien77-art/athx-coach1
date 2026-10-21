@@ -44,6 +44,10 @@ export default function LiveSession({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const total = session.sections.reduce((t, s) => t + s.items.length, 0);
+  // la séance est repliée à l'arrivée : un tap pour la découvrir (dépliée d'office si elle est commencée)
+  const started = Object.values(checks).some((c) => c.done);
+  const [shown, setShown] = useState(started);
+  const expanded = shown || started;
   const done = Object.values(checks).filter((c) => c.done).length;
 
   const [rest, setRest] = useState<{ id: number; seconds: number; label: string } | null>(null);
@@ -60,7 +64,9 @@ export default function LiveSession({
 
   return (
     <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
-      <div className="session-head">
+      <div className={`session-head ${expanded ? "" : "folded"}`} role="button" tabIndex={0} aria-expanded={expanded}
+        onClick={() => !started && setShown((v) => !v)}
+        onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !started) { e.preventDefault(); setShown((v) => !v); } }}>
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <span className="pill">
             <span className="kind-dot" style={{ background: kindColor(session.kind) }} />
@@ -83,7 +89,20 @@ export default function LiveSession({
         )}
       </div>
 
-      {session.sections.map((sec, si) => (
+      {!expanded && (
+        <button type="button" className="session-reveal" onClick={() => setShown(true)}>
+          <ul className="session-outline">
+            {session.sections.map((sec, si) => (
+              <li key={si}><span>{sec.title}</span><span className="faint">{sec.items.length} exo{sec.items.length > 1 ? "s" : ""}</span></li>
+            ))}
+          </ul>
+          <span className="session-reveal-go">Découvrir la séance <span aria-hidden>▾</span></span>
+        </button>
+      )}
+      {expanded && !started && (
+        <button type="button" className="session-fold" onClick={() => setShown(false)}>Replier la séance <span aria-hidden>▴</span></button>
+      )}
+      {expanded && session.sections.map((sec, si) => (
         <div className="session-block" key={`${sec.title}-${si}`}>
           <div className="eyebrow">{sec.title}</div>
           {sec.items.map((it, ii) => {

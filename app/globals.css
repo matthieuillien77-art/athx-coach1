@@ -873,3 +873,11 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .day-mini h2.display { font-size: 30px; margin-top: 8px; line-height: 1.05; }
 .day-mini-sub { margin: 6px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-mini-go { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 700; color: var(--kind-ink, var(--text)); }
+
+/* ── Séance repliée : un tap pour la découvrir ── */
+.session-head[role="button"] { cursor: pointer; }
+.session-reveal { display: block; width: 100%; padding: 12px 16px 16px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.session-outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.session-outline li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-weight: 600; }
+.session-reveal-go { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 14px; min-height: 48px; border-radius: var(--radius); background: color-mix(in srgb, var(--kind, var(--accent)) 16%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--kind, var(--accent)) 45%, var(--line)); font-weight: 800; }
+.session-fold { display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
