@@ -881,3 +881,24 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .session-outline li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-weight: 600; }
 .session-reveal-go { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 14px; min-height: 48px; border-radius: var(--radius); background: color-mix(in srgb, var(--kind, var(--accent)) 16%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--kind, var(--accent)) 45%, var(--line)); font-weight: 800; }
 .session-fold { display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* ── Cartes du jour : toutes de la même taille ── */
+.deck .day-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.deck .day-meta > span { flex: none; }
+.deck .today-chip { min-height: 32px; height: 32px; padding: 0 10px; font-size: 12px; }
+.deck .day-mini h2.display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck .done-strip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.deck .day-card { display: flex; flex-direction: column; min-height: 252px; box-sizing: border-box; }
+.deck .day-card > .caption.faint { margin-top: auto !important; padding-top: 10px; }
+/* les cartes voisines prennent exactement la hauteur de la carte du jour */
+.deck-card[aria-hidden="true"] { bottom: 0; }
+.deck-card[aria-hidden="true"] > .day-card { height: 100%; overflow: hidden; }
+
+/* ── Séance en cours : bandeau de reprise ── */
+.resume-live { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line)); color: var(--text); text-decoration: none; }
+.resume-live b { display: block; font-size: 15px; }
+.resume-live small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.resume-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: none; animation: resume-pulse 1.4s ease-in-out infinite; }
+@keyframes resume-pulse { 50% { opacity: .35; transform: scale(.8); } }
+.resume-go { font-weight: 800; font-size: 14px; color: var(--ok); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .resume-dot { animation: none; } }

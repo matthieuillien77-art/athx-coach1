@@ -6,11 +6,11 @@
 
 let ctx: AudioContext | null = null;
 
-/** iPhone (iOS 17+) : catégorie « lecture » → les bips sonnent même avec le bouton silencieux activé. */
+/** iPhone (iOS 17+) : sons courts « transitoires » → les bips passent par-dessus ta musique (Spotify continue, baissée un instant). */
 function playbackSession() {
   try {
     const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (s && s.type !== "playback") s.type = "playback";
+    if (s && s.type !== "transient") s.type = "transient";
   } catch { /* navigateur sans audioSession */ }
 }
 

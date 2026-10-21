@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { loadLive, type Live } from "@/lib/live";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
@@ -177,7 +179,7 @@ function DayDeck({ data, today, offset, setOffset, control }: {
     const pos = i * step + dx;
     const r = Math.min(1, Math.abs(pos) / (step || 1));
     return {
-      transform: `translateX(${pos}px) scale(${1 - 0.06 * r})`,
+      transform: `translateX(${pos}px)`,
       opacity: 1 - 0.55 * r,
       transition: anim === "slide" ? "transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s" : "none",
     };
@@ -324,6 +326,36 @@ function StravaActivityCard({ act, isToday }: { act: Data["sessions"][number]; i
   );
 }
 
+/** Séance en cours (mode focus) : au retour dans l'app, on y retourne directement, sinon un bandeau pour reprendre. */
+function ResumeLive() {
+  const router = useRouter();
+  const [live, setLive] = useState<Live | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const l = loadLive();
+    setLive(l);
+    if (!l) return;
+    let cold = false;
+    try { cold = sessionStorage.getItem("sthenos-booted") !== "1"; sessionStorage.setItem("sthenos-booted", "1"); } catch { /* ignore */ }
+    // l'iPhone a relancé l'app pendant une séance récente : retour direct à l'exercice en cours
+    if (cold && Date.now() - l.at < 30 * 60_000) router.replace(`/seance?date=${l.date}&focus=1`);
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [router]);
+  if (!live) return null;
+  const rest = live.restEnd ? Math.ceil((live.restEnd - now) / 1000) : 0;
+  return (
+    <Link href={`/seance?date=${live.date}&focus=1`} className="resume-live">
+      <span className="resume-dot" aria-hidden />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <b>Séance en cours</b>
+        <small>{rest > 0 ? `Repos : ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}` : "Reprendre là où tu en étais"}</small>
+      </span>
+      <span className="resume-go">Reprendre ›</span>
+    </Link>
+  );
+}
+
 export default function TodayPage() {
   const data = useData();
   const today = useToday();
@@ -352,6 +384,7 @@ export default function TodayPage() {
   return (
     <div className="home" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <TopBar />
+      <ResumeLive />
       <MotivationLine today={today} />
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} control={deckGo} />

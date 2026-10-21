@@ -14,6 +14,7 @@ import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
 import ModifySession from "../components/ModifySession";
+import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
 import { isFoot } from "@/lib/foot";
 
@@ -29,6 +30,12 @@ export default function SeancePage() {
   const [showDone, setShowDone] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
+  // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
+  useEffect(() => {
+    if (!today) return;
+    const d = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
+    if (loadLive(d)) setFocus(true);
+  }, [today, dateParam]);
 
   if (!today) return <TopBar />;
 
@@ -159,8 +166,8 @@ export default function SeancePage() {
         <FocusMode
           session={plan}
           checks={checks}
-          onClose={() => setFocus(false)}
-          onFinish={() => { setFocus(false); setFinish(true); }}
+          onClose={() => { clearLive(); setFocus(false); }}
+          onFinish={() => { clearLive(); setFocus(false); setFinish(true); }}
         />
       )}
 
