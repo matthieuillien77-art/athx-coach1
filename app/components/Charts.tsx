@@ -132,9 +132,9 @@ export function RpeChart({ weeks }: { weeks: WeekStat[] }) {
 }
 
 /** Kilomètres courus par semaine. */
-export function KmChart({ weeks }: { weeks: { monday: string; km: number; runs: number }[] }) {
+export function KmChart({ weeks }: { weeks: { monday: string; km: number; runs: number; footKm?: number; matches?: number }[] }) {
   const H = 120, L = 26, R = 4, T = 12, B = 20;
-  const max = Math.max(10, ...weeks.map((w) => w.km));
+  const max = Math.max(10, ...weeks.map((w) => w.km + (w.footKm ?? 0)));
   const top = Math.ceil(max / 10) * 10;
   const bw = (W - L - R) / weeks.length;
   const y = (v: number) => T + (1 - v / top) * (H - T - B);
@@ -146,20 +146,34 @@ export function KmChart({ weeks }: { weeks: { monday: string; km: number; runs: 
           <text x={L - 6} y={y(t) + 4} textAnchor="end">{t}</text>
         </g>
       ))}
-      {weeks.map((w, i) => (
+      {weeks.map((w, i) => {
+        const foot = w.footKm ?? 0;
+        const total = w.km + foot;
+        const tip = `Semaine du ${formatShort(w.monday)} : ${(Math.round(total * 10) / 10).toLocaleString("fr-FR")} km — course ${w.km.toLocaleString("fr-FR")} km (${w.runs} sortie·s)${foot ? `, foot ${foot.toLocaleString("fr-FR")} km (${w.matches ?? 0} match·s)` : ""}`;
+        return (
         <g key={w.monday}>
           {w.km > 0 && (
-            <rect x={L + i * bw + 3} y={y(w.km)} width={bw - 6} height={y(0) - y(w.km)} rx={3}
-              className={`bar ${i === weeks.length - 1 ? "now" : ""}`}
-              fill={i === weeks.length - 1 ? "var(--accent)" : "var(--endurance)"}>
-              <title>{`Semaine du ${formatShort(w.monday)} : ${w.km.toLocaleString("fr-FR")} km, ${w.runs} sortie(s)`}</title>
+            <rect x={L + i * bw + 3} y={y(w.km)} width={bw - 6} height={y(0) - y(w.km)} rx={foot > 0 ? 0 : 3}
+              className={`bar run ${i === weeks.length - 1 ? "now" : ""}`}
+              fill="var(--k-endurance)">
+              <title>{tip}</title>
             </rect>
+          )}
+          {foot > 0 && (
+            <rect x={L + i * bw + 3} y={y(total)} width={bw - 6} height={y(w.km) - y(total)} rx={w.km > 0 ? 0 : 3}
+              className={`bar foot ${i === weeks.length - 1 ? "now" : ""}`} fill="var(--k-foot)">
+              <title>{tip}</title>
+            </rect>
+          )}
+          {total > 0 && i === weeks.length - 1 && (
+            <text x={L + i * bw + bw / 2} y={y(total) - 3} textAnchor="middle" className="bar-val">{Math.round(total)}</text>
           )}
           {(i === 0 || i === weeks.length - 1 || i % 3 === 0) && (
             <text x={L + i * bw + bw / 2} y={H - 4} textAnchor="middle">{formatShort(w.monday).replace(/\.$/, "")}</text>
           )}
         </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }

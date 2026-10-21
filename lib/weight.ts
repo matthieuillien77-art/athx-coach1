@@ -25,6 +25,13 @@ export function weighDue(data: AppData, today: string): boolean {
   return !data.profile.weightLog.some((w) => w.date >= since && w.date <= today);
 }
 
+/** La carte de pesée de l'accueil : seulement le jour de pesée, et tant que rien n'est noté (ni les 3 jours d'avant). */
+export function weighCardDue(data: AppData, today: string): boolean {
+  if (weekday(today) !== weighDay(data)) return false;
+  const from = addDays(today, -3);
+  return !data.profile.weightLog.some((w) => w.date >= from && w.date <= today);
+}
+
 export interface WeightStats {
   log: { date: string; kg: number }[];
   last: { date: string; kg: number };
@@ -60,5 +67,5 @@ export function weightStats(data: AppData, today: string): WeightStats | null {
 export function addWeight(d: AppData, date: string, kg: number): AppData {
   const weightLog = [...d.profile.weightLog.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date));
   const latest = weightLog[weightLog.length - 1];
-  return { ...d, profile: { ...d.profile, weightLog, weightKg: latest.kg } };
+  return { ...d, profile: { ...d.profile, weightLog, weightKg: latest.kg }, deleted: d.deleted?.filter((x) => x !== `w:${date}`) };
 }

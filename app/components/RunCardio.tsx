@@ -128,7 +128,8 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
       </div>
 
       <div className="card">
-        <div className="item-name" style={{ marginBottom: 8 }}>Kilomètres courus par semaine</div>
+        <div className="item-name">Kilomètres courus par semaine</div>
+        <KmLegend weeks={runWeeks(data, today, 12)} />
         <KmChart weeks={runWeeks(data, today, 12)} />
       </div>
 
@@ -141,6 +142,20 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
           </p>
           <EfficiencyChart points={eff} />
         </div>
+      )}
+    </div>
+  );
+}
+
+function KmLegend({ weeks }: { weeks: ReturnType<typeof runWeeks> }) {
+  const last = weeks[weeks.length - 1];
+  const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("fr-FR");
+  return (
+    <div className="row wrap faint" style={{ gap: 14, fontSize: 12, margin: "2px 0 8px" }}>
+      <span className="row" style={{ gap: 6 }}><span className="kind-dot" style={{ background: "var(--k-endurance)" }} />Course</span>
+      <span className="row" style={{ gap: 6 }}><span className="kind-dot" style={{ background: "var(--k-foot)" }} />Foot</span>
+      {last && last.km + last.footKm > 0 && (
+        <span>Cette semaine : <b style={{ color: "var(--text)" }}>{fmt(last.km + last.footKm)} km</b>{last.footKm ? ` dont ${fmt(last.footKm)} au foot` : ""}</span>
       )}
     </div>
   );

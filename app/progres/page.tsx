@@ -235,7 +235,9 @@ function GoalForm({ liftKey, data, onDone }: { liftKey: MaxKey; data: AppData; o
         maxes[liftKey] = m;
         maxHistory = [...maxHistory, { date: today, key: liftKey, value: m }];
       }
-      return { ...d, goals, maxes, maxHistory };
+      const mark = `goal:${liftKey}`;
+      const deleted = (d.deleted ?? []).filter((x) => x !== mark);
+      return { ...d, goals, maxes, maxHistory, deleted: t ? deleted : [...deleted, mark] };
     });
     onDone();
   }

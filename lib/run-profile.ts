@@ -102,18 +102,27 @@ export function hrZonesBpm(data: AppData) {
   };
 }
 
-export interface RunWeek { monday: string; km: number; runs: number; }
+export interface RunWeek { monday: string; km: number; runs: number; footKm: number; matches: number; }
 
 export function runWeeks(data: AppData, today: string, weeks = 12): RunWeek[] {
   const start = addDays(mondayOf(today), -7 * (weeks - 1));
   return Array.from({ length: weeks }, (_, i) => {
     const monday = addDays(start, i * 7);
     const sunday = addDays(monday, 6);
-    const list = data.sessions.filter((s) => isRun(s) && s.date >= monday && s.date <= sunday);
+    const inWeek = (s: SessionLog) => s.date >= monday && s.date <= sunday;
+    const list = data.sessions.filter((s) => isRun(s) && inWeek(s));
+    // foot : une seule activité par jour (doublons éventuels montre/téléphone)
+    const foot = new Map<string, number>();
+    for (const s of data.sessions) {
+      if (s.strava && /soccer|football/i.test(s.strava.sport) && inWeek(s)) foot.set(s.date, Math.max(foot.get(s.date) ?? 0, s.strava.distanceM));
+    }
+    const footM = [...foot.values()].reduce((t, m) => t + m, 0);
     return {
       monday,
       runs: list.length,
       km: Math.round(list.reduce((t, s) => t + (s.strava?.distanceM ?? 0), 0) / 100) / 10,
+      footKm: Math.round(footM / 100) / 10,
+      matches: [...foot.values()].filter((m) => m > 0).length,
     };
   });
 }

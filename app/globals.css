@@ -791,3 +791,9 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .postpone-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .postpone-row .pday-bar { height: 20px; }
 .postpone-day { width: 52px; flex: none; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+/* km par semaine : course + foot empilés */
+.chart .bar.run, .progres .chart .bar.run { fill: var(--k-endurance); opacity: .55; }
+.chart .bar.foot, .progres .chart .bar.foot { fill: var(--k-foot); opacity: .55; }
+.chart .bar.run.now, .chart .bar.foot.now, .progres .chart .bar.run.now, .progres .chart .bar.foot.now { opacity: 1; }
+.chart .bar-val { font-weight: 700; fill: var(--text); }

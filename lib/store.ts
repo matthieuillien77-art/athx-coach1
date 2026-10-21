@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { applySeeds } from "./history-seed";
 import { configurePlan } from "./program";
+import { fingerprint, unite } from "./sync-merge";
 import type { AppData } from "./types";
 
 const KEY = "athx-coach:v1";
@@ -34,6 +35,7 @@ export const DEFAULT_DATA: AppData = {
 };
 
 let state: AppData = DEFAULT_DATA;
+let ready = false; // le serveur a été lu au moins une fois depuis l'ouverture
 let loaded = false;
 const listeners = new Set<() => void>();
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -189,16 +191,18 @@ export async function pull(): Promise<void> {
     if (!res.ok) return setSyncStatus("error", await errorOf(res));
     const body = (await res.json()) as { configured?: boolean; data: AppData | null };
     if (body.configured === false) return setSyncStatus("off");
-    if (body.data && body.data.updatedAt > state.updatedAt) {
-      state = merge(body.data);
-      persist();
-      emit();
-      // l'import ponctuel vient d'être ajouté aux données du serveur : on le renvoie
-      if ((body.data.seeds?.length ?? 0) < 4) { await push(); return; }
-    } else if (state.updatedAt > (body.data?.updatedAt ?? 0)) {
-      await push();
-      return;
-    }
+    const remote = body.data ? merge(body.data) : null;
+    ready = true;
+    if (!remote) { await push(); void rescueGoals(); return; }
+    // fusion prudente : la version la plus récente gagne, sans jamais perdre objectifs, pesées, séances…
+    const united = remote.updatedAt >= state.updatedAt ? unite(remote, state) : unite(state, remote);
+    const changed = fingerprint(united) !== fingerprint(remote) || state.updatedAt > remote.updatedAt
+      || (body.data!.seeds?.length ?? 0) < (united.seeds?.length ?? 0);
+    state = merge({ ...united, updatedAt: changed ? Math.max(Date.now(), united.updatedAt) : united.updatedAt });
+    persist();
+    emit();
+    void rescueGoals();
+    if (changed) { await push(); return; }
     setSyncStatus("ok");
   } catch {
     setSyncStatus("error", "Pas de réseau : tes données restent sur le téléphone et partiront dès que la connexion revient.");
@@ -223,11 +227,47 @@ export async function push(): Promise<void> {
 }
 
 function schedulePush() {
-  if (syncStatus === "off") return;
+  // tant que le serveur n'a pas été lu, on n'envoie rien : un téléphone « vide » ne doit jamais écraser tes données
+  if (syncStatus === "off" || !ready) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void push(), 1500);
 }
 
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+/**
+ * Objectifs perdus (écrasés par un appareil vide avant la fusion prudente) :
+ * on les recherche une fois dans les sauvegardes quotidiennes, de la plus récente à la plus ancienne.
+ */
+async function rescueGoals() {
+  const FLAG = "athx-coach:goal-rescue";
+  try {
+    if (Object.keys(state.goals).length || window.localStorage.getItem(FLAG)) return;
+    const r = await fetch("/api/sync?backups=1", { cache: "no-store" });
+    if (!r.ok) return;
+    const { backups } = (await r.json()) as { backups?: { id: string }[] };
+    for (const b of backups ?? []) {
+      const res = await fetch(`/api/sync?backup=${b.id}`, { cache: "no-store" });
+      if (!res.ok) continue;
+      const { data } = (await res.json()) as { data: Partial<AppData> | null };
+      const goals = data?.goals ?? {};
+      if (!Object.keys(goals).length) continue;
+      update((d) => {
+        const dead = new Set(d.deleted ?? []);
+        const keep = Object.fromEntries(Object.entries(goals).filter(([k]) => !dead.has(`goal:${k}`)));
+        return {
+          ...d,
+          goals: { ...keep, ...d.goals },
+          ambitions: d.ambitions.trim() ? d.ambitions : data?.ambitions ?? "",
+          goalsRestoredFrom: b.id.replace("backup-", ""),
+        };
+      });
+      break;
+    }
+    window.localStorage.setItem(FLAG, String(Date.now()));
+  } catch {
+    /* on réessaiera à la prochaine ouverture */
+  }
 }

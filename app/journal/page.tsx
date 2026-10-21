@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatLong, mondayOf, formatShort } from "@/lib/dates";
 import { update, useData } from "@/lib/store";
-import { importStrava as runImport } from "@/lib/strava-client";
+import { tomb } from "@/lib/sync-merge";
+import { importStrava as runImport, sportLabel } from "@/lib/strava-client";
 import type { SessionLog } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { IconPlus, IconSync } from "../components/Icons";
@@ -32,7 +33,11 @@ export default function JournalPage() {
 
   function remove(id: string) {
     if (!confirm("Supprimer cette séance du journal ?")) return;
-    update((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== id) }));
+    update((d) => {
+      const s = d.sessions.find((x) => x.id === id);
+      const marks = [tomb.session(id), ...(s?.strava ? [tomb.strava(s.strava.id)] : [])];
+      return { ...d, sessions: d.sessions.filter((x) => x.id !== id), deleted: [...(d.deleted ?? []), ...marks] };
+    });
   }
 
   // Regroupement par semaine
@@ -89,7 +94,7 @@ export default function JournalPage() {
                       <span className="item-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.title}</span>
                     </div>
                     <div className="item-detail">
-                      {formatLong(s.date)} · {KIND_LABEL[s.kind]}
+                      {formatLong(s.date)} · {s.strava ? sportLabel(s.strava.sport) : KIND_LABEL[s.kind]}
                       {s.durationMin ? ` · ${s.durationMin} min` : ""}
                       {s.rpe ? ` · RPE ${s.rpe}` : ""}
                       {s.strava && s.strava.distanceM > 0 ? ` · ${(s.strava.distanceM / 1000).toFixed(1)} km` : ""}

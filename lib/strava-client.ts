@@ -29,10 +29,12 @@ function mergeActivities(activities: StravaActivity[]): number {
   let added = 0;
   update((d) => {
     const byId = new Map(d.sessions.filter((s) => s.strava?.id).map((s) => [s.strava!.id, s]));
+    const dead = new Set(d.deleted ?? []);
     const fresh: SessionLog[] = [];
     const refreshed = new Map<string, SessionLog>();
     for (const a of activities) {
       const known = byId.get(a.id);
+      if (dead.has(`strava:${a.id}`)) continue; // supprimée exprès du journal
       if (!known) fresh.push(toLog(a));
       else if (known.strava && ((known.strava.avgSpeed === undefined && a.avgSpeed !== undefined) || (known.strava.avgHr === undefined && a.avgHr !== undefined) || (!known.strava.time && a.time) || (known.strava.effort === undefined && a.effort !== undefined))) {
         // complète une activité déjà connue (ex. importée sans cardio) avec ce que l'API renvoie
@@ -65,6 +67,25 @@ export function stravaKind(sport: string): SessionKind {
 
 let running: Promise<ImportResult> | null = null;
 
+/** Version de l'import complet automatique : on la monte pour tout réimporter une fois chez toi. */
+export const FULL_IMPORT = 1;
+
+const SPORT_FR: Record<string, string> = {
+  Run: "Course", TrailRun: "Trail", VirtualRun: "Course (tapis)", Walk: "Marche", Hike: "Randonnée",
+  Ride: "Vélo", VirtualRide: "Vélo (home trainer)", MountainBikeRide: "VTT", GravelRide: "Gravel", EBikeRide: "Vélo électrique",
+  Swim: "Natation", Rowing: "Aviron", VirtualRow: "Rameur", WeightTraining: "Musculation", Workout: "Entraînement",
+  Crossfit: "CrossFit", HighIntensityIntervalTraining: "HIIT", Yoga: "Yoga", Pilates: "Pilates", Soccer: "Foot",
+  AlpineSki: "Ski", BackcountrySki: "Ski de rando", NordicSki: "Ski de fond", Snowboard: "Snowboard", Surfing: "Surf",
+  Tennis: "Tennis", Padel: "Padel", Squash: "Squash", Badminton: "Badminton", Basketball: "Basket", Elliptical: "Elliptique",
+  StairStepper: "Stepper", RockClimbing: "Escalade", Golf: "Golf", Kayaking: "Kayak", StandUpPaddling: "Paddle",
+  IceSkate: "Patin", InlineSkate: "Roller", Skateboard: "Skate", Boxing: "Boxe", Volleyball: "Volley",
+};
+
+/** Nom du sport Strava en français. */
+export function sportLabel(sport: string): string {
+  return SPORT_FR[sport] ?? sport.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
 /** Importe les nouvelles activités Strava (sans doublons). Un seul import à la fois. */
 export function importStrava(): Promise<ImportResult> {
   if (running) return running;
@@ -72,7 +93,7 @@ export function importStrava(): Promise<ImportResult> {
     try {
       const data = getData();
       const last = data.sessions.filter((s) => s.source === "strava").map((s) => s.date).sort().pop();
-      const after = last ? Math.floor(new Date(`${last}T00:00:00`).getTime() / 1000) - 86_400 : undefined;
+      const after = last ? Math.floor(new Date(`${last}T00:00:00`).getTime() / 1000) - 7 * 86_400 : undefined;
       const res = await fetch(`/api/strava/activities${after ? `?after=${after}` : ""}`, { cache: "no-store" });
       if (res.status === 401) return { ok: false, reason: "not-connected" };
       if (!res.ok) return { ok: false, reason: "error" };
@@ -107,7 +128,8 @@ export async function importStravaHistory(onProgress?: (read: number) => void): 
       onProgress?.(read);
       if (!more) break;
     }
-    update((d) => ({ ...d, stravaHistoryAt: Date.now() }));
+    update((d) => ({ ...d, stravaHistoryAt: Date.now(), stravaFullImport: FULL_IMPORT }));
+    autoLinkStrava();
     return { ok: true, added, read };
   } catch {
     return { ok: false, reason: "error", read };

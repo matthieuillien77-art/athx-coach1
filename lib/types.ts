@@ -173,4 +173,10 @@ export interface AppData {
   stravaDismissed?: number[];
   seeds?: string[]; // imports ponctuels déjà appliqués
   stravaHistoryAt?: number; // date du dernier import complet de l'historique
+  /** Version de l'import complet automatique (toutes les activités, pas seulement course et foot). */
+  stravaFullImport?: number;
+  /** Ce que tu as supprimé exprès (pour que la synchro ne le fasse pas revenir). */
+  deleted?: string[];
+  /** Jour de la sauvegarde d'où tes objectifs ont été récupérés. */
+  goalsRestoredFrom?: string;
 }

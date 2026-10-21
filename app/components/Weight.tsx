@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatShort } from "@/lib/dates";
 import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
-import { addWeight, weighDay, weighDue, weightStats, WEEKDAYS } from "@/lib/weight";
+import { addWeight, weighCardDue, weighDay, weightStats, WEEKDAYS } from "@/lib/weight";
 
 const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
 const sign = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fr(Math.abs(n))}`;
@@ -52,12 +52,25 @@ export function WeighInput({ data, today, compact }: { data: AppData; today: str
 
 /** Carte de l'accueil : apparaît le jour de la pesée tant qu'elle n'est pas notée. */
 export function WeighCard({ data, today }: { data: AppData; today: string }) {
-  const [justDone, setJustDone] = useState(false);
-  const due = weighDue(data, today);
-  useEffect(() => { if (due) setJustDone(false); }, [due]);
-  if (!due && !justDone) return null;
+  const due = weighCardDue(data, today);
+  const [wasDue, setWasDue] = useState(due);
+  const [thanks, setThanks] = useState(false);
+  // dès que la pesée est notée, la carte disparaît (petit ✓ pendant 2 s)
+  useEffect(() => {
+    if (due) { setWasDue(true); return; }
+    if (!wasDue) return;
+    setWasDue(false);
+    setThanks(true);
+  }, [due, wasDue]);
+  useEffect(() => {
+    if (!thanks) return;
+    const t = setTimeout(() => setThanks(false), 2200);
+    return () => clearTimeout(t);
+  }, [thanks]);
+  if (thanks) return <div className="notice ok weigh-done">✓ Pesée notée. Rendez-vous la semaine prochaine.</div>;
+  if (!due) return null;
   return (
-    <div className="card weigh-card" onChangeCapture={() => setJustDone(true)}>
+    <div className="card weigh-card">
       <div className="between" style={{ gap: 8 }}>
         <span className="item-name">⚖️ Pesée de la semaine</span>
         <span className="caption faint">{WEEKDAYS[weighDay(data)]}</span>
@@ -114,7 +127,7 @@ export function WeightSection({ data, today }: { data: AppData; today: string })
                 <span className="row" style={{ gap: 6 }}>
                   <b>{fr(w.kg)} kg</b>
                   <button className="icon-btn" aria-label={`Supprimer la pesée du ${formatShort(w.date)}`}
-                    onClick={() => update((d) => ({ ...d, profile: { ...d.profile, weightLog: d.profile.weightLog.filter((x) => x.date !== w.date) } }))}>✕</button>
+                    onClick={() => update((d) => ({ ...d, profile: { ...d.profile, weightLog: d.profile.weightLog.filter((x) => x.date !== w.date) }, deleted: [...(d.deleted ?? []), `w:${w.date}`] }))}>✕</button>
                 </span>
               </div>
             ))}

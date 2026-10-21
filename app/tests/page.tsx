@@ -129,7 +129,7 @@ function TestCard({ def, data, today, open, onToggle }: {
 
   function remove(id: string) {
     if (!confirm("Supprimer ce résultat ?")) return;
-    update((d) => ({ ...d, tests: d.tests.filter((t) => t.id !== id) }));
+    update((d) => ({ ...d, tests: d.tests.filter((t) => t.id !== id), deleted: [...(d.deleted ?? []), `t:${id}`] }));
   }
 
   return (
