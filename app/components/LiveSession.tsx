@@ -7,7 +7,7 @@ import { update } from "@/lib/store";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck } from "./Icons";
 import { KIND_LABEL, kindColor } from "./SessionCard";
-import { isErgo, restOf, setsOf, workOf } from "@/lib/timing";
+import { isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { unlockAudio } from "@/lib/sound";
 import ErgoPhoto from "./ErgoPhoto";
 import RestBar from "./RestBar";
@@ -99,6 +99,7 @@ export default function LiveSession({
                 onSave={(v) => { setCheck(key, v, it); setOpen(null); }}
                 onPatch={(v) => setCheck(key, v, it)}
                 interactive={session.kind !== "competition"}
+                onSetEnd={() => { unlockAudio(); setRest({ id: Date.now(), seconds: restOf(it), label: `Après : ${it.name}` }); }}
               />
             );
           })}
@@ -109,9 +110,12 @@ export default function LiveSession({
   );
 }
 
+const tracked_ = (item: PlanItem) => !!item.liftKey;
+
 function Row({
-  item, check, open, onOpen, onSave, onPatch, interactive,
+  item, check, open, onOpen, onSave, onPatch, interactive, onSetEnd,
 }: {
+  onSetEnd: () => void;
   item: PlanItem;
   check?: ItemCheck;
   open: boolean;
@@ -122,6 +126,8 @@ function Row({
 }) {
   const [timer, setTimer] = useState(false);
   const work = interactive ? workOf(item) : null;
+  const setWork = interactive ? setTimerOf(item) : null; // séries de reps, mobilité sans durée
+  const multi = tracked_(item) || setsOf(item) > 1;
   const done = !!check?.done;
   const tracked = !!item.liftKey;
   // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
@@ -164,14 +170,23 @@ function Row({
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
           {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} />}
-          {interactive && (work || isErgo(item)) && (
+          {interactive && (work || setWork || isErgo(item)) && (
             <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-              {work && !done && (
+              {(work || setWork) && !done && (
                 <button type="button" className={`btn small ${timer ? "primary" : ""}`} onClick={() => setTimer((t) => !t)}>
                   ⏱ {timer ? "Fermer le chrono" : "Chrono"}
                 </button>
               )}
               {isErgo(item) && <ErgoPhoto item={item} onResult={(note) => onPatch({ ...(check ?? {}), done: true, note })} />}
+            </div>
+          )}
+          {timer && setWork && !done && (
+            <div style={{ marginTop: 10 }}>
+              <WorkTimer work={setWork} compact title="Chrono de série" onDone={() => {
+                setTimer(false);
+                // série finie : repos s'il en reste, sinon l'exercice est fait
+                if (multi || tracked || loadable) onSetEnd(); else onSave({ ...(check ?? {}), done: true });
+              }} />
             </div>
           )}
           {timer && work && !done && (

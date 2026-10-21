@@ -6,7 +6,16 @@
 
 let ctx: AudioContext | null = null;
 
+/** iPhone (iOS 17+) : catégorie « lecture » → les bips sonnent même avec le bouton silencieux activé. */
+function playbackSession() {
+  try {
+    const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (s && s.type !== "playback") s.type = "playback";
+  } catch { /* navigateur sans audioSession */ }
+}
+
 export function unlockAudio() {
+  playbackSession();
   try {
     if (!ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -25,7 +34,7 @@ export function unlockAudio() {
 
 function tone(freq: number, dur: number, vol = 0.35) {
   try {
-    if (!ctx) unlockAudio();
+    if (!ctx || ctx.state !== "running") unlockAudio(); // l'iPhone suspend l'audio après une pause ou un écran verrouillé
     if (!ctx) return;
     const t = ctx.currentTime;
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -46,5 +55,7 @@ const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {
 export function tick() { tone(880, 0.12); buzz(60); }
 /** Bip long de départ / de fin. */
 export function go() { tone(1320, 0.45, 0.45); buzz([200, 80, 200]); }
+/** Fin d'un effort (avant une récup) : deux bips descendants. */
+export function stop() { tone(1320, 0.18, 0.45); setTimeout(() => tone(990, 0.35, 0.45), 220); buzz([200, 80, 200]); }
 /** Double bip de fin d'effort. */
 export function finish() { tone(1320, 0.25, 0.45); setTimeout(() => tone(1760, 0.5, 0.45), 280); buzz([300, 100, 300]); }

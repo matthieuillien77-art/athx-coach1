@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { finish, go, tick, unlockAudio } from "@/lib/sound";
+import { finish, go, stop, tick, unlockAudio } from "@/lib/sound";
 import { mmss, type Work } from "@/lib/timing";
 
 type Phase = "idle" | "pre" | "work" | "rest" | "done";
@@ -10,7 +10,7 @@ type Phase = "idle" | "pre" | "work" | "rest" | "done";
  * Chrono d'exercice : compte à rebours (gainage, mobilité, zone 2…) avec tours et récup,
  * ou chrono libre (rameur, SkiErg, distances). Décompte sonore 3-2-1 au départ et à la fin.
  */
-export default function WorkTimer({ work, onDone, compact }: { work: Work; onDone: (timeS?: number) => void; compact?: boolean }) {
+export default function WorkTimer({ work, onDone, compact, title }: { work: Work; onDone: (timeS?: number) => void; compact?: boolean; title?: string }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [round, setRound] = useState(1);
   const [endAt, setEndAt] = useState(0); // fin de la phase en cours (compte à rebours)
@@ -39,7 +39,7 @@ export default function WorkTimer({ work, onDone, compact }: { work: Work; onDon
         if (phase === "pre") { go(); if (cd) { setPhase("work"); setEndAt(Date.now() + cd.work * 1000); } else { setPhase("work"); setStartAt(Date.now()); } return; }
         if (phase === "work" && cd) {
           if (round < cd.rounds) {
-            if (cd.rest > 0) { go(); setPhase("rest"); setEndAt(Date.now() + cd.rest * 1000); }
+            if (cd.rest > 0) { stop(); setPhase("rest"); setEndAt(Date.now() + cd.rest * 1000); }
             else { go(); setRound((r) => r + 1); setEndAt(Date.now() + cd.work * 1000); }
           } else { finish(); setPhase("done"); onDone(); }
           return;
@@ -85,7 +85,7 @@ export default function WorkTimer({ work, onDone, compact }: { work: Work; onDon
     return Math.max(0, (endAt - now) / 1000);
   })();
   const label = phase === "pre" ? "Prêt…" : phase === "rest" ? "Récup" : phase === "done" ? "Terminé" :
-    cd ? (cd.rounds > 1 ? `${phase === "idle" ? "Effort" : "Effort"} ${round}/${cd.rounds}` : "Effort") : "Chrono";
+    cd ? (cd.rounds > 1 ? `Effort ${round}/${cd.rounds}` : "Effort") : title ?? "Chrono";
   const total = phase === "rest" ? cd?.rest ?? 1 : phase === "pre" ? 3 : cd?.work ?? 1;
   const pct = cd && phase !== "idle" && phase !== "done" ? Math.max(0, Math.min(100, (shown / total) * 100)) : phase === "done" ? 0 : 100;
 
@@ -99,14 +99,14 @@ export default function WorkTimer({ work, onDone, compact }: { work: Work; onDon
       {cd && <div className="progress"><span style={{ width: `${pct}%` }} /></div>}
       <div className="grid2" style={{ marginTop: 10 }}>
         {phase === "idle" || phase === "done" ? (
-          <button className="btn primary" style={{ gridColumn: "1 / -1" }} onClick={start}>{phase === "done" ? "Relancer" : cd ? "Démarrer le chrono" : "Démarrer"}</button>
+          <button className="btn primary" style={{ gridColumn: "1 / -1" }} onClick={start}>{phase === "done" ? "Relancer" : cd ? "Démarrer le chrono" : title ? `Démarrer · ${title.toLowerCase()}` : "Démarrer"}</button>
         ) : (
           <>
             <button className="btn" onClick={pause} disabled={phase === "pre"}>{paused !== null ? "Reprendre" : "Pause"}</button>
             {cd ? (
               <button className="btn" onClick={() => { finish(); setPhase("done"); onDone(); }}>Terminer</button>
             ) : (
-              <button className="btn primary" onClick={stopStopwatch} disabled={phase === "pre"}>Stop</button>
+              <button className="btn primary" onClick={stopStopwatch} disabled={phase === "pre"}>{title ? "Fin de série" : "Stop"}</button>
             )}
           </>
         )}

@@ -10,6 +10,7 @@ import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
+import { setTimerOf } from "@/lib/timing";
 
 type Flat = { key: string; section: string; item: PlanItem };
 
@@ -163,6 +164,12 @@ export default function FocusMode({
             <div style={{ marginTop: 16 }}>
               <WorkTimer key={cur.key} work={work}
                 onDone={(timeS) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
+            </div>
+          )}
+          {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && (
+            <div style={{ marginTop: 16 }}>
+              <WorkTimer key={`${cur.key}-${setN}`} work={setTimerOf(cur.item)!} title="Chrono de série"
+                onDone={() => (sets > 1 ? setDone() : itemDone())} />
             </div>
           )}
           {isErgo(cur.item) && (

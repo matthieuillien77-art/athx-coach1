@@ -43,6 +43,13 @@ export function workOf(item: PlanItem): Work | null {
   return null;
 }
 
+/** Pas de durée écrite (séries de reps, mobilité sans temps) : chrono libre de série, avec bips au départ et à la fin. */
+export function setTimerOf(item: PlanItem): Work | null {
+  if (workOf(item) || item.warmup || item.testId) return null;
+  if (/sommeil|hydratation|nutrition|repas/i.test(item.name)) return null;
+  return { mode: "stopwatch" };
+}
+
 /** L'exercice se fait sur un ergo / en cardio : on propose la photo de l'écran. */
 export const isErgo = (item: PlanItem) => ERGO.test(item.name) || DIST.test(item.detail);
 
