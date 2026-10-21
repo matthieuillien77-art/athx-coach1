@@ -128,6 +128,8 @@ export function autoLinkStrava(today = todayStr()): number {
 export function linkQuestions(d: AppData, today: string): LinkAsk[] {
   return recent(d, today)
     .filter((a) => sessionFor(d, a.date).kind !== "competition")
+    // séance déjà rattachée à une activité : les autres sont des activités en plus, comptées à part
+    .filter((a) => !d.sessions.some((s) => s.date === a.date && s.source !== "strava" && s.stravaId && s.stravaId !== a.strava!.id))
     .sort((x, y) => (x.date === y.date ? (x.strava!.time ?? "").localeCompare(y.strava!.time ?? "") : y.date.localeCompare(x.date)))
     .map((a) => ({ activity: a, plan: sessionFor(d, a.date), logged: d.sessions.find((s) => s.date === a.date && s.source !== "strava") }));
 }

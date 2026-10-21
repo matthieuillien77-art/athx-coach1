@@ -26,6 +26,7 @@ export default function SeancePage() {
   const [finish, setFinish] = useState(false);
   const [focus, setFocus] = useState(false);
   const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
+  const [showDone, setShowDone] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
 
@@ -52,7 +53,22 @@ export default function SeancePage() {
       )}
       {!plan.block && <div style={{ height: 16 }} />}
 
-      {training && total > 0 && (
+      {logged && (
+        <>
+          <button className="done-strip" style={{ width: "100%", font: "inherit", cursor: "pointer", textAlign: "left", marginTop: 0 }}
+            onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
+            <span className="done-strip-ic"><IconCheck size={18} /></span>
+            <span className="done-strip-name">{logged.title}</span>
+            <span className="done-strip-tag">Fait</span>
+          </button>
+          <button className="btn ghost small block" style={{ marginTop: 8 }} onClick={() => setShowDone((v) => !v)}>
+            {showDone ? "Masquer le détail" : "Voir le détail ou modifier"}
+          </button>
+        </>
+      )}
+
+      {(!logged || showDone) && <>
+      {training && total > 0 && !logged && (
         <button className="btn primary block" style={{ marginBottom: 12 }} onClick={() => setFocus(true)}>
           <IconFocus size={20} /> Mode focus
         </button>
@@ -67,7 +83,7 @@ export default function SeancePage() {
 
       <LiveSession session={plan} checks={checks} />
 
-      <Postpone data={data} date={date} today={today} />
+      {!logged && <Postpone data={data} date={date} today={today} />}
 
       {plan.custom && (
         <div className="notice" style={{ marginTop: 10 }}>
@@ -112,6 +128,7 @@ export default function SeancePage() {
           </Link>
         </div>
       )}
+      </>}
 
       {strava.length > 0 && (
         <StravaDayCard

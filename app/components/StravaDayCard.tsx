@@ -44,14 +44,14 @@ export default function StravaDayCard({
         <span className="faint" style={{ fontSize: 12 }}>FC max {max} bpm</span>
       </div>
       {activities.map((a) => (
-        <Activity key={a.id} a={a} max={max} plan={plan} linked={linkedId === a.strava?.id} onUse={onUse} />
+        <Activity key={a.id} a={a} max={max} plan={plan} linked={linkedId === a.strava?.id} extra={!!linkedId && linkedId !== a.strava?.id} onUse={onUse} />
       ))}
     </section>
   );
 }
 
-function Activity({ a, max, plan, linked, onUse }: {
-  a: SessionLog; max: number; plan: PlanSession; linked: boolean; onUse: (p: StravaPrefill) => void;
+function Activity({ a, max, plan, linked, extra, onUse }: {
+  a: SessionLog; max: number; plan: PlanSession; linked: boolean; extra: boolean; onUse: (p: StravaPrefill) => void;
 }) {
   const s = a.strava!;
   const [open, setOpen] = useState(false);
@@ -90,6 +90,8 @@ function Activity({ a, max, plan, linked, onUse }: {
         </button>
         {linked ? (
           <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>Rattachée à ta séance</span>
+        ) : extra ? (
+          <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>Activité en plus · comptée</span>
         ) : canUse ? (
           <button className="btn small primary"
             onClick={() => onUse({ stravaId: s.id, durationMin: Math.round(s.movingTimeS / 60), rpe, avgHr: s.avgHr })}>

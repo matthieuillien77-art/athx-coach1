@@ -38,7 +38,8 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
   const shown = items.filter((x) => !x.it.warmup);
   const done = items.filter((x) => checks[x.key]?.done).length;
   const training = plan.kind !== "competition";
-  const linked = logged?.stravaId ? data.sessions.find((x) => x.strava?.id === logged.stravaId) : undefined;
+  // activités Strava du jour qui ne sont pas la séance elle-même : affichées en plus
+  const extras = data.sessions.filter((x) => x.date === date && x.source === "strava" && x.strava && x.strava.id !== logged?.stravaId);
   const q = off === 0 ? "" : `date=${date}`;
   const details = `/seance${q ? `?${q}` : ""}`;
   const go = `/seance?${q ? `${q}&` : ""}focus=1`;
@@ -57,26 +58,18 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
 
       {logged ? (
         <>
-          <div className="done-banner"><IconCheck size={18} /> {off === 0 ? "Séance faite aujourd'hui" : "Séance faite"}{logged.coach ? ` · coach ${logged.coach.score}/100` : ""}</div>
-          <h2 className="display">{logged.title}</h2>
-          {linked?.strava && plan.kind === "foot" ? <FootMatch data={data} activity={linked} compact /> : <div className="done-meta">
-            {logged.durationMin ? <span><b>{logged.durationMin}</b> min</span> : null}
-            {logged.rpe ? <span>RPE <b>{logged.rpe}</b></span> : null}
-            {linked?.strava ? <span><span className="strava-dot" style={{ display: "inline-block", marginRight: 6 }} />{linked.strava.distanceM > 100 ? `${(linked.strava.distanceM / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : "Strava"}</span> : null}
-          </div>}
-          {logged.items && logged.items.length > 0 && plan.kind !== "foot" && (
-            <ul className="preview">
-              {logged.items.slice(0, 3).map((it, i) => (
-                <li key={i}><span>{it.name}</span><span className="faint pv-detail">{it.done}</span></li>
+          <Link href={details} className="done-strip" draggable={false} aria-label={`${logged.title} : séance faite, voir le détail`}>
+            <span className="done-strip-ic"><IconCheck size={18} /></span>
+            <span className="done-strip-name">{logged.title}</span>
+            <span className="done-strip-tag">Fait</span>
+          </Link>
+          {extras.length > 0 && (
+            <ul className="extra-acts" aria-label="Activités Strava en plus">
+              {extras.map((x) => (
+                <li key={x.id}><span className="strava-dot" aria-hidden />{x.title}</li>
               ))}
-              {logged.items.length > 3 && <li><span className="faint">+ {logged.items.length - 3} exercice{logged.items.length - 3 > 1 ? "s" : ""}</span></li>}
             </ul>
           )}
-          {logged.coach?.resume && <p className="muted" style={{ margin: "10px 0 0", fontSize: 14 }}>{logged.coach.resume}</p>}
-          <div className="go-row">
-            <Link className="btn go-btn" href={details}>Voir le détail</Link>
-            <Link className="btn go-more" href={`/coach?mode=seance${q ? `&${q}` : ""}`}>{logged.coach ? "Coach" : "Raconter"}</Link>
-          </div>
         </>
       ) : (
         <>
@@ -115,7 +108,7 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
         <div className="caption" style={{ marginTop: 8, color: "var(--muted)" }}>↷ Séance décalée, prévue initialement le {WD[toDate(plan.movedFrom).getUTCDay()]} {toDate(plan.movedFrom).getUTCDate()}</div>
       )}
       {!logged && <Postpone data={data} date={date} today={today} />}
-      {plan.block && (
+      {plan.block && !logged && (
         <div className="caption faint" style={{ marginTop: 10 }}>
           {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}{plan.deload ? " · allégée" : ""}{plan.custom ? " · séance du coach" : ""}
         </div>
@@ -139,6 +132,7 @@ function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string
   const [dx, setDx] = useState(0);
   const [anim, setAnim] = useState<"" | "slide" | "instant">("");
   const pending = useRef(0);
+  const dragged = useRef(false); // un glissement ne doit pas ouvrir le lien sous le doigt
   const start = useRef<{ x: number; y: number; t: number; horizontal: boolean | null } | null>(null);
 
   useLayoutEffect(() => {
@@ -174,7 +168,8 @@ function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (anim === "slide" || (e.target as HTMLElement).closest("a,button,summary,input,select,textarea")) return;
+    if (anim === "slide" || (e.target as HTMLElement).closest("button,summary,input,select,textarea")) return;
+    dragged.current = false;
     start.current = { x: e.clientX, y: e.clientY, t: performance.now(), horizontal: null };
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -185,7 +180,7 @@ function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string
       s0.horizontal = Math.abs(x) > Math.abs(y) * 1.2;
       if (s0.horizontal) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
-    if (s0.horizontal) setDx(x);
+    if (s0.horizontal) { dragged.current = true; setDx(x); }
   };
   const onPointerUp = () => {
     const s0 = start.current;
@@ -219,6 +214,8 @@ function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onDragStart={(e) => e.preventDefault()}
+      onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; } }}
       onKeyDown={(e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}
     >
       {[-1, 0, 1].map((i) => (
@@ -389,9 +386,10 @@ export default function TodayPage() {
 
   return (
     <>
-      <TopBar extra={<StravaSyncButton />} />
+      <TopBar />
       <MotivationLine today={today} />
       <ProgramProgress data={data} today={today} />
+      <div className="strava-sync-row"><StravaSyncButton /></div>
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} />
       <div className="swipe-dots" aria-hidden>

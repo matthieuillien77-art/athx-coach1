@@ -58,9 +58,6 @@ export function LiftChart({
           <title>{`${formatShort(p.date)} : ${p.value.toLocaleString("fr-FR")} kg`}</title>
         </circle>
       ))}
-      <text className="now-txt" x={x(last.date)} y={y(last.value) + 20} textAnchor="middle" style={{ fill: "var(--text)", fontWeight: 600 }}>
-        {last.value.toLocaleString("fr-FR")}
-      </text>
       <text x={L} y={H - 4}>{formatShort(start)}</text>
       <text x={W - R} y={H - 4} textAnchor="end">{formatShort(end)}</text>
     </svg>
