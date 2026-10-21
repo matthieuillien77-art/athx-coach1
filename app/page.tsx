@@ -121,7 +121,11 @@ const GAP = 16;
  * La carte suit le doigt ; au lâcher, elle part (ou revient) avec une transition,
  * puis le jeu se recentre sans saut. Les cartes voisines sont un peu plus petites et estompées.
  */
-function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string; offset: number; setOffset: (n: number) => void }) {
+function DayDeck({ data, today, offset, setOffset, control }: {
+  data: Data; today: string; offset: number; setOffset: (n: number) => void;
+  /** permet à toute la page de faire glisser la carte (swipe n'importe où sur l'accueil) */
+  control?: React.MutableRefObject<((d: number) => void) | null>;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const mid = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
@@ -155,6 +159,7 @@ function DayDeck({ data, today, offset, setOffset }: { data: Data; today: string
     setAnim("slide");
     setDx(-d * step);
   };
+  if (control) control.current = go;
   const settle = () => {
     if (anim !== "slide") return;
     const d = pending.current;
@@ -246,7 +251,7 @@ function MotivationLine({ today }: { today: string }) {
     <figure className="motiv-line" aria-live="polite">
       <blockquote>« {m.text} »</blockquote>
       <figcaption>
-        <span>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</span>
+        <span>{m.by ? <>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</> : <span className="faint">Phrase du jour</span>}</span>
         <button className="motiv-next" onClick={() => setI((x) => x + 1)} aria-label="Une autre phrase">↻</button>
       </figcaption>
     </figure>
@@ -305,19 +310,19 @@ function StravaQuestions({ data, today }: { data: Data; today: string }) {
   );
 }
 
-/** Activités Strava du jour : une carte par activité. */
-function TodayStrava({ data, today }: { data: Data; today: string }) {
-  const acts = data.sessions.filter((s) => s.source === "strava" && s.strava && s.date === today)
+/** Activités Strava du jour affiché : une carte par activité. */
+function DayStrava({ data, today, date }: { data: Data; today: string; date: string }) {
+  const acts = data.sessions.filter((s) => s.source === "strava" && s.strava && s.date === date)
     .sort((a, b) => (a.strava!.time ?? "").localeCompare(b.strava!.time ?? ""));
   if (!acts.length) return null;
   return (
     <div className="stack" style={{ gap: 10, marginTop: 4 }}>
-      {acts.map((act) => <StravaActivityCard key={act.id} act={act} />)}
+      {acts.map((act) => <StravaActivityCard key={act.id} act={act} isToday={date === today} />)}
     </div>
   );
 }
 
-function StravaActivityCard({ act }: { act: Data["sessions"][number] }) {
+function StravaActivityCard({ act, isToday }: { act: Data["sessions"][number]; isToday: boolean }) {
   const st = act.strava!;
   const km = st.distanceM / 1000;
   const isRun = /Run/.test(st.sport);
@@ -325,7 +330,7 @@ function StravaActivityCard({ act }: { act: Data["sessions"][number] }) {
   return (
     <Link href={`/seance?date=${act.date}`} className="card strava-last">
       <div className="between" style={{ gap: 8 }}>
-        <span className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />Strava aujourd&apos;hui</span>
+        <span className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />{isToday ? "Strava aujourd'hui" : "Strava ce jour-là"}</span>
         <span className="caption muted">{st.time ? st.time.replace(":", "h") : sport}</span>
       </div>
       <div className="item-name" style={{ marginTop: 8 }}>{act.title}</div>
@@ -344,31 +349,46 @@ export default function TodayPage() {
   const data = useData();
   const today = useToday();
   const [offset, setOffset] = useState(0);
+  const deckGo = useRef<((d: number) => void) | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   // rattache automatiquement les activités Strava évidentes (ex. séance dictée au coach + course du jour)
   useEffect(() => { if (today) autoLinkStrava(today); }, [today, data.sessions.length]);
 
   if (!today) return <TopBar />;
 
-  return (
-    <>
-      <TopBar />
+  // glisser n'importe où sur l'accueil (hors carte du jour, qui gère son propre glissé) : jour suivant / précédent
+  const onTouchStart = (e: React.TouchEvent) => {
+    touch.current = (e.target as HTMLElement).closest(".deck, input, textarea, button.motiv-next") ? null
+      : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const t0 = touch.current;
+    touch.current = null;
+    if (!t0) return;
+    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) deckGo.current?.(dx < 0 ? 1 : -1);
+  };
 
-      <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} />
+  return (
+    <div className="home" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <TopBar />
+      <MotivationLine today={today} />
+
+      <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} control={deckGo} />
       <div className="swipe-dots" aria-hidden>
         {[-2, -1, 0, 1, 2].map((d) => <i key={d} className={d === 0 ? "on" : ""} />)}
-        <span>Glisse pour voir les autres jours</span>
+        <span>Glisse la page pour voir les autres jours</span>
       </div>
 
       <StravaQuestions data={data} today={today} />
       <WeighCard data={data} today={today} />
 
-      <MotivationLine today={today} />
-      <ProgramProgress data={data} today={today} />
+      <DayStrava data={data} today={today} date={addDays(today, offset)} />
       <div className="strava-sync-row"><StravaSyncButton /></div>
-      <TodayStrava data={data} today={today} />
+      <ProgramProgress data={data} today={today} />
 
       <Hub />
-    </>
+    </div>
   );
 }

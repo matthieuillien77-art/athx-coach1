@@ -68,8 +68,52 @@ export const QUOTES: Quote[] = [
   { author: "Nelson Mandela", text: "Je ne perds jamais : soit je gagne, soit j'apprends.", attribue: true },
 ];
 
+/** Phrases de motivation sans auteur, écrites pour la préparation ATHX. */
+export const PHRASES: string[] = [
+  "Personne ne viendra faire tes séances à ta place.",
+  "La discipline, c'est choisir ce que tu veux le plus plutôt que ce que tu veux maintenant.",
+  "Chaque rep compte. Même celle que personne ne voit.",
+  "Tu n'as pas besoin d'envie. Tu as besoin de commencer.",
+  "Le jour de la compétition se gagne aujourd'hui.",
+  "Fatigué ? Parfait : c'est là que l'entraînement commence vraiment.",
+  "Petits progrès chaque jour, grands résultats en mai.",
+  "Ton corps tient plus longtemps que ce que ta tête te raconte.",
+  "Pas de raccourci. Juste du travail bien fait, jour après jour.",
+  "La régularité bat le talent quand le talent ne s'entraîne pas.",
+  "Aujourd'hui, fais la séance. Demain, tu remercieras celui que tu as été.",
+  "Le confort ne t'emmènera pas à Madrid.",
+  "Une séance ratée, ça arrive. Deux, c'est une habitude qui commence.",
+  "Respire, serre la sangle, et pousse.",
+  "Ce qui est dur aujourd'hui sera ton échauffement dans trois mois.",
+  "Tu ne te bats contre personne d'autre que l'homme d'hier.",
+  "Le mental se muscle comme le reste : en le mettant sous tension.",
+  "Fais-le bien, puis fais-le lourd, puis fais-le vite.",
+  "Les excuses ne soulèvent rien.",
+  "Le chrono ne ment pas. Le miroir non plus.",
+  "Quand tu as envie d'arrêter, rappelle-toi pourquoi tu as commencé.",
+  "Sois celui qui finit la série.",
+  "La douleur de la discipline pèse des grammes ; celle du regret pèse des tonnes.",
+  "On ne devient pas fort en soulevant ce qui est facile.",
+  "Dors, mange, entraîne-toi, recommence.",
+  "Gagne la matinée, et la journée suivra.",
+  "Ta seule limite, c'est la dernière que tu as acceptée.",
+  "Le rameur ne s'arrête pas tant que tu ne le décides pas.",
+  "Chaque kilo ajouté à la barre a été mérité.",
+  "La motivation te fait démarrer, l'habitude te fait continuer.",
+  "Sur la ligne de départ, tu récolteras exactement ce que tu as semé.",
+  "Ne compte pas les jours, fais que les jours comptent.",
+  "Encore une. Toujours encore une.",
+  "Ils verront le résultat. Toi seul connais le prix.",
+  "Le doute recule à chaque séance faite.",
+  "Pas parfait. Juste présent, tous les jours.",
+  "Calme dans la tête, féroce dans l'effort.",
+  "Un athlète n'attend pas d'être prêt. Il se prépare.",
+  "La sueur d'aujourd'hui, c'est la fierté de demain.",
+  "Tu as déjà survécu à toutes tes séances les plus dures. Celle-ci aussi.",
+];
+
 export interface Motivation {
-  kind: "verset" | "citation";
+  kind: "verset" | "citation" | "phrase";
   text: string;
   by: string;
   note?: string;
@@ -78,13 +122,15 @@ export interface Motivation {
 /** Fil de motivation : versets et citations en alternance. */
 export function motivations(): Motivation[] {
   const out: Motivation[] = [];
-  // alternance verset / citation, sans répétition (le surplus de versets passe à la fin)
-  const n = Math.max(VERSES.length, QUOTES.length);
+  // alternance verset / citation / phrase de motivation, sans répétition
+  const n = Math.max(VERSES.length, QUOTES.length, PHRASES.length);
   for (let i = 0; i < n; i++) {
     const v = VERSES[i];
     const q = QUOTES[i];
+    const p = PHRASES[i];
     if (v) out.push({ kind: "verset", text: v.text, by: v.ref, note: "Louis Segond 1910" });
     if (q) out.push({ kind: "citation", text: q.text, by: q.attribue ? `attribué à ${q.author}` : q.author, note: q.source });
+    if (p) out.push({ kind: "phrase", text: p, by: "" });
   }
   return out;
 }

@@ -830,4 +830,16 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .hub-mini-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px; border-radius: var(--radius); color: var(--muted); text-decoration: none; min-width: 0; }
 .hub-mini-tile .hub-ic { width: 40px; height: 40px; }
 .hub-mini-tile small { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.swipe-dots + * + * + .motiv-line, .swipe-dots ~ .motiv-line { margin-top: 22px; }
+
+/* séance faite : vert franc (le même vert « évolution » que Progrès) */
+:root { --ok: #0f9d63; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ok: #2ee59d; } }
+:root[data-theme="dark"] { --ok: #2ee59d; }
+.done-strip { background: color-mix(in srgb, var(--ok) 16%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.done-strip-ic { background: var(--ok); color: #06140e; }
+.done-strip-tag { color: var(--ok); }
+.day-card:has(.done-strip) { border-top-color: var(--ok); background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 10%, var(--surface)), var(--surface) 70%); }
+.day-card:has(.done-strip) .day-meta { color: var(--ok); }
+.day-card:has(.done-strip) .day-meta .kind-dot { background: var(--ok) !important; }
+.home .motiv-line { margin-bottom: 14px; }
+.home .strava-sync-row { margin-top: 12px; }
