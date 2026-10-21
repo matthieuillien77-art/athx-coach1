@@ -13,7 +13,7 @@ import LiveSession from "../components/LiveSession";
 import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
-import Postpone from "../components/Postpone";
+import ModifySession from "../components/ModifySession";
 import FootMatch from "../components/FootMatch";
 import { isFoot } from "@/lib/foot";
 
@@ -82,9 +82,10 @@ export default function SeancePage() {
         </div>
       )}
 
+      {!logged && <div style={{ marginBottom: 12 }}><ModifySession data={data} date={date} today={today} /></div>}
+
       <LiveSession session={plan} checks={checks} />
 
-      {!logged && <Postpone data={data} date={date} today={today} />}
 
       {plan.custom && (
         <div className="notice" style={{ marginTop: 10 }}>

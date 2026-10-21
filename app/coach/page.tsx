@@ -54,6 +54,7 @@ export default function CoachPage() {
   const qMode = useQueryParam("mode") as CoachMode | null;
   const qDate = useQueryParam("date");
   const qPhoto = useQueryParam("photo");
+  const qText = useQueryParam("text");
   const [mode, setMode] = useState<CoachMode>("seance");
   const [date, setDate] = useState("");
   const [text, setText] = useState("");
@@ -68,6 +69,18 @@ export default function CoachPage() {
       .then((j) => setConfigured(Boolean(j.configured))).catch(() => setConfigured(false));
   }, []);
   useEffect(() => { if (qMode && MODES.some((m) => m.id === qMode)) setMode(qMode); }, [qMode]);
+  // depuis « Modifier la séance » : la demande est déjà écrite, il reste à compléter
+  useEffect(() => {
+    if (!qText) return;
+    setText(qText);
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLTextAreaElement>("#coach-text");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [qText]);
   // depuis la tuile « Photo » de l'accueil : on amène directement au bouton Photos
   useEffect(() => {
     if (qPhoto !== "1") return;

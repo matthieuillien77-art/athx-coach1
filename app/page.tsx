@@ -6,13 +6,12 @@ import { addDays, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
-import { IconBarbell, IconCamera, IconCheck, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
+import { IconBarbell, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
 import ProgramProgress from "./components/ProgramProgress";
 import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
 import { itemKey } from "./components/LiveSession";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
-import Postpone from "./components/Postpone";
 import { WeighCard } from "./components/Weight";
 import StravaSyncButton from "./components/StravaSyncButton";
 import { motivationIndex, motivations } from "@/lib/quotes";
@@ -39,7 +38,7 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
   const extras = data.sessions.filter((x) => x.date === date && x.source === "strava" && x.strava && x.strava.id !== logged?.stravaId);
   const q = off === 0 ? "" : `date=${date}`;
   const details = `/seance${q ? `?${q}` : ""}`;
-  const go = `/seance?${q ? `${q}&` : ""}focus=1`;
+  const summary = shown.length ? shown.map(({ it }) => it.name).slice(0, 3).join(" · ") + (shown.length > 3 ? " …" : "") : plan.focus;
 
   return (
     <article className="card today-card day-card" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
@@ -69,42 +68,23 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
           )}
         </>
       ) : (
-        <>
+        // carte compacte : on va voir la séance dans l'onglet Séance (on ne la lance pas d'ici)
+        <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`}>
           <h2 className="display">{plan.title}</h2>
-          {shown.length > 0 ? (
-            <ul className="preview">
-              {shown.slice(0, 3).map(({ it, key }) => (
-                <li key={key} className={checks[key]?.done ? "done" : ""}>
-                  <span>{it.name}</span>
-                  {it.load !== undefined ? <b>{it.load.toLocaleString("fr-FR")} kg</b> : <span className="faint pv-detail">{it.detail.split("·")[0].trim()}</span>}
-                </li>
-              ))}
-              {shown.length > 3 && <li><span className="faint">+ {shown.length - 3} exercice{shown.length - 3 > 1 ? "s" : ""}</span></li>}
-            </ul>
-          ) : (
-            <p className="muted" style={{ margin: "8px 0 0", fontSize: 15 }}>{plan.focus}</p>
-          )}
+          {summary && <p className="day-mini-sub">{summary}</p>}
           {training && items.length > 0 && done > 0 && (
-            <div className="progress" style={{ marginTop: 12 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
+            <div className="progress" style={{ marginTop: 10 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
           )}
-          {training ? (
-            <div className="go-row">
-              <Link className="btn primary go-btn" href={go}>
-                <span className="go-play" aria-hidden>▶</span>
-                {done > 0 ? `Reprendre · ${done}/${items.length}` : off === 0 ? "Commencer" : "Lancer"}
-              </Link>
-              <Link className="btn go-more" href={details} aria-label="Détails de la séance">Détails</Link>
-            </div>
-          ) : (
-            <Link className="btn block" style={{ marginTop: 14 }} href={details}>Voir le jour J</Link>
+          <span className="day-mini-go">
+            <span>{plan.postponed ? "Séance décalée" : done > 0 ? `En cours · ${done}/${items.length}` : "Voir la séance"}</span>
+            <IconChevron size={18} />
+          </span>
+          {plan.movedFrom && (
+            <span className="caption" style={{ display: "block", marginTop: 6, color: "var(--muted)" }}>↷ Décalée du {WD[toDate(plan.movedFrom).getUTCDay()]} {toDate(plan.movedFrom).getUTCDate()}</span>
           )}
-        </>
+        </Link>
       )}
 
-      {plan.movedFrom && !logged && (
-        <div className="caption" style={{ marginTop: 8, color: "var(--muted)" }}>↷ Séance décalée, prévue initialement le {WD[toDate(plan.movedFrom).getUTCDay()]} {toDate(plan.movedFrom).getUTCDate()}</div>
-      )}
-      {!logged && <Postpone data={data} date={date} today={today} />}
       {plan.block && !logged && (
         <div className="caption faint" style={{ marginTop: 10 }}>
           {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}{plan.deload ? " · allégée" : ""}{plan.custom ? " · séance du coach" : ""}

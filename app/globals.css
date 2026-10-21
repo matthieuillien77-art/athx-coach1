@@ -861,3 +861,15 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .coach .coach-hist .item-name { color: var(--m); }
 .prog-title { margin-top: 6px; font-size: 40px; }
 .prog-goals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* ── Modifier la séance ───────────────── */
+.modify-btn { margin-top: 10px; border-color: color-mix(in srgb, var(--k-mixte) 45%, var(--line)); background: color-mix(in srgb, var(--k-mixte) 10%, var(--surface)); }
+.modify { margin-top: 12px; padding: 14px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--k-mixte) 45%, var(--line)); background: color-mix(in srgb, var(--k-mixte) 7%, var(--surface)); }
+.modify .eyebrow { color: var(--k-mixte); }
+.modify-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; margin-top: 8px; }
+
+/* ── Accueil : carte du jour compacte ─── */
+.day-mini { display: block; color: var(--text); text-decoration: none; }
+.day-mini h2.display { font-size: 30px; margin-top: 8px; line-height: 1.05; }
+.day-mini-sub { margin: 6px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-mini-go { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 700; color: var(--kind-ink, var(--text)); }

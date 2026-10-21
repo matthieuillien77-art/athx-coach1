@@ -11,8 +11,11 @@ const WD = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 const day = (iso: string) => { const d = toDate(iso); return `${WD[d.getUTCDay()]} ${d.getUTCDate()}`; };
 
 /** « Pas en forme ? » : décale la séance du jour à demain, la semaine se recale. */
-export default function Postpone({ data, date, today }: { data: AppData; date: string; today: string }) {
-  const [open, setOpen] = useState(false);
+export default function Postpone({ data, date, today, startOpen, onCancel }: {
+  data: AppData; date: string; today: string; startOpen?: boolean; onCancel?: () => void;
+}) {
+  const [open, setOpenRaw] = useState(!!startOpen);
+  const setOpen = (v: boolean) => { setOpenRaw(v); if (!v) onCancel?.(); };
   const plan = sessionFor(data, date);
 
   if (plan.postponed) {
