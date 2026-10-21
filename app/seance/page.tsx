@@ -36,7 +36,8 @@ export default function SeancePage() {
   const plan = sessionFor(data, date);
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-  const strava = data.sessions.filter((s) => s.date === date && s.source === "strava");
+  const strava = data.sessions.filter((s) => s.date === date && s.source === "strava")
+    .sort((a, b) => (a.strava?.time ?? "").localeCompare(b.strava?.time ?? ""));
   const footGame = strava.filter(isFoot).sort((a, b) => b.strava!.movingTimeS - a.strava!.movingTimeS)[0];
   const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);

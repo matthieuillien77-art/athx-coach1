@@ -38,15 +38,23 @@ export default function StravaDayCard({
 }) {
   const max = fcMax(data);
   return (
-    <section className="card strava-card" style={{ marginTop: 12 }}>
-      <div className="between" style={{ marginBottom: 4 }}>
-        <span className="strava-title"><span className="strava-dot" aria-hidden />Strava ce jour-là</span>
-        <span className="faint" style={{ fontSize: 12 }}>FC max {max} bpm</span>
-      </div>
-      {activities.map((a) => (
-        <Activity key={a.id} a={a} max={max} plan={plan} linked={linkedId === a.strava?.id} extra={!!linkedId && linkedId !== a.strava?.id} onUse={onUse} />
-      ))}
-    </section>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }}>
+      {activities.map((a) => {
+        const linked = linkedId === a.strava?.id;
+        const extra = !!linkedId && !linked;
+        return (
+          <section key={a.id} className="card strava-card" style={{ margin: 0 }}>
+            <div className="between" style={{ marginBottom: 4 }}>
+              <span className="strava-title"><span className="strava-dot" aria-hidden />
+                {linked ? "Ta séance" : extra ? "Activité en plus" : "Strava ce jour-là"}
+              </span>
+              {a.strava?.time ? <span className="faint" style={{ fontSize: 13 }}>{a.strava.time.replace(":", "h")}</span> : null}
+            </div>
+            <Activity a={a} max={max} plan={plan} linked={linked} extra={extra} onUse={onUse} />
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -89,9 +97,9 @@ function Activity({ a, max, plan, linked, extra, onUse }: {
           {open ? "Masquer le cardio" : s.avgHr ? "Voir le cardio" : "Pas de cardio"}
         </button>
         {linked ? (
-          <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>Rattachée à ta séance</span>
+          <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>✓ Rattachée</span>
         ) : extra ? (
-          <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>Activité en plus · comptée</span>
+          <span className="btn small ghost" style={{ color: "var(--done)", cursor: "default" }}>✓ Comptée</span>
         ) : canUse ? (
           <button className="btn small primary"
             onClick={() => onUse({ stravaId: s.id, durationMin: Math.round(s.movingTimeS / 60), rpe, avgHr: s.avgHr })}>
