@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { aerobicEfficiency, fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary, runWeeks } from "@/lib/run-profile";
+import { fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary, runWeeks } from "@/lib/run-profile";
 import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { bestEfforts, fmtDuration, fmtPaceKm, racePredictions, RACE_DISTANCES, type Prediction } from "@/lib/run-records";
 import { formatShort } from "@/lib/dates";
-import { EfficiencyChart, KmChart } from "./Charts";
+import { KmChart } from "./Charts";
 
 export default function RunCardio({ data, today }: { data: AppData; today: string }) {
   const [openPred, setOpenPred] = useState<number | null>(null);
+  const [openRec, setOpenRec] = useState<number | null>(null);
+  const [openPaces, setOpenPaces] = useState(false);
+  const [openZones, setOpenZones] = useState(false);
   const sum = runSummary(data, today);
   const paces = runPaces(data, today);
   const z = hrZonesBpm(data);
-  const eff = aerobicEfficiency(data, today);
 
   if (!sum.total) {
     return (
@@ -27,122 +29,143 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
     );
   }
 
-  const effTrend = eff.length >= 2 ? eff[eff.length - 1].value - eff[0].value : 0;
-
   const best = bestEfforts(data);
   const pred = racePredictions(data, today);
   const km = (d: number) => `${d / 1000} km`;
+  const recOpen = openRec !== null ? best.find((x) => x.distance === openRec) : undefined;
+  const zones = [
+    { l: "Z2", name: "endurance", v: z.z2, c: "#2ec4b6" },
+    { l: "Z3", name: "tempo", v: z.z3, c: "#f2c94c" },
+    { l: "Z4", name: "seuil", v: z.z4, c: "#f2994a" },
+    { l: "Z5", name: "max", v: z.z5, c: "#e5533d" },
+  ];
 
   return (
     <div className="stack">
+      {/* records : des médailles, le détail au tap */}
       <div className="card">
-        <div className="between"><span className="item-name">Tes records</span><span className="chip-state past">Passé</span></div>
-        <div className="race-grid race-past" style={{ marginTop: 8 }}>
-          {RACE_DISTANCES.map((D) => {
+        <div className="between"><span className="item-name">🏅 Tes records</span><span className="caption faint">touche une médaille</span></div>
+        <div className="medal-grid" style={{ marginTop: 10 }}>
+          {RACE_DISTANCES.map((D, i) => {
             const b = best.find((x) => x.distance === D);
             return (
-              <div key={D} className="race">
-                <span className="eyebrow">{km(D)}</span>
-                <span className="num race-time">{b ? fmtDuration(b.timeS) : "–"}</span>
-                <span className="caption faint">{b ? `${fmtPaceKm(b.timeS, D)} · ${formatShort(b.session.date)}${b.trail ? " · trail" : ""}` : "pas encore couru"}</span>
-              </div>
+              <button key={D} type="button" disabled={!b} className={`medal ${openRec === D ? "on" : ""}`}
+                style={{ ["--h" as string]: MEDAL[i % MEDAL.length] }} aria-expanded={openRec === D}
+                onClick={() => setOpenRec(openRec === D ? null : D)}>
+                <span className="medal-d">{km(D)}</span>
+                <span className="num medal-t">{b ? fmtDuration(b.timeS) : "—"}</span>
+              </button>
             );
           })}
         </div>
+        {recOpen && (
+          <div className="pred-detail">
+            <div className="pred-row">
+              <div><span className="eyebrow">Allure</span><b className="num">{fmtPaceKm(recOpen.timeS, recOpen.distance)}</b></div>
+              <div><span className="eyebrow">Le</span><b className="num">{formatShort(recOpen.session.date)}</b></div>
+              <div><span className="eyebrow">Terrain</span><b className="num">{recOpen.trail ? "Trail" : "Route"}</b></div>
+            </div>
+            <p className="caption muted" style={{ margin: "8px 0 0" }}>Pris dans « {recOpen.session.title} ».</p>
+          </div>
+        )}
       </div>
 
       {pred && (
         <div className="card">
-          <div className="between"><span className="item-name">Tes perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
-          <p className="caption faint" style={{ margin: "4px 0 8px" }}>
-            Calculées sur tes {pred.basedOn} course{pred.basedOn > 1 ? "s" : ""} des 90 derniers jours (formule de Riegel). Elles bougent avec tes séances.
-          </p>
-          <div className="race-grid race-now">
-            {pred.preds.map((p) => (
-              <button key={p.distance} type="button" className={`race race-btn ${openPred === p.distance ? "on" : ""}`}
-                aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
-                <span className="eyebrow">{km(p.distance)}</span>
-                <span className="num race-time">{fmtDuration(p.timeS)}</span>
-                <span className="caption faint">{fmtPaceKm(p.timeS, p.distance)}</span>
-              </button>
-            ))}
+          <div className="between"><span className="item-name">⚡ Tes perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
+          <div className="medal-grid" style={{ marginTop: 10 }}>
+            {pred.preds.map((p) => {
+              const b = best.find((x) => x.distance === p.distance);
+              const beat = b && p.timeS < b.timeS;
+              return (
+                <button key={p.distance} type="button" className={`medal now ${openPred === p.distance ? "on" : ""}`}
+                  aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
+                  <span className="medal-d">{km(p.distance)}</span>
+                  <span className="num medal-t">{fmtDuration(p.timeS)}</span>
+                  {beat && <span className="medal-tag">🔓 record à battre</span>}
+                </button>
+              );
+            })}
           </div>
           {(() => {
             const p = pred.preds.find((x) => x.distance === openPred);
-            if (!p) return <p className="caption faint" style={{ margin: "8px 0 0" }}>Touche une distance pour voir le détail.</p>;
-            return <PredDetail p={p} best={best.find((x) => x.distance === p.distance)} />;
+            return p ? <PredDetail p={p} best={best.find((x) => x.distance === p.distance)} /> : null;
           })()}
         </div>
       )}
 
-      <div className="card">
+      {/* allures : la barre de couleurs, le détail au tap */}
+      <button type="button" className="card fold-card" aria-expanded={openPaces} onClick={() => setOpenPaces((v) => !v)}>
         <div className="between">
-          <span className="item-name">Tes allures cibles</span>
-          {paces && <span className="num" style={{ fontSize: 22, color: "var(--endurance)" }}>3 km ≈ {fmtTime(paces.t3k)}</span>}
+          <span className="item-name">🎯 Tes allures cibles</span>
+          <span className="lift-more">{paces ? `3 km ≈ ${fmtTime(paces.t3k)}` : ""} <span aria-hidden>{openPaces ? "▴" : "▾"}</span></span>
         </div>
         {paces ? (
-          <>
-            <p className="faint" style={{ fontSize: 12, margin: "4px 0 10px" }}>Calculées d'après {paces.source}. Elles s'affichent dans tes séances.</p>
+          <div className="pace-strip">
             {[
-              { l: "Footing / zone 2", v: `${fmtPace(paces.easyLo)}–${fmtPace(paces.easyHi)}`, c: "var(--endurance)" },
-              { l: "Seuil", v: fmtPace(paces.seuil), c: "var(--mixte)" },
-              { l: "Allure 3 km (compétition)", v: fmtPace(paces.p3k), c: "var(--accent)" },
-              { l: "VO2max (3 min)", v: fmtPace(paces.vo2), c: "var(--test)" },
+              { l: "Z2", v: `${fmtPace(paces.easyLo)}`, c: "#2ec4b6" },
+              { l: "Seuil", v: fmtPace(paces.seuil), c: "#f2c94c" },
+              { l: "3 km", v: fmtPace(paces.p3k), c: "#f2994a" },
+              { l: "VO2", v: fmtPace(paces.vo2), c: "#e5533d" },
+            ].map((r) => <span key={r.l} style={{ ["--c" as string]: r.c }}><small>{r.l}</small><b className="num">{r.v}</b></span>)}
+          </div>
+        ) : <p className="muted" style={{ fontSize: 14, margin: "6px 0 0" }}>Fais le test 3 km pour obtenir tes allures.</p>}
+        {openPaces && paces && (
+          <div style={{ marginTop: 10 }}>
+            <p className="faint" style={{ fontSize: 12, margin: "0 0 6px" }}>Calculées d'après {paces.source}. Elles s'affichent dans tes séances.</p>
+            {[
+              { l: "Footing / zone 2", v: `${fmtPace(paces.easyLo)}–${fmtPace(paces.easyHi)}`, c: "#2ec4b6" },
+              { l: "Seuil", v: fmtPace(paces.seuil), c: "#f2c94c" },
+              { l: "Allure 3 km (compétition)", v: fmtPace(paces.p3k), c: "#f2994a" },
+              { l: "VO2max (3 min)", v: fmtPace(paces.vo2), c: "#e5533d" },
             ].map((r) => (
               <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
                 <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l}</span>
-                <span className="num" style={{ fontSize: 22 }}>{r.v}<small className="muted" style={{ fontSize: 12 }}> /km</small></span>
+                <span className="num" style={{ fontSize: 20 }}>{r.v}<small className="muted" style={{ fontSize: 12 }}> /km</small></span>
               </div>
             ))}
-          </>
-        ) : (
-          <p className="muted" style={{ fontSize: 14, margin: "6px 0 0" }}>
-            Pas de course de 2,5 km ou plus ces 4 derniers mois : fais le test 3 km pour obtenir tes allures.
-          </p>
+          </div>
+        )}
+      </button>
+
+      {/* zones cardio : un dégradé de couleurs, le détail au tap */}
+      <div className="card">
+        <button type="button" className="fold-head" aria-expanded={openZones} onClick={() => setOpenZones((v) => !v)}>
+          <div className="between">
+            <span className="item-name">❤️ Tes zones cardio</span>
+            <span className="lift-more">FC max {z.max} <span aria-hidden>{openZones ? "▴" : "▾"}</span></span>
+          </div>
+          <div className="zone-strip">
+            {zones.map((r) => <span key={r.l} style={{ ["--c" as string]: r.c }}><b>{r.l}</b><small>{r.v[0]}+</small></span>)}
+          </div>
+        </button>
+        {openZones && (
+          <div style={{ marginTop: 10 }}>
+            {zones.map((r) => (
+              <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
+                <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l} {r.name}</span>
+                <span className="num" style={{ fontSize: 20 }}>{r.v[0]}–{r.v[1]}<small className="muted" style={{ fontSize: 12 }}> bpm</small></span>
+              </div>
+            ))}
+            <label className="row" style={{ gap: 8, fontSize: 13, marginTop: 8 }}>
+              <span className="faint">Ta FC max</span>
+              <input className="input" style={{ width: 84, height: 44, fontSize: 16, padding: "0 10px" }} inputMode="numeric"
+                defaultValue={data.settings.fcMax ?? ""} placeholder={String(z.max)} key={`fc-${data.settings.fcMax}`}
+                aria-label="FC max (laisse vide pour la déduire de Strava)"
+                onBlur={(e) => {
+                  const n = Number(e.target.value);
+                  update((d) => ({ ...d, settings: { ...d.settings, fcMax: n >= 140 && n <= 230 ? n : undefined } }));
+                }} />
+            </label>
+          </div>
         )}
       </div>
-
-      <div className="card">
-        <div className="between">
-          <span className="item-name">Tes zones cardio</span>
-          <label className="row" style={{ gap: 6, fontSize: 12 }}>
-            <span className="faint">FC max</span>
-            <input className="input" style={{ width: 76, height: 44, fontSize: 16, padding: "0 10px" }} inputMode="numeric"
-              defaultValue={data.settings.fcMax ?? ""} placeholder={String(z.max)} key={`fc-${data.settings.fcMax}`}
-              aria-label="FC max (laisse vide pour la déduire de Strava)"
-              onBlur={(e) => {
-                const n = Number(e.target.value);
-                update((d) => ({ ...d, settings: { ...d.settings, fcMax: n >= 140 && n <= 230 ? n : undefined } }));
-              }} />
-          </label>
-        </div>
-        {[
-          { l: "Z2 endurance", v: z.z2, c: "var(--force)" },
-          { l: "Z3 tempo", v: z.z3, c: "var(--mobilite)" },
-          { l: "Z4 seuil", v: z.z4, c: "var(--endurance)" },
-          { l: "Z5 max", v: z.z5, c: "var(--test)" },
-        ].map((r) => (
-          <div key={r.l} className="item" style={{ padding: "8px 0", alignItems: "center" }}>
-            <span className="row" style={{ gap: 8 }}><span className="kind-dot" style={{ background: r.c }} />{r.l}</span>
-            <span className="num" style={{ fontSize: 22 }}>{r.v[0]}–{r.v[1]}<small className="muted" style={{ fontSize: 12 }}> bpm</small></span>
-          </div>
-        ))}
-      </div>
-
-
-      {eff.length >= 2 && (
-        <div className="card">
-          <div className="item-name">Efficacité cardio</div>
-          <p className="faint" style={{ fontSize: 12, margin: "2px 0 8px" }}>
-            Mètres parcourus par battement de cœur sur tes sorties faciles.
-            {effTrend > 0.02 ? " Ça monte : tu cours plus vite pour le même cardio." : effTrend < -0.02 ? " En baisse : fatigue ou manque de zone 2 ?" : " Stable sur la période."}
-          </p>
-          <EfficiencyChart points={eff} />
-        </div>
-      )}
     </div>
   );
 }
+
+/** Une teinte par médaille. */
+const MEDAL = ["#f2c94c", "#2f80ed", "#9b51e0", "#2ec4b6", "#f2994a", "#ec5fa8"];
 
 function KmLegend({ weeks }: { weeks: ReturnType<typeof runWeeks> }) {
   const last = weeks[weeks.length - 1];

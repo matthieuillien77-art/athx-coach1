@@ -921,3 +921,32 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .pred-splits span { display: flex; flex-direction: column; padding: 6px 8px; border-radius: var(--radius); background: var(--surface-2); }
 .pred-splits small { font-size: 11px; color: var(--muted); }
 .pred-splits b { font-size: 18px; }
+
+/* ── Progrès ludique ─────────────────── */
+.lift-card { border-left: 4px solid var(--lift); background: linear-gradient(135deg, color-mix(in srgb, var(--lift) 12%, var(--surface)), var(--surface) 60%); }
+.lift-card .goalbar b { background: linear-gradient(90deg, var(--lift), var(--p-now)); }
+.lvl { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.lvl-bronze { background: color-mix(in srgb, #cd7f32 22%, transparent); color: #e0a066; }
+.lvl-argent { background: color-mix(in srgb, #c0c7d0 20%, transparent); color: #d5dbe2; }
+.lvl-or { background: color-mix(in srgb, #f2c94c 22%, transparent); color: #f2c94c; }
+.lvl-elite { background: color-mix(in srgb, #2ec4b6 22%, transparent); color: #4fe0d2; }
+.lvl-win { background: color-mix(in srgb, #2ee59d 24%, transparent); color: #2ee59d; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .lvl-bronze { color: #8a5320; } :root:not([data-theme="dark"]) .lvl-argent { color: #5b6470; } :root:not([data-theme="dark"]) .lvl-or { color: #8a6a00; } :root:not([data-theme="dark"]) .lvl-elite { color: #127a70; } :root:not([data-theme="dark"]) .lvl-win { color: #0b7a4b; } }
+.streak-chip { margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; background: color-mix(in srgb, #f2994a 20%, transparent); color: #f2994a; }
+
+.medal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.medal { --h: var(--p-now); position: relative; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--h) 45%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--h) 24%, var(--surface)), color-mix(in srgb, var(--h) 6%, var(--surface))); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-width: 0; -webkit-appearance: none; appearance: none; transition: transform .15s; }
+.medal:active { transform: scale(.97); }
+.medal:disabled { opacity: .4; cursor: default; }
+.medal.now { --h: #2ee59d; }
+.medal.on { box-shadow: 0 0 0 2px var(--h); }
+.medal-d { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--h) 70%, var(--text)); }
+.medal-t { font-size: clamp(20px, 5.8vw, 26px); line-height: 1.05; white-space: nowrap; }
+.medal-tag { margin-top: 3px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #f2c94c; }
+.fold-card, .fold-head { display: block; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.fold-head { padding: 0; border: 0; background: none; }
+.pace-strip, .zone-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.pace-strip span, .zone-strip span { display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--c) 20%, var(--surface)); border-top: 3px solid var(--c); min-width: 0; }
+.pace-strip small, .zone-strip small { font-size: 11px; color: var(--muted); font-weight: 700; }
+.pace-strip b { font-size: 18px; }
+.zone-strip b { font-size: 14px; color: var(--c); }
