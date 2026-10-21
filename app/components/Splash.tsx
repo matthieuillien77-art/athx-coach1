@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Écran d'ouverture : logo + définition et étymologie de σθένος.
@@ -8,7 +8,14 @@ import { useEffect, useState } from "react";
  * Une fois par lancement de l'app ; un tap passe directement.
  */
 export default function Splash() {
-  const [state, setState] = useState<"show" | "zoom" | "gone">("show");
+  const [state, setRaw] = useState<"show" | "zoom" | "gone">("show");
+  const over = useRef(false);
+  // une fois partie, la page d'ouverture ne revient jamais (avant : un tap la fermait, puis le minuteur des 6 s la relançait)
+  const setState = (s: "show" | "zoom" | "gone") => {
+    if (over.current) return;
+    if (s === "gone") over.current = true;
+    setRaw(s);
+  };
   useEffect(() => {
     let seen = false;
     try { seen = sessionStorage.getItem("sthenos-splash") === "1"; sessionStorage.setItem("sthenos-splash", "1"); } catch { /* ignore */ }
@@ -18,9 +25,15 @@ export default function Splash() {
     const t2 = setTimeout(() => setState("gone"), reduce ? 5800 : 6750);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
+  useEffect(() => {
+    if (state !== "zoom") return;
+    const t = setTimeout(() => setState("gone"), 900); // filet de sécurité si l'animation ne se termine pas
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
   if (state === "gone") return null;
   return (
-    <div className={`splash ${state}`} aria-hidden onClick={() => setState("zoom")}
+    <div className={`splash ${state}`} aria-hidden onClick={() => { if (state === "show") setState("zoom"); }}
       onAnimationEnd={(e) => { if (e.animationName === "splash-bg-out") setState("gone"); }}>
       <img src="/icons/icon-512.png?v=4" alt="" width={104} height={104} className="splash-mark" />
       <div className="splash-text">
