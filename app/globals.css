@@ -884,7 +884,8 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 
 /* ── Cartes du jour : toutes de la même taille ── */
 .deck .day-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.deck .day-meta > span { flex: none; }
+.deck .day-meta > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck .day-meta > .kind-dot { flex: none; }
 .deck .today-chip { min-height: 32px; height: 32px; padding: 0 10px; font-size: 12px; }
 .deck .day-mini h2.display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck .done-strip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
