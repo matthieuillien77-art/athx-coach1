@@ -810,3 +810,24 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .strava-sync-row .strava-btn { width: 100%; border-radius: var(--radius); padding: 8px 14px 8px 8px; }
 .strava-sync-row .strava-txt small { max-width: none; }
 .deck a, .deck img { -webkit-user-drag: none; user-select: none; }
+
+/* ── Progrès : deux onglets en cartes ─── */
+.p-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.p-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-width: 0; transition: border-color .2s, background .2s, opacity .2s; opacity: .62; }
+.p-tab.on { opacity: 1; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--surface)); box-shadow: inset 0 3px 0 var(--k); }
+.p-tab .eyebrow { color: var(--k); }
+.p-tab-num { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 34px; line-height: 1; }
+.p-tab-num small { font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--muted); }
+.p-dots { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 12px; color: var(--faint, var(--muted)); }
+.p-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.p-dots i.on { background: var(--text); }
+.p-dots span { margin-left: 6px; }
+.chart .bar.ton, .progres .chart .bar.ton { fill: var(--k-force); opacity: .55; }
+.chart .bar.ton.now, .progres .chart .bar.ton.now { opacity: 1; }
+
+/* ── Accueil : accès rapide en ligne d'icônes ── */
+.hub-mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 18px; }
+.hub-mini-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px; border-radius: var(--radius); color: var(--muted); text-decoration: none; min-width: 0; }
+.hub-mini-tile .hub-ic { width: 40px; height: 40px; }
+.hub-mini-tile small { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.swipe-dots + * + * + .motiv-line, .swipe-dots ~ .motiv-line { margin-top: 22px; }

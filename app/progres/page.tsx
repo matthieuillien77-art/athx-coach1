@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatShort } from "@/lib/dates";
 import { testComp } from "@/lib/program";
 import { goalStatus, LIFTS, maxSeries, priorityLift, weeklyStats, type GoalState } from "@/lib/progress";
 import { update, useData } from "@/lib/store";
 import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
-import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
+import { LiftChart, RpeChart, TonnageChart, WeeksChart } from "../components/Charts";
+import { weeklyTonnage } from "@/lib/volume";
+import { runWeeks } from "@/lib/run-profile";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
 import FootStats from "../components/FootStats";
 import { WeightSection } from "../components/Weight";
 import LiftLab from "../components/LiftLab";
-import RunCardio from "../components/RunCardio";
+import RunCardio, { KmCard } from "../components/RunCardio";
 import TopBar from "../components/TopBar";
 
 const STATE: Record<GoalState, { label: string; cls: "now" | "goal" | "down" | "past" }> = {
@@ -27,9 +29,21 @@ const STATE: Record<GoalState, { label: string; cls: "now" | "goal" | "down" | "
 
 const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
+type Tab = "salle" | "run";
+const TAB_KEY = "sthenos-progres-tab";
+
 export default function ProgresPage() {
   const data = useData();
   const today = useToday();
+  const [tab, setTabRaw] = useState<Tab>("salle");
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    try { const t = localStorage.getItem(TAB_KEY); if (t === "run" || t === "salle") setTabRaw(t); } catch { /* ignore */ }
+  }, []);
+  const setTab = (t: Tab) => {
+    setTabRaw(t);
+    try { localStorage.setItem(TAB_KEY, t); } catch { /* ignore */ }
+  };
   if (!today) return <TopBar />;
 
   const prio = priorityLift(data, today);
@@ -37,19 +51,117 @@ export default function ProgresPage() {
   const done = data.sessions.filter((s) => s.source !== "strava").length;
   const last4 = weeks.slice(-4);
   const avg4 = last4.reduce((t, w) => t + w.sessions, 0) / 4;
+  const ton = weeklyTonnage(data, today, 12);
+  const tonNow = ton[ton.length - 1]?.kg ?? 0;
+  const run = runWeeks(data, today, 12);
+  const kmNow = (run[run.length - 1]?.km ?? 0) + (run[run.length - 1]?.footKm ?? 0);
+  const fmtT = (kg: number) => (kg / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+
+  // glisser à gauche / à droite sur le contenu pour changer d'onglet
+  const onTouchStart = (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const t0 = touch.current;
+    touch.current = null;
+    if (!t0 || (e.target as HTMLElement).closest(".chart, input, textarea, .deck")) return;
+    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) setTab(dx < 0 ? "run" : "salle");
+  };
 
   return (
     <div className="progres">
       <TopBar />
       <div className="eyebrow">Progrès</div>
       <h1 className="display" style={{ marginTop: 6 }}>Ta progression</h1>
-      <div className="p-legend" aria-label="Code couleur">
-        <span className="p-past-c"><i style={{ background: "var(--p-past)" }} />Passé</span>
-        <span className="p-now-c"><i style={{ background: "var(--p-now)" }} />Évolution</span>
-        <span className="p-goal-c"><i style={{ background: "var(--p-goal)" }} />Objectif</span>
+
+      <div className="p-tabs" role="tablist" aria-label="Partie des progrès">
+        <button role="tab" aria-selected={tab === "salle"} className={`p-tab ${tab === "salle" ? "on" : ""}`} onClick={() => setTab("salle")}
+          style={{ ["--k" as string]: "var(--k-force)" }}>
+          <span className="eyebrow">Salle &amp; force</span>
+          <span className="p-tab-num">{fmtT(tonNow)}<small> t</small></span>
+          <span className="caption muted">soulevées cette semaine</span>
+        </button>
+        <button role="tab" aria-selected={tab === "run"} className={`p-tab ${tab === "run" ? "on" : ""}`} onClick={() => setTab("run")}
+          style={{ ["--k" as string]: "var(--k-endurance)" }}>
+          <span className="eyebrow">Run</span>
+          <span className="p-tab-num">{kmNow.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> km</small></span>
+          <span className="caption muted">course + foot cette semaine</span>
+        </button>
+      </div>
+      <div className="p-dots" aria-hidden><i className={tab === "salle" ? "on" : ""} /><i className={tab === "run" ? "on" : ""} /><span>Glisse pour changer</span></div>
+
+      <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} role="tabpanel">
+      {tab === "salle" ? (
+        <>
+          <div className="p-legend" aria-label="Code couleur">
+            <span className="p-past-c"><i style={{ background: "var(--p-past)" }} />Passé</span>
+            <span className="p-now-c"><i style={{ background: "var(--p-now)" }} />Évolution</span>
+            <span className="p-goal-c"><i style={{ background: "var(--p-goal)" }} />Objectif</span>
+          </div>
+
+          <h2 className="display section-title">Tes lifts ATHX</h2>
+          <div className="stack">
+            {LIFTS.map((l) => (
+              <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
+            ))}
+          </div>
+
+          <h2 className="display section-title">Volume soulevé</h2>
+          <div className="card">
+            <div className="item-name">Tonnage par semaine</div>
+            <p className="faint" style={{ fontSize: 12, margin: "2px 0 8px" }}>
+              Charge × reps × séries, en tonnes, sur tout ce que tu notes avec une charge.
+            </p>
+            {ton.some((w) => w.kg > 0) ? <TonnageChart weeks={ton} /> : (
+              <p className="muted" style={{ fontSize: 14 }}>Note tes charges et tes reps pendant les séances pour voir ton volume.</p>
+            )}
+          </div>
+
+          <h2 className="display section-title">Haltéro &amp; force</h2>
+          <ExerciseList data={data} today={today} />
+
+          <h2 className="display section-title">Régularité</h2>
+          <div className="grid2" style={{ marginBottom: 12 }}>
+            <div className="count">
+              <div className="eyebrow">Séances validées</div>
+              <div className="value" style={{ marginTop: 6 }}>{done}</div>
+            </div>
+            <div className="count">
+              <div className="eyebrow">Moyenne / sem. (4 sem.)</div>
+              <div className="value" style={{ marginTop: 6 }}>{fr(avg4)}</div>
+            </div>
+          </div>
+          <div className="card">
+            <div className="eyebrow" style={{ marginBottom: 8 }}>Séances par semaine · 12 semaines</div>
+            <WeeksChart weeks={weeks} />
+          </div>
+          <div className="card">
+            <div className="eyebrow" style={{ marginBottom: 2 }}>Difficulté moyenne (RPE)</div>
+            <p className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>
+              La zone rouge (8 à 10) plusieurs semaines de suite, c&apos;est le signal pour lever le pied.
+            </p>
+            {weeks.some((w) => w.avgRpe !== null) ? <RpeChart weeks={weeks} /> : (
+              <p className="muted" style={{ fontSize: 14 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
+            )}
+          </div>
+
+          <h2 className="display section-title">Poids</h2>
+          <WeightSection data={data} today={today} />
+
+          <Ambitions data={data} />
+        </>
+      ) : (
+        <>
+          <div style={{ height: 8 }} />
+          <KmCard data={data} today={today} />
+          <h2 className="display section-title">Course &amp; cardio</h2>
+          <RunCardio data={data} today={today} />
+          <h2 className="display section-title">Foot</h2>
+          <FootStats data={data} today={today} />
+        </>
+      )}
       </div>
 
-      <div className="grid2" style={{ marginTop: 16 }}>
+      <div className="grid2" style={{ marginTop: 20 }}>
         <Link href="/journal" className="card between" style={{ margin: 0 }}>
           <div style={{ minWidth: 0 }}>
             <div className="item-name">Journal</div>
@@ -65,58 +177,6 @@ export default function ProgresPage() {
           <IconChevron size={18} />
         </Link>
       </div>
-
-      <h2 className="display section-title">Tes lifts ATHX</h2>
-      <p className="muted" style={{ fontSize: 14, margin: "0" }}>
-        Note tes séances (même anciennes) : ton max théorique est calculé avec plusieurs formules ou par le coach IA,
-        et toutes les charges du programme se calent dessus. Le lift le plus en retard sur son objectif reçoit des séries bonus.
-      </p>
-
-      <div className="stack" style={{ marginTop: 16 }}>
-        {LIFTS.map((l) => (
-          <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
-        ))}
-      </div>
-
-      <h2 className="display section-title">Haltéro &amp; force</h2>
-      <ExerciseList data={data} today={today} />
-
-
-      <h2 className="display section-title">Course &amp; cardio</h2>
-      <RunCardio data={data} today={today} />
-
-      <h2 className="display section-title">Foot</h2>
-      <FootStats data={data} today={today} />
-
-      <h2 className="display section-title">Poids</h2>
-      <WeightSection data={data} today={today} />
-
-      <h2 className="display section-title">Régularité</h2>
-      <div className="grid2" style={{ marginBottom: 12 }}>
-        <div className="count">
-          <div className="eyebrow">Séances validées</div>
-          <div className="value" style={{ marginTop: 6 }}>{done}</div>
-        </div>
-        <div className="count">
-          <div className="eyebrow">Moyenne / sem. (4 sem.)</div>
-          <div className="value" style={{ marginTop: 6 }}>{fr(avg4)}</div>
-        </div>
-      </div>
-      <div className="card">
-        <div className="eyebrow" style={{ marginBottom: 8 }}>Séances par semaine · 12 semaines</div>
-        <WeeksChart weeks={weeks} />
-      </div>
-      <div className="card">
-        <div className="eyebrow" style={{ marginBottom: 2 }}>Difficulté moyenne (RPE)</div>
-        <p className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>
-          La zone rouge (8 à 10) plusieurs semaines de suite, c'est le signal pour lever le pied.
-        </p>
-        {weeks.some((w) => w.avgRpe !== null) ? <RpeChart weeks={weeks} /> : (
-          <p className="muted" style={{ fontSize: 14 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
-        )}
-      </div>
-
-      <Ambitions data={data} />
     </div>
   );
 }

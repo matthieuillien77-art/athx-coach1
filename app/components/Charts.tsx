@@ -207,3 +207,40 @@ export function EfficiencyChart({ points }: { points: { month: string; value: nu
     </svg>
   );
 }
+
+/** Tonnage par semaine (charge × reps × séries), en tonnes. */
+export function TonnageChart({ weeks }: { weeks: { monday: string; kg: number; days: number }[] }) {
+  const H = 120, L = 30, R = 4, T = 14, B = 20;
+  const t = (kg: number) => kg / 1000;
+  const max = Math.max(1, ...weeks.map((w) => t(w.kg)));
+  const top = max <= 5 ? Math.ceil(max) : Math.ceil(max / 5) * 5;
+  const bw = (W - L - R) / weeks.length;
+  const y = (v: number) => T + (1 - v / top) * (H - T - B);
+  const fmt = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Tonnage soulevé par semaine">
+      {[0, top / 2, top].map((v) => (
+        <g key={v}>
+          <line className="grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} />
+          <text x={L - 6} y={y(v) + 4} textAnchor="end">{fmt(v)}</text>
+        </g>
+      ))}
+      {weeks.map((w, i) => (
+        <g key={w.monday}>
+          {w.kg > 0 && (
+            <rect className={`bar ton ${i === weeks.length - 1 ? "now" : ""}`} x={L + i * bw + 3} y={y(t(w.kg))}
+              width={bw - 6} height={y(0) - y(t(w.kg))} rx={3}>
+              <title>{`Semaine du ${formatShort(w.monday)} : ${fmt(t(w.kg))} t sur ${w.days} séance(s)`}</title>
+            </rect>
+          )}
+          {w.kg > 0 && i === weeks.length - 1 && (
+            <text x={L + i * bw + bw / 2} y={y(t(w.kg)) - 3} textAnchor="middle" className="bar-val">{fmt(t(w.kg))}</text>
+          )}
+          {(i === 0 || i === weeks.length - 1 || i % 3 === 0) && (
+            <text x={L + i * bw + bw / 2} y={H - 4} textAnchor="middle">{formatShort(w.monday).replace(/\.$/, "")}</text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}

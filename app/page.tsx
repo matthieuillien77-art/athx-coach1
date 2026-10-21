@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
-import { weeklyStreak } from "@/lib/streak";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
-import { IconBarbell, IconCalendar, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconTests, IconUser } from "./components/Icons";
+import { IconBarbell, IconCamera, IconCheck, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
 import ProgramProgress from "./components/ProgramProgress";
 import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
 import { itemKey } from "./components/LiveSession";
@@ -15,9 +14,7 @@ import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
 import Postpone from "./components/Postpone";
 import { WeighCard } from "./components/Weight";
-import FootMatch from "./components/FootMatch";
 import StravaSyncButton from "./components/StravaSyncButton";
-import { LIFTS } from "@/lib/progress";
 import { motivationIndex, motivations } from "@/lib/quotes";
 import { fmtPace } from "@/lib/run-profile";
 import { fmtDuration } from "@/lib/run-records";
@@ -259,21 +256,19 @@ function MotivationLine({ today }: { today: string }) {
 /** Raccourcis vers tout le reste de l'app. */
 function Hub() {
   const tiles = [
-    { href: "/programme", label: "Programme", sub: "Blocs et cycle", Icon: IconCalendar, k: "endurance" },
-    { href: "/coach?mode=seance", label: "Dicter", sub: "Ma séance au coach", Icon: IconCoach, k: "force" },
-    { href: "/coach?mode=seance&photo=1", label: "Photo", sub: "Écran d'ergo, montre", Icon: IconCamera, k: "mixte" },
-    { href: "/coach?mode=idee", label: "Idée", sub: "Avis du coach", Icon: IconSpark, k: "test" },
-    { href: "/progres", label: "Progrès", sub: "Max, courses, records", Icon: IconTests, k: "mobilite" },
-    { href: "/journal", label: "Journal", sub: "Toutes mes séances", Icon: IconJournal, k: "competition" },
-    { href: "/tests", label: "Tests", sub: "Mes résultats", Icon: IconBarbell, k: "repos" },
-    { href: "/reglages", label: "Profil", sub: "Strava, sauvegarde", Icon: IconUser, k: "mixte" },
+    { href: "/coach?mode=seance", label: "Dicter", Icon: IconCoach, k: "force" },
+    { href: "/coach?mode=seance&photo=1", label: "Photo", Icon: IconCamera, k: "mixte" },
+    { href: "/coach?mode=idee", label: "Idée", Icon: IconSpark, k: "test" },
+    { href: "/journal", label: "Journal", Icon: IconJournal, k: "competition" },
+    { href: "/tests", label: "Tests", Icon: IconBarbell, k: "repos" },
+    { href: "/reglages", label: "Profil", Icon: IconUser, k: "endurance" },
   ] as const;
   return (
-    <nav className="hub" aria-label="Accès rapide">
-      {tiles.map(({ href, label, sub, Icon, k }) => (
-        <Link key={label} href={href} className="hub-tile" style={{ ["--k" as string]: `var(--k-${k})` }}>
-          <span className="hub-ic"><Icon size={20} /></span>
-          <span className="hub-txt"><b>{label}</b><small>{sub}</small></span>
+    <nav className="hub-mini" aria-label="Accès rapide">
+      {tiles.map(({ href, label, Icon, k }) => (
+        <Link key={label} href={href} className="hub-mini-tile" style={{ ["--k" as string]: `var(--k-${k})` }}>
+          <span className="hub-ic"><Icon size={18} /></span>
+          <small>{label}</small>
         </Link>
       ))}
     </nav>
@@ -310,60 +305,31 @@ function StravaQuestions({ data, today }: { data: Data; today: string }) {
   );
 }
 
-/** Où j'en suis : mes trois lifts face à mes objectifs + la semaine en cours. */
-function Progress({ data, today }: { data: Data; today: string }) {
-  const streak = weeklyStreak(data, today);
+/** Activités Strava du jour : une carte par activité. */
+function TodayStrava({ data, today }: { data: Data; today: string }) {
+  const acts = data.sessions.filter((s) => s.source === "strava" && s.strava && s.date === today)
+    .sort((a, b) => (a.strava!.time ?? "").localeCompare(b.strava!.time ?? ""));
+  if (!acts.length) return null;
   return (
-    <Link href="/progres" className="card prog-card">
-      <div className="between">
-        <span className="eyebrow">Ma progression</span>
-        <span className="row" style={{ gap: 4 }}><span className="caption muted">Progrès</span><IconChevron size={16} /></span>
-      </div>
-      <div className="stack" style={{ gap: 12, marginTop: 12 }}>
-        {LIFTS.map((l) => {
-          const cur = data.maxes[l.key];
-          const goal = data.goals[l.key]?.target;
-          const pct = cur && goal ? Math.min(100, (cur / goal) * 100) : cur ? 100 : 0;
-          return (
-            <div key={l.key}>
-              <div className="between" style={{ gap: 8 }}>
-                <span className="text-sm" style={{ fontWeight: 600 }}>{l.short}</span>
-                <span className="text-sm"><b className="num" style={{ fontSize: 18 }}>{cur ? cur.toLocaleString("fr-FR") : "–"}</b>
-                  {goal ? <span className="faint"> / {goal.toLocaleString("fr-FR")} kg</span> : <span className="faint"> kg</span>}</span>
-              </div>
-              <div className="progress" style={{ marginTop: 6 }}><span style={{ width: `${pct}%` }} /></div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="between" style={{ marginTop: 16, gap: 10 }}>
-        <span className="text-sm">Cette semaine <b>{streak.current.done}/{streak.current.planned}</b></span>
-        <span className="text-sm">Série <b>{streak.weeks} sem.</b></span>
-      </div>
-      <div className="streak" aria-label="Huit dernières semaines">
-        {streak.marks.map((m) => <i key={m.monday} className={m.mark} title={m.monday} />)}
-      </div>
-    </Link>
+    <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+      {acts.map((act) => <StravaActivityCard key={act.id} act={act} />)}
+    </div>
   );
 }
 
-/** Dernière activité Strava. */
-function LastStrava({ data }: { data: Data }) {
-  const last = data.sessions.filter((s) => s.source === "strava" && s.strava)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
-  if (!last?.strava) return null;
-  const st = last.strava;
+function StravaActivityCard({ act }: { act: Data["sessions"][number] }) {
+  const st = act.strava!;
   const km = st.distanceM / 1000;
   const isRun = /Run/.test(st.sport);
-  const d = toDate(last.date);
+  const sport = SPORT[st.sport] ?? st.sport;
   return (
-    <Link href="/progres" className="card strava-last">
+    <Link href={`/seance?date=${act.date}`} className="card strava-last">
       <div className="between" style={{ gap: 8 }}>
-        <span className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />Dernière activité Strava</span>
-        <span className="caption muted">{WD[d.getUTCDay()]} {d.getUTCDate()} {MONTHS[d.getUTCMonth()]}</span>
+        <span className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />Strava aujourd&apos;hui</span>
+        <span className="caption muted">{st.time ? st.time.replace(":", "h") : sport}</span>
       </div>
-      <div className="item-name" style={{ marginTop: 8 }}>{last.title}</div>
-      {(SPORT[st.sport] ?? st.sport) !== last.title && <div className="caption muted">{SPORT[st.sport] ?? st.sport}</div>}
+      <div className="item-name" style={{ marginTop: 8 }}>{act.title}</div>
+      {sport !== act.title && <div className="caption muted">{sport}</div>}
       <div className="strava-stats">
         {km > 0.1 && <div><b>{km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</b><small>km</small></div>}
         <div><b>{fmtDuration(st.movingTimeS)}</b><small>durée</small></div>
@@ -387,9 +353,6 @@ export default function TodayPage() {
   return (
     <>
       <TopBar />
-      <MotivationLine today={today} />
-      <ProgramProgress data={data} today={today} />
-      <div className="strava-sync-row"><StravaSyncButton /></div>
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} />
       <div className="swipe-dots" aria-hidden>
@@ -400,12 +363,12 @@ export default function TodayPage() {
       <StravaQuestions data={data} today={today} />
       <WeighCard data={data} today={today} />
 
-      <h2 className="display section-title">Accès rapide</h2>
-      <Hub />
+      <MotivationLine today={today} />
+      <ProgramProgress data={data} today={today} />
+      <div className="strava-sync-row"><StravaSyncButton /></div>
+      <TodayStrava data={data} today={today} />
 
-      <div style={{ height: 12 }} />
-      <Progress data={data} today={today} />
-      <LastStrava data={data} />
+      <Hub />
     </>
   );
 }

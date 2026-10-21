@@ -127,11 +127,6 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
         ))}
       </div>
 
-      <div className="card">
-        <div className="item-name">Kilomètres courus par semaine</div>
-        <KmLegend weeks={runWeeks(data, today, 12)} />
-        <KmChart weeks={runWeeks(data, today, 12)} />
-      </div>
 
       {eff.length >= 2 && (
         <div className="card">
@@ -157,6 +152,18 @@ function KmLegend({ weeks }: { weeks: ReturnType<typeof runWeeks> }) {
       {last && last.km + last.footKm > 0 && (
         <span>Cette semaine : <b style={{ color: "var(--text)" }}>{fmt(last.km + last.footKm)} km</b>{last.footKm ? ` dont ${fmt(last.footKm)} au foot` : ""}</span>
       )}
+    </div>
+  );
+}
+
+/** Km par semaine : course + foot empilés. */
+export function KmCard({ data, today }: { data: AppData; today: string }) {
+  const weeks = runWeeks(data, today, 12);
+  return (
+    <div className="card">
+      <div className="item-name">Kilomètres par semaine</div>
+      <KmLegend weeks={weeks} />
+      <KmChart weeks={weeks} />
     </div>
   );
 }
