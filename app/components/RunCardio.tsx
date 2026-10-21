@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { aerobicEfficiency, fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary, runWeeks } from "@/lib/run-profile";
 import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
-import { bestEfforts, fmtDuration, fmtPaceKm, racePredictions, RACE_DISTANCES } from "@/lib/run-records";
+import { bestEfforts, fmtDuration, fmtPaceKm, racePredictions, RACE_DISTANCES, type Prediction } from "@/lib/run-records";
 import { formatShort } from "@/lib/dates";
 import { EfficiencyChart, KmChart } from "./Charts";
 
 export default function RunCardio({ data, today }: { data: AppData; today: string }) {
+  const [openPred, setOpenPred] = useState<number | null>(null);
   const sum = runSummary(data, today);
   const paces = runPaces(data, today);
   const z = hrZonesBpm(data);
@@ -57,21 +59,21 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
           </p>
           <div className="race-grid race-now">
             {pred.preds.map((p) => (
-              <div key={p.distance} className="race">
+              <button key={p.distance} type="button" className={`race race-btn ${openPred === p.distance ? "on" : ""}`}
+                aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
                 <span className="eyebrow">{km(p.distance)}</span>
                 <span className="num race-time">{fmtDuration(p.timeS)}</span>
                 <span className="caption faint">{fmtPaceKm(p.timeS, p.distance)}</span>
-              </div>
+              </button>
             ))}
           </div>
+          {(() => {
+            const p = pred.preds.find((x) => x.distance === openPred);
+            if (!p) return <p className="caption faint" style={{ margin: "8px 0 0" }}>Touche une distance pour voir le détail.</p>;
+            return <PredDetail p={p} best={best.find((x) => x.distance === p.distance)} />;
+          })()}
         </div>
       )}
-
-      <div className="grid3">
-        <div className="count"><div className="eyebrow">Km / sem.</div><div className="value" style={{ marginTop: 6 }}>{sum.km4.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</div><div className="faint" style={{ fontSize: 12 }}>4 dernières sem.</div></div>
-        <div className="count"><div className="eyebrow">Plus longue</div><div className="value" style={{ marginTop: 6 }}>{sum.longest4Km.toLocaleString("fr-FR")}</div><div className="faint" style={{ fontSize: 12 }}>km, 4 sem.</div></div>
-        <div className="count"><div className="eyebrow">Total</div><div className="value" style={{ marginTop: 6 }}>{sum.total}</div><div className="faint" style={{ fontSize: 12 }}>{sum.totalKm.toLocaleString("fr-FR")} km</div></div>
-      </div>
 
       <div className="card">
         <div className="between">
@@ -164,6 +166,45 @@ export function KmCard({ data, today }: { data: AppData; today: string }) {
       <div className="item-name">Kilomètres par semaine</div>
       <KmLegend weeks={weeks} />
       <KmChart weeks={weeks} />
+    </div>
+  );
+}
+
+/** Détail d'une perf théorique : allure, vitesse, temps de passage, écart au record, courses de référence. */
+function PredDetail({ p, best }: { p: Prediction; best?: { timeS: number; session: { date: string } } }) {
+  const perKm = p.timeS / (p.distance / 1000);
+  const kmh = (p.distance / 1000) / (p.timeS / 3600);
+  const n = Math.floor(p.distance / 1000);
+  const marks = n <= 5 ? Array.from({ length: n }, (_, i) => i + 1) : n <= 10 ? [1, 2, 3, 5, 8, 10].filter((k) => k <= n) : [5, 10, 15, 21.1, 30, 42.2].filter((k) => k <= p.distance / 1000);
+  const gap = best ? p.timeS - best.timeS : null;
+  return (
+    <div className="pred-detail">
+      <div className="pred-row">
+        <div><span className="eyebrow">Allure</span><b className="num">{fmtPaceKm(p.timeS, p.distance)}</b></div>
+        <div><span className="eyebrow">Vitesse</span><b className="num">{kmh.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> km/h</small></b></div>
+        <div><span className="eyebrow">Record</span><b className={`num ${gap !== null && gap < 0 ? "p-now-c" : ""}`}>{best ? fmtDuration(best.timeS) : "–"}</b></div>
+      </div>
+      {gap !== null && (
+        <p className="caption muted" style={{ margin: "8px 0 0" }}>
+          {gap < 0 ? `Ta forme actuelle vaut ${fmtDuration(-gap)} de mieux que ton record (${formatShort(best!.session.date)}).`
+            : `À ${fmtDuration(gap)} de ton record du ${formatShort(best!.session.date)}.`}
+        </p>
+      )}
+      {marks.length > 0 && (
+        <>
+          <div className="eyebrow" style={{ marginTop: 12 }}>Temps de passage</div>
+          <div className="pred-splits">
+            {marks.map((k) => <span key={k}><small>{String(k).replace(".", ",")} km</small><b className="num">{fmtDuration(perKm * k)}</b></span>)}
+          </div>
+        </>
+      )}
+      <div className="eyebrow" style={{ marginTop: 12 }}>Calculé à partir de</div>
+      {p.from.map((r, i) => (
+        <div key={i} className="item" style={{ padding: "6px 0" }}>
+          <span style={{ minWidth: 0 }}>{r.title} · {formatShort(r.date)}</span>
+          <span className="faint" style={{ whiteSpace: "nowrap" }}>{(r.distanceM / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} km en {fmtDuration(r.timeS)}</span>
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { formatShort } from "@/lib/dates";
 import { footStats } from "@/lib/foot";
 import type { AppData } from "@/lib/types";
@@ -8,6 +11,7 @@ const fr = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigi
 /** Tes matchs de foot (Strava) : le dernier comparé à ta moyenne, et la charge match après match. */
 export default function FootStats({ data, today }: { data: AppData; today: string }) {
   const f = footStats(data, today);
+  const [open, setOpen] = useState(false);
   if (!f) {
     return (
       <div className="card"><p className="muted" style={{ margin: 0, fontSize: 14 }}>
@@ -21,6 +25,14 @@ export default function FootStats({ data, today }: { data: AppData; today: strin
   const y = (v: number) => H - (v / top) * (H - 14);
   return (
     <div className="stack">
+      <button type="button" className="card foot-last" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <div className="between">
+          <span className="item-name">Dernier match · {formatShort(f.last.date)}</span>
+          <span className="lift-more">{open ? "Masquer" : "Détails"} <span aria-hidden>{open ? "▴" : "▾"}</span></span>
+        </div>
+        <FootMatch data={data} activity={f.last} compact />
+      </button>
+      {open && <>
       <FootMatch data={data} activity={f.last} />
       <div className={`notice ${ratio >= 1.3 ? "err" : "ok"}`}>
         <b>Charge {f.lastLoad}</b> (moyenne {f.avgLoad}) ·{" "}
@@ -50,6 +62,7 @@ export default function FootStats({ data, today }: { data: AppData; today: strin
         <div className="count"><div className="eyebrow">Intensité</div><div className="value" style={{ marginTop: 6 }}>{f.avgHrPct ?? "–"}</div><div className="faint" style={{ fontSize: 12 }}>% FC max moy.</div></div>
         <div className="count"><div className="eyebrow">Pointe max</div><div className="value" style={{ marginTop: 6 }}>{f.topSpeedKmh ? fr(f.topSpeedKmh) : "–"}</div><div className="faint" style={{ fontSize: 12 }}>km/h</div></div>
       </div>
+      </>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { goalStatus, LIFTS, maxSeries, priorityLift, weeklyStats, type GoalState
 import { update, useData } from "@/lib/store";
 import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
-import { LiftChart, RpeChart, TonnageChart, WeeksChart } from "../components/Charts";
+import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { weeklyTonnage } from "@/lib/volume";
 import { runWeeks } from "@/lib/run-profile";
 import { IconChevron, IconLaurel } from "../components/Icons";
@@ -105,17 +105,6 @@ export default function ProgresPage() {
             ))}
           </div>
 
-          <h2 className="display section-title">Volume soulevé</h2>
-          <div className="card">
-            <div className="item-name">Tonnage par semaine</div>
-            <p className="faint" style={{ fontSize: 12, margin: "2px 0 8px" }}>
-              Charge × reps × séries, en tonnes, sur tout ce que tu notes avec une charge.
-            </p>
-            {ton.some((w) => w.kg > 0) ? <TonnageChart weeks={ton} /> : (
-              <p className="muted" style={{ fontSize: 14 }}>Note tes charges et tes reps pendant les séances pour voir ton volume.</p>
-            )}
-          </div>
-
           <h2 className="display section-title">Haltéro &amp; force</h2>
           <ExerciseList data={data} today={today} />
 
@@ -187,6 +176,7 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
   const goal = data.goals[liftKey];
   const current = data.maxes[liftKey];
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   // record récent : le dernier max enregistré est le plus haut jamais atteint (moins de 3 semaines)
   const hist = data.maxHistory.filter((h) => h.key === liftKey);
   const lastH = hist[hist.length - 1];
@@ -194,7 +184,8 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
     && lastH.value > hist[0].value && (Date.parse(today) - Date.parse(lastH.date)) / 864e5 <= 21;
 
   return (
-    <div className="card" style={priority ? { borderColor: "var(--accent)" } : undefined}>
+    <div className={`card lift-card ${open ? "open" : ""}`} style={priority ? { borderColor: "var(--accent)" } : undefined}>
+      <button type="button" className="lift-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
       <div className="between" style={{ alignItems: "flex-start" }}>
         <div>
           <div className="row" style={{ gap: 8 }}>
@@ -204,7 +195,7 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
           <div className="faint" style={{ fontSize: 12, marginTop: 2 }}>Max d'entraînement</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div className={`load ${record ? "record" : ""}`} style={{ fontSize: 36 }}>
+          <div className={`load ${record ? "record" : ""}`} style={{ fontSize: 30 }}>
             {record && <span className="laurel" style={{ marginRight: 6 }} title="Record"><IconLaurel size={22} /></span>}
             {current ? fr(current) : "–"}<small>kg</small>
           </div>
@@ -232,9 +223,15 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
         );
       })()}
 
+      <div className="lift-foot">
+        {status ? <span className={`chip-state ${STATE[status.state].cls}`}>{STATE[status.state].label}</span> : <span />}
+        <span className="lift-more">{open ? "Masquer" : "Détails"} <span aria-hidden>{open ? "▴" : "▾"}</span></span>
+      </div>
+      </button>
+
+      {open && <>
       {status && (
         <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 10 }}>
-          <span className={`chip-state ${STATE[status.state].cls}`}>{STATE[status.state].label}</span>
           {status.state !== "atteint" && status.current && (
             <span className="muted" style={{ fontSize: 12 }}>
               Il faut <b className="p-goal-c">+{fr(status.neededPerWeek)} kg/sem.</b>
@@ -266,6 +263,7 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
           {goal ? "Modifier l'objectif ou le max" : "Fixer un objectif"}
         </button>
       )}
+      </>}
     </div>
   );
 }

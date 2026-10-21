@@ -10,7 +10,7 @@ import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
-import { clearLive, loadLive, saveLive } from "@/lib/live";
+import { loadLive, saveLive } from "@/lib/live";
 import { setTimerOf } from "@/lib/timing";
 
 type Flat = { key: string; section: string; item: PlanItem };

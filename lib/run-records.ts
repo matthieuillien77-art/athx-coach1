@@ -39,6 +39,8 @@ export function bestEfforts(data: AppData): BestEffort[] {
 export interface Prediction {
   distance: number;
   timeS: number;
+  /** les courses qui ont servi au calcul (les 2 meilleures projections) */
+  from: { date: string; title: string; distanceM: number; timeS: number; est: number }[];
 }
 
 /**
@@ -48,24 +50,26 @@ export interface Prediction {
  */
 export function racePredictions(data: AppData, today: string): { preds: Prediction[]; basedOn: number } | null {
   const from = addDays(today, -90);
-  const refs: { d: number; t: number }[] = [];
+  const refs: { d: number; t: number; date: string; title: string }[] = [];
   for (const s of data.sessions) {
     const st = s.strava;
     if (!st || !ROAD.has(st.sport) || s.date < from || s.date > today) continue;
     if (st.distanceM < 3000 || st.movingTimeS <= 0) continue;
-    refs.push({ d: st.distanceM, t: st.movingTimeS });
+    refs.push({ d: st.distanceM, t: st.movingTimeS, date: s.date, title: s.title });
   }
   for (const t of data.tests) {
-    if (t.testId === "run_3k" && t.date >= from && t.date <= today) refs.push({ d: 3000, t: t.value });
+    if (t.testId === "run_3k" && t.date >= from && t.date <= today) refs.push({ d: 3000, t: t.value, date: t.date, title: "Test 3 km" });
   }
   if (!refs.length) return null;
   const preds = RACE_DISTANCES.map((D) => {
-    const all = refs.map((r) => {
-      const k = D > 21100 ? 1.08 : 1.06;
-      return r.t * Math.pow(D / r.d, k);
-    }).sort((a, b) => a - b);
+    const k = D > 21100 ? 1.08 : 1.06;
+    const all = refs.map((r) => ({ ...r, est: r.t * Math.pow(D / r.d, k) })).sort((a, b) => a.est - b.est);
     const top = all.slice(0, 2);
-    return { distance: D, timeS: top.reduce((a, b) => a + b, 0) / top.length };
+    return {
+      distance: D,
+      timeS: top.reduce((a, b) => a + b.est, 0) / top.length,
+      from: top.map((r) => ({ date: r.date, title: r.title, distanceM: r.d, timeS: r.t, est: r.est })),
+    };
   });
   return { preds, basedOn: refs.length };
 }
