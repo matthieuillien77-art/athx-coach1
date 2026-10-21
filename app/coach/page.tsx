@@ -36,6 +36,9 @@ const MODES: { id: CoachMode; label: string; hint: string; placeholder: string }
   },
 ];
 
+/** Une couleur par mode : séance (rouge force), idée (violet), question (bleu). */
+const MODE_COLOR = { seance: "var(--k-force)", idee: "var(--k-test)", question: "var(--k-endurance)" } as const;
+
 const VERDICT = {
   conforme: { label: "Conforme au plan", color: "var(--accent)" },
   proche: { label: "Proche du plan", color: "var(--test)" },
@@ -116,14 +119,14 @@ export default function CoachPage() {
   }
 
   return (
-    <>
+    <div className="coach" style={{ ["--m" as string]: MODE_COLOR[mode] }}>
       <TopBar />
-      <div className="eyebrow">Coach IA</div>
+      <div className="eyebrow coach-eyebrow">Coach IA</div>
       <h1 className="display" style={{ marginTop: 6 }}>Parle au coach</h1>
 
       <div className="seg" style={{ marginTop: 16 }} role="tablist">
         {MODES.map((x) => (
-          <button key={x.id} className={mode === x.id ? "on" : ""} onClick={() => { setMode(x.id); setCurrent(null); }}>
+          <button key={x.id} className={mode === x.id ? "on" : ""} style={{ ["--m" as string]: MODE_COLOR[x.id] }} onClick={() => { setMode(x.id); setCurrent(null); }}>
             {x.label}
           </button>
         ))}
@@ -132,7 +135,7 @@ export default function CoachPage() {
 
       <CoachCheck configured={configured} />
 
-      <div className="card stack">
+      <div className="card stack coach-form">
         {mode !== "question" && (
           <label className="field">
             <span>Séance du</span>
@@ -154,7 +157,7 @@ export default function CoachPage() {
             onChange={(e) => setText(e.target.value)}
           />
         </label>
-        <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
+        <div className="row coach-tools" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
           <DictationButton value={text} onChange={setText} focusTarget="#coach-text" />
           <PhotoPicker photos={photos} onChange={setPhotos} />
         </div>
@@ -162,7 +165,7 @@ export default function CoachPage() {
           Photo de l&apos;écran du rameur, du SkiErg, du BikeErg, de ta montre ou du tableau de la box : le coach lit les chiffres.
         </p>
         {error && <div className="notice err">{error}</div>}
-        <button className="btn primary block" onClick={ask} disabled={busy || (!text.trim() && !photos.length) || configured === false}>
+        <button className="btn primary block coach-send" onClick={ask} disabled={busy || (!text.trim() && !photos.length) || configured === false}>
           {busy ? "Le coach réfléchit…" : mode === "seance" ? "Analyser ma séance" : mode === "idee" ? "Avoir l'avis du coach" : "Envoyer"}
         </button>
       </div>
@@ -174,7 +177,7 @@ export default function CoachPage() {
           <h2 className="display section-title">Historique</h2>
           <div className="stack">
             {data.coach.filter((e) => e.id !== current?.id).slice(0, 15).map((e) => (
-              <details key={e.id} className="card">
+              <details key={e.id} className="card coach-hist" style={{ ["--m" as string]: MODE_COLOR[e.mode as keyof typeof MODE_COLOR] ?? "var(--accent)" }}>
                 <summary style={{ cursor: "pointer", listStyle: "none" }}>
                   <div className="between">
                     <span className="item-name">{MODES.find((x) => x.id === e.mode)?.label}</span>
@@ -188,7 +191,7 @@ export default function CoachPage() {
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }
 

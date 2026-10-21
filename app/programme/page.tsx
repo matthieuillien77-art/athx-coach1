@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, toDate } from "@/lib/dates";
 import { BLOCKS, blockFor, blockWeeks, sessionFor, testComp, type Block, type PlanSession } from "@/lib/program";
 import { useData } from "@/lib/store";
@@ -26,8 +26,6 @@ export default function ProgrammePage() {
   const current = today ? blockFor(today) : undefined;
   const [open, setOpen] = useState<string | null>(null);
 
-  // le bloc en cours est déplié à l'arrivée
-  useEffect(() => { if (current && open === null) setOpen(current.id); }, [current, open]);
 
   const days = useMemo(() => new Map(BLOCKS.map((b) => [b.id, blockDays(data, b)])), [data]);
 
@@ -38,10 +36,12 @@ export default function ProgrammePage() {
     <>
       <TopBar />
       <div className="eyebrow">Programme</div>
-      <h1 className="display" style={{ marginTop: 6 }}>{testComp(data) ? `${testComp(data)!.name} → Madrid` : "Cap sur Madrid"}</h1>
-
-      <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>Touche un bloc pour voir chaque jour du cycle.</p>
-      <h2 className="display section-title">Les blocs</h2>
+      <h1 className="display prog-title">Les blocs</h1>
+      <div className="prog-goals">
+        {testComp(data) && <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />{testComp(data)!.name} · {formatShort(testComp(data)!.date)}</span>}
+        <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />Madrid · {formatShort(data.settings.madridDate)}</span>
+      </div>
+      <p className="muted" style={{ margin: "10px 0 14px", fontSize: 14 }}>Touche un bloc pour voir chaque jour du cycle.</p>
       <div className="stack">
         {BLOCKS.map((b, i) => {
           const list = days.get(b.id) ?? [];

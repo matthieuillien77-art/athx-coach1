@@ -843,3 +843,21 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .day-card:has(.done-strip) .day-meta .kind-dot { background: var(--ok) !important; }
 .home .motiv-line { margin-bottom: 14px; }
 .home .strava-sync-row { margin-top: 12px; }
+
+/* ── Coach : une couleur par mode ─────── */
+.coach .coach-eyebrow { color: var(--m); }
+.coach .seg { background: color-mix(in srgb, var(--m) 8%, var(--surface-2)); }
+.coach .seg button { transition: background .2s, color .2s; }
+.coach .seg button:not(.on) { color: color-mix(in srgb, var(--m) 60%, var(--muted)); }
+.coach .seg button.on { background: var(--m); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--m) 35%, transparent); }
+.coach .coach-form { border-top: 3px solid var(--m); background: linear-gradient(180deg, color-mix(in srgb, var(--m) 9%, var(--surface)), var(--surface) 45%); }
+.coach .coach-form .field > span:first-child { color: var(--m); font-weight: 700; }
+.coach .coach-form .input:focus { border-color: var(--m); outline: 2px solid color-mix(in srgb, var(--m) 35%, transparent); }
+.coach .coach-tools .btn { border-color: color-mix(in srgb, var(--k-force) 45%, var(--line)); background: color-mix(in srgb, var(--k-force) 12%, var(--surface)); }
+.coach .coach-tools > :nth-child(2) .btn, .coach .coach-tools > .btn:nth-child(2) { border-color: color-mix(in srgb, var(--k-mixte) 45%, var(--line)); background: color-mix(in srgb, var(--k-mixte) 12%, var(--surface)); }
+.coach .coach-send { background: var(--m); border-color: var(--m); color: #fff; }
+.coach .coach-send:disabled { background: color-mix(in srgb, var(--m) 30%, var(--surface-2)); color: color-mix(in srgb, #fff 70%, var(--muted)); opacity: 1; }
+.coach .coach-hist { border-left: 4px solid var(--m); }
+.coach .coach-hist .item-name { color: var(--m); }
+.prog-title { margin-top: 6px; font-size: 40px; }
+.prog-goals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
