@@ -244,15 +244,14 @@ const SPORT: Record<string, string> = {
 
 /** Mot du jour, tout en haut : verset ou phrase d'un grand personnage, en entier. */
 function MotivationLine({ today }: { today: string }) {
+  // une phrase par jour, la même toute la journée (pas de bouton pour en changer)
   const all = motivations();
-  const [i, setI] = useState(() => motivationIndex(today));
-  const m = all[i % all.length];
+  const m = all[motivationIndex(today) % all.length];
   return (
-    <figure className="motiv-line" aria-live="polite">
+    <figure className="motiv-line">
       <blockquote>« {m.text} »</blockquote>
       <figcaption>
-        <span>{m.by ? <>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</> : <span className="faint">Phrase du jour</span>}</span>
-        <button className="motiv-next" onClick={() => setI((x) => x + 1)} aria-label="Une autre phrase">↻</button>
+        <span>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</span>
       </figcaption>
     </figure>
   );

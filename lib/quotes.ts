@@ -29,9 +29,7 @@ export const QUOTES: Quote[] = [
   { author: "Winston Churchill", text: "Ne cédez jamais, jamais, jamais — en rien, grand ou petit.", source: "Harrow School, 1941" },
   { author: "Maréchal Foch", text: "Mon centre cède, ma droite recule, situation excellente, j'attaque.", attribue: true },
   { author: "Jeanne d'Arc", text: "Les hommes d'armes batailleront, et Dieu donnera la victoire.", source: "procès de 1431" },
-  { author: "Antoine de Saint-Exupéry", text: "Ce qui sauve, c'est de faire un pas. Encore un pas.", source: "Terre des hommes" },
   { author: "Georges Clemenceau", text: "Il faut savoir ce que l'on veut. Quand on le sait, il faut avoir le courage de le dire ; quand on le dit, il faut avoir le courage de le faire.", attribue: true },
-  { author: "Muhammad Ali", text: "J'ai détesté chaque minute d'entraînement, mais je me disais : n'abandonne pas, souffre maintenant et vis le reste de ta vie en champion.", attribue: true },
   { author: "Nelson Mandela", text: "Cela semble toujours impossible, jusqu'à ce qu'on le fasse.", attribue: true },
   { author: "Napoléon Ier", text: "La mort n'est rien ; mais vivre vaincu et sans gloire, c'est mourir tous les jours.", attribue: true },
   { author: "Napoléon Ier", text: "On s'engage, et puis on voit.", attribue: true },
@@ -47,73 +45,33 @@ export const QUOTES: Quote[] = [
   { author: "Sénèque", text: "Rien ne me paraît plus malheureux que l'homme à qui il n'est jamais rien arrivé de difficile.", source: "d'après De la Providence, III" },
   { author: "Henri IV", text: "Ralliez-vous à mon panache blanc !", source: "bataille d'Ivry, 1590 (selon la tradition)" },
   { author: "Danton", text: "De l'audace, encore de l'audace, toujours de l'audace.", source: "Assemblée législative, 1792" },
-  { author: "Pierre Corneille", text: "À vaincre sans péril, on triomphe sans gloire.", source: "Le Cid" },
-  { author: "Jean de La Fontaine", text: "Patience et longueur de temps font plus que force ni que rage.", source: "Le Lion et le Rat" },
-  { author: "Jean de La Fontaine", text: "Rien ne sert de courir ; il faut partir à point.", source: "Le Lièvre et la Tortue" },
-  { author: "Buffon", text: "Le génie n'est qu'une plus grande aptitude à la patience.", attribue: true },
-  { author: "Louis Pasteur", text: "Le hasard ne favorise que les esprits préparés.", source: "Lille, 1854" },
   { author: "Victor Hugo", text: "Ceux qui vivent, ce sont ceux qui luttent.", source: "Les Châtiments" },
   { author: "Friedrich Nietzsche", text: "Ce qui ne me tue pas me rend plus fort.", source: "Crépuscule des idoles" },
   { author: "Albert Camus", text: "La lutte elle-même vers les sommets suffit à remplir un cœur d'homme. Il faut imaginer Sisyphe heureux.", source: "Le Mythe de Sisyphe" },
   { author: "Winston Churchill", text: "Nous nous battrons sur les plages, nous nous battrons sur les terrains de débarquement… nous ne nous rendrons jamais.", source: "Chambre des communes, 4 juin 1940" },
   { author: "Winston Churchill", text: "Si vous traversez l'enfer, continuez d'avancer.", attribue: true },
   { author: "Charles de Gaulle", text: "La France a perdu une bataille ! Mais la France n'a pas perdu la guerre !", source: "affiche « À tous les Français », 1940" },
-  { author: "Emil Zátopek", text: "Si tu veux courir, cours un kilomètre. Si tu veux changer ta vie, cours un marathon.", attribue: true },
-  { author: "Eliud Kipchoge", text: "Aucun être humain n'est limité.", source: "Vienne, 2019, après le marathon en moins de 2 h" },
-  { author: "Michael Jordan", text: "J'ai échoué encore et encore dans ma vie. Et c'est pour ça que je réussis.", source: "publicité Nike, 1997" },
-  { author: "Mike Tyson", text: "Tout le monde a un plan, jusqu'à ce qu'il prenne un coup de poing dans la figure.", attribue: true },
-  { author: "Bruce Lee", text: "Je ne crains pas l'homme qui a pratiqué 10 000 coups une fois, mais celui qui a pratiqué un coup 10 000 fois.", attribue: true },
-  { author: "Arnold Schwarzenegger", text: "La force ne vient pas de la victoire. Ce sont tes luttes qui forgent ta force.", attribue: true },
-  { author: "Thomas Edison", text: "Je n'ai pas échoué. J'ai simplement trouvé 10 000 façons qui ne fonctionnent pas.", attribue: true },
   { author: "Nelson Mandela", text: "Je ne perds jamais : soit je gagne, soit j'apprends.", attribue: true },
 ];
 
-/** Phrases de motivation sans auteur, écrites pour la préparation ATHX. */
-export const PHRASES: string[] = [
-  "Personne ne viendra faire tes séances à ta place.",
-  "La discipline, c'est choisir ce que tu veux le plus plutôt que ce que tu veux maintenant.",
-  "Chaque rep compte. Même celle que personne ne voit.",
-  "Tu n'as pas besoin d'envie. Tu as besoin de commencer.",
-  "Le jour de la compétition se gagne aujourd'hui.",
-  "Fatigué ? Parfait : c'est là que l'entraînement commence vraiment.",
-  "Petits progrès chaque jour, grands résultats en mai.",
-  "Ton corps tient plus longtemps que ce que ta tête te raconte.",
-  "Pas de raccourci. Juste du travail bien fait, jour après jour.",
-  "La régularité bat le talent quand le talent ne s'entraîne pas.",
-  "Aujourd'hui, fais la séance. Demain, tu remercieras celui que tu as été.",
-  "Le confort ne t'emmènera pas à Madrid.",
-  "Une séance ratée, ça arrive. Deux, c'est une habitude qui commence.",
-  "Respire, serre la sangle, et pousse.",
-  "Ce qui est dur aujourd'hui sera ton échauffement dans trois mois.",
-  "Tu ne te bats contre personne d'autre que l'homme d'hier.",
-  "Le mental se muscle comme le reste : en le mettant sous tension.",
-  "Fais-le bien, puis fais-le lourd, puis fais-le vite.",
-  "Les excuses ne soulèvent rien.",
-  "Le chrono ne ment pas. Le miroir non plus.",
-  "Quand tu as envie d'arrêter, rappelle-toi pourquoi tu as commencé.",
-  "Sois celui qui finit la série.",
-  "La douleur de la discipline pèse des grammes ; celle du regret pèse des tonnes.",
-  "On ne devient pas fort en soulevant ce qui est facile.",
-  "Dors, mange, entraîne-toi, recommence.",
-  "Gagne la matinée, et la journée suivra.",
-  "Ta seule limite, c'est la dernière que tu as acceptée.",
-  "Le rameur ne s'arrête pas tant que tu ne le décides pas.",
-  "Chaque kilo ajouté à la barre a été mérité.",
-  "La motivation te fait démarrer, l'habitude te fait continuer.",
-  "Sur la ligne de départ, tu récolteras exactement ce que tu as semé.",
-  "Ne compte pas les jours, fais que les jours comptent.",
-  "Encore une. Toujours encore une.",
-  "Ils verront le résultat. Toi seul connais le prix.",
-  "Le doute recule à chaque séance faite.",
-  "Pas parfait. Juste présent, tous les jours.",
-  "Calme dans la tête, féroce dans l'effort.",
-  "Un athlète n'attend pas d'être prêt. Il se prépare.",
-  "La sueur d'aujourd'hui, c'est la fierté de demain.",
-  "Tu as déjà survécu à toutes tes séances les plus dures. Celle-ci aussi.",
+/** Versets du Coran (traduction de Muhammad Hamidullah). « … » signale un extrait. */
+export const CORAN: { text: string; ref: string }[] = [
+  { text: "À côté de la difficulté est, certes, une facilité ! À côté de la difficulté, il y a certes une facilité !", ref: "Sourate 94, 5-6" },
+  { text: "Allah n'impose à aucune âme une charge supérieure à sa capacité.", ref: "Sourate 2, 286 (extrait)" },
+  { text: "Ô les croyants ! Cherchez secours dans l'endurance et la Salât. Car Allah est avec ceux qui sont endurants.", ref: "Sourate 2, 153" },
+  { text: "En vérité, Allah ne modifie point l'état d'un peuple, tant que les individus qui le composent ne modifient pas ce qui est en eux-mêmes.", ref: "Sourate 13, 11 (extrait)" },
+  { text: "Ne vous laissez pas battre, ne vous affligez pas…", ref: "Sourate 3, 139 (extrait)" },
+  { text: "Ô les croyants ! Soyez endurants. Incitez-vous à l'endurance…", ref: "Sourate 3, 200 (extrait)" },
+  { text: "Et qu'en vérité, l'homme n'obtient que le fruit de ses efforts ; et que son effort, en vérité, lui sera présenté.", ref: "Sourate 53, 39-40" },
+  { text: "Les endurants auront leur pleine récompense sans compter.", ref: "Sourate 39, 10 (extrait)" },
+  { text: "Et soyez endurants, car Allah est avec les endurants.", ref: "Sourate 8, 46 (extrait)" },
+  { text: "Et quiconque place sa confiance en Allah, Il lui suffit.", ref: "Sourate 65, 3 (extrait)" },
+  { text: "Et quant à ceux qui luttent pour Notre cause, Nous les guiderons certes sur Nos sentiers.", ref: "Sourate 29, 69 (extrait)" },
+  { text: "Allah est avec ceux qui L'ont craint avec piété et ceux qui sont bienfaisants.", ref: "Sourate 16, 128" },
 ];
 
 export interface Motivation {
-  kind: "verset" | "citation" | "phrase";
+  kind: "verset" | "coran" | "citation";
   text: string;
   by: string;
   note?: string;
@@ -122,15 +80,13 @@ export interface Motivation {
 /** Fil de motivation : versets et citations en alternance. */
 export function motivations(): Motivation[] {
   const out: Motivation[] = [];
-  // alternance verset / citation / phrase de motivation, sans répétition
-  const n = Math.max(VERSES.length, QUOTES.length, PHRASES.length);
-  for (let i = 0; i < n; i++) {
-    const v = VERSES[i];
-    const q = QUOTES[i];
-    const p = PHRASES[i];
-    if (v) out.push({ kind: "verset", text: v.text, by: v.ref, note: "Louis Segond 1910" });
-    if (q) out.push({ kind: "citation", text: q.text, by: q.attribue ? `attribué à ${q.author}` : q.author, note: q.source });
-    if (p) out.push({ kind: "phrase", text: p, by: "" });
+  // Bible, citation, Bible, citation, Coran… chaque jour la suivante, sans répétition
+  const v = VERSES.map((x): Motivation => ({ kind: "verset", text: x.text, by: x.ref, note: "Bible, Louis Segond 1910" }));
+  const q = QUOTES.map((x): Motivation => ({ kind: "citation", text: x.text, by: x.attribue ? `attribué à ${x.author}` : x.author, note: x.source }));
+  const c = CORAN.map((x): Motivation => ({ kind: "coran", text: x.text, by: x.ref, note: "Coran, trad. Hamidullah" }));
+  const pattern = [v, q, v, q, c];
+  while (v.length || q.length || c.length) {
+    for (const list of pattern) { const m = list.shift(); if (m) out.push(m); }
   }
   return out;
 }
