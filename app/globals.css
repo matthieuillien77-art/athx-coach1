@@ -950,3 +950,15 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .pace-strip small, .zone-strip small { font-size: 11px; color: var(--muted); font-weight: 700; }
 .pace-strip b { font-size: 18px; }
 .zone-strip b { font-size: 14px; color: var(--c); }
+
+/* ── Ajouter un exo pendant la séance ── */
+.add-toggle { display: block; width: calc(100% - 32px); margin: 12px 16px 0; min-height: 44px; border-radius: var(--radius); border: 1px dashed color-mix(in srgb, var(--kind, var(--accent)) 60%, var(--line)); background: color-mix(in srgb, var(--kind, var(--accent)) 8%, transparent); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.add-toggle.on { border-style: solid; background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: var(--ok); }
+.add-slot { display: block; width: 100%; margin: 2px 0 6px; padding: 6px; border: 1px dashed var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.add-remove { display: block; margin: 0 0 6px auto; padding: 4px 8px; border: 0; background: none; color: #e5533d; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.add-ex { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; padding: 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.add-ex .eyebrow { color: var(--ok); }
+.add-ex-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.add-ex-quick .pill { cursor: pointer; font: inherit; font-size: 12px; min-height: 32px; }
+.add-ex-quick .pill.on { border-color: var(--ok); color: var(--ok); }
+.added-tag { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }

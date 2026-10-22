@@ -31,7 +31,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
   const [changes, setChanges] = useState<MaxChange[] | null>(null);
 
   const items = session.sections.flatMap((sec, si) =>
-    sec.items.map((it, ii) => ({ it, c: checks[itemKey(si, ii)] })),
+    sec.items.map((it, ii) => ({ it, c: checks[it.key ?? itemKey(si, ii)] })),
   );
   const doneCount = items.filter((x) => x.c?.done).length;
 

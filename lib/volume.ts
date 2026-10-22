@@ -15,10 +15,10 @@ function dayTonnage(data: AppData, date: string): number {
   const withLoad = Object.entries(checks).filter(([, c]) => c.done && c.load && c.reps);
   if (withLoad.length) {
     const plan = sessionFor(data, date);
+    const byKey = new Map(plan.sections.flatMap((sec) => sec.items).map((it) => [it.key, it]));
     let kg = 0;
     for (const [key, c] of withLoad) {
-      const [si, ii] = key.split("-").map(Number);
-      const item = plan.sections[si]?.items[ii];
+      const item = byKey.get(key);
       kg += c.load! * c.reps! * (item ? setsOf(item) : 1);
     }
     return kg;

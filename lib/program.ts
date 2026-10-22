@@ -157,6 +157,10 @@ export interface PlanItem {
   priority?: boolean;
   /** Série de montée en charge : à cocher, rien à noter. */
   warmup?: boolean;
+  /** Clé stable de l'exercice dans la journée (« 0-2 », ou « x-… » pour un exo ajouté pendant la séance). */
+  key?: string;
+  /** Exercice ajouté pendant la séance (id). */
+  added?: string;
 }
 
 export interface PlanSection {
@@ -844,9 +848,34 @@ export function sessionFor(data: AppData, date: string): PlanSession {
   if (data.postponed?.length) {
     const wd = weekday(date);
     const w = shiftedWeek(data, addDays(date, 1 - wd));
-    if (w) return w.sessions[wd - 1];
+    if (w) return withAdded(data, w.sessions[wd - 1]);
   }
-  return baseSessionFor(data, date);
+  return withAdded(data, baseSessionFor(data, date));
+}
+
+/**
+ * Exercices ajoutés pendant la séance : insérés après l'exercice choisi.
+ * Chaque exercice garde une clé stable (« section-index » d'origine), donc les coches ne bougent pas.
+ */
+function withAdded(data: AppData, s: PlanSession): PlanSession {
+  const extra = data.added?.[s.date] ?? [];
+  const sections = s.sections.map((sec, si) => ({
+    ...sec,
+    items: sec.items.map((it, ii) => ({ ...it, key: `${si}-${ii}` })) as PlanItem[],
+  }));
+  for (const a of extra) {
+    const item: PlanItem = { name: a.name, detail: a.detail, sets: a.sets, key: `x-${a.id}`, added: a.id };
+    let placed = false;
+    for (const sec of sections) {
+      const i = sec.items.findIndex((it) => it.key === a.after);
+      if (i >= 0) { sec.items.splice(i + 1, 0, item); placed = true; break; }
+    }
+    if (!placed) {
+      if (!sections.length) sections.push({ title: "Ajouts", items: [] });
+      sections[sections.length - 1].items.push(item);
+    }
+  }
+  return { ...s, sections };
 }
 
 export function plannedSessionFor(data: AppData, date: string): PlanSession {

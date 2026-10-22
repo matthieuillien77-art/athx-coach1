@@ -175,6 +175,8 @@ export interface AppData {
   stravaHistoryAt?: number; // date du dernier import complet de l'historique
   /** Version de l'import complet automatique (toutes les activités, pas seulement course et foot). */
   stravaFullImport?: number;
+  /** Exercices ajoutés pendant une séance, par jour. `after` = clé de l'exercice après lequel il s'insère. */
+  added?: Record<string, { id: string; after: string; name: string; detail: string; sets?: number }[]>;
   /** Ce que tu as supprimé exprès (pour que la synchro ne le fasse pas revenir). */
   deleted?: string[];
   /** Jour de la sauvegarde d'où tes objectifs ont été récupérés. */

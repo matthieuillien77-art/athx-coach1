@@ -150,8 +150,9 @@ export default function SeancePage() {
             if (plan.kind === "endurance") {
               update((d) => {
                 const day: Record<string, { done: boolean }> = { ...(d.checks[date] ?? {}) };
-                plan.sections.forEach((sec, si) => sec.items.forEach((_, ii) => {
-                  day[`${si}-${ii}`] = { ...(day[`${si}-${ii}`] ?? {}), done: true };
+                plan.sections.forEach((sec, si) => sec.items.forEach((it, ii) => {
+                  const k = it.key ?? `${si}-${ii}`;
+                  day[k] = { ...(day[k] ?? {}), done: true };
                 }));
                 return { ...d, checks: { ...d.checks, [date]: day } };
               });

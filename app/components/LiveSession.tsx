@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { PlanItem, PlanSession } from "@/lib/program";
 import { update } from "@/lib/store";
 import type { ItemCheck } from "@/lib/types";
@@ -10,6 +10,7 @@ import { KIND_LABEL, kindColor } from "./SessionCard";
 import { isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { unlockAudio } from "@/lib/sound";
 import ErgoPhoto from "./ErgoPhoto";
+import AddExerciseForm, { addExercise, removeExercise } from "./AddExercise";
 import RestBar from "./RestBar";
 import WorkTimer from "./WorkTimer";
 
@@ -43,6 +44,8 @@ export default function LiveSession({
   checks: Record<string, ItemCheck>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [addAt, setAddAt] = useState<string | null>(null);
   const total = session.sections.reduce((t, s) => t + s.items.length, 0);
   // la séance est repliée à l'arrivée : un tap pour la découvrir (dépliée d'office si elle est commencée)
   const started = Object.values(checks).some((c) => c.done);
@@ -102,13 +105,19 @@ export default function LiveSession({
       {expanded && !started && (
         <button type="button" className="session-fold" onClick={() => setShown(false)}>Replier la séance <span aria-hidden>▴</span></button>
       )}
+      {expanded && session.kind !== "competition" && (
+        <button type="button" className={`add-toggle ${editing ? "on" : ""}`} onClick={() => { setEditing((v) => !v); setAddAt(null); }}>
+          {editing ? "✓ Terminer les ajouts" : "＋ Ajouter un exo dans la séance"}
+        </button>
+      )}
       {expanded && session.sections.map((sec, si) => (
         <div className="session-block" key={`${sec.title}-${si}`}>
           <div className="eyebrow">{sec.title}</div>
           {sec.items.map((it, ii) => {
-            const key = itemKey(si, ii);
+            const key = it.key ?? itemKey(si, ii);
             const c = checks[key];
             return (
+              <Fragment key={key}>
               <Row
                 key={key}
                 item={it}
@@ -120,6 +129,16 @@ export default function LiveSession({
                 interactive={session.kind !== "competition"}
                 onSetEnd={() => { unlockAudio(); setRest({ id: Date.now(), seconds: restOf(it), label: `Après : ${it.name}` }); }}
               />
+              {editing && it.added && (
+                <button type="button" className="add-remove" onClick={() => removeExercise(session.date, it.added!)}>✕ Retirer « {it.name} »</button>
+              )}
+              {editing && (addAt === key ? (
+                <AddExerciseForm title={`Après « ${it.name} »`} onCancel={() => setAddAt(null)}
+                  onAdd={(ex) => { addExercise(session.date, key, ex); setAddAt(null); }} />
+              ) : (
+                <button type="button" className="add-slot" onClick={() => setAddAt(key)}>＋ Ajouter ici</button>
+              ))}
+              </Fragment>
             );
           })}
         </div>
@@ -175,6 +194,7 @@ function Row({
           <button className="item-tap" onClick={(tracked || loadable) && interactive ? onOpen : toggle} disabled={!interactive}>
             <div className="item-name">
               {item.priority && <span className="prio">Objectif</span>}
+              {item.added && <span className="prio added-tag">Ajouté</span>}
               {item.name}
             </div>
             <div className="item-detail">{item.detail}</div>

@@ -10,6 +10,7 @@ import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
+import AddExerciseForm, { addExercise } from "./AddExercise";
 import { loadLive, saveLive } from "@/lib/live";
 import { setTimerOf } from "@/lib/timing";
 
@@ -24,7 +25,7 @@ export default function FocusMode({
   onFinish: () => void;
 }) {
   const flat: Flat[] = useMemo(
-    () => session.sections.flatMap((sec, si) => sec.items.map((item, ii) => ({ key: itemKey(si, ii), section: sec.title, item }))),
+    () => session.sections.flatMap((sec, si) => sec.items.map((item, ii) => ({ key: item.key ?? itemKey(si, ii), section: sec.title, item }))),
     [session],
   );
   const firstTodo = Math.max(0, flat.findIndex((f) => !checks[f.key]?.done));
@@ -37,6 +38,15 @@ export default function FocusMode({
   useEffect(() => { saveLive({ date: session.date, idx, restEnd, restLen, setsDone }); }, [session.date, idx, restEnd, restLen, setsDone]);
   const [now, setNow] = useState(() => Date.now());
   const [form, setForm] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const pendingKey = useRef<string | null>(null);
+  const returnTo = useRef<string | null>(null);
+  // l'exo ajouté apparaît dans la liste au rendu suivant : on va dessus
+  useEffect(() => {
+    if (!pendingKey.current) return;
+    const i = flat.findIndex((f) => f.key === pendingKey.current);
+    if (i >= 0) { setIdx(i); pendingKey.current = null; }
+  }, [flat]);
   const touchX = useRef<number | null>(null);
 
   // écran allumé pendant la séance
@@ -93,7 +103,12 @@ export default function FocusMode({
   const complete = (value: ItemCheck, rest?: number) => {
     setItemCheck(session.date, cur.key, value);
     setForm(false);
-    const next = flat.findIndex((f, i) => i > idx && !checks[f.key]?.done);
+    // le prochain exo à faire après celui-ci, sinon un exo laissé en route plus haut (ex. après un exo ajouté entre deux séries)
+    // exo ajouté entre deux séries : on revient finir les séries de l'exo d'avant
+    const back = returnTo.current && returnTo.current !== cur.key ? flat.findIndex((f) => f.key === returnTo.current && !checks[f.key]?.done) : -1;
+    returnTo.current = null;
+    let next = back >= 0 ? back : flat.findIndex((f, i) => i > idx && !checks[f.key]?.done && f.key !== cur.key);
+    if (next < 0) next = flat.findIndex((f) => !checks[f.key]?.done && f.key !== cur.key);
     if (next >= 0) {
       setIdx(next);
       if (rest) startRest(rest);
@@ -205,6 +220,18 @@ export default function FocusMode({
               </div>
             </div>
           )}
+
+          {!form && !allDone && (adding ? (
+            <AddExerciseForm title="Ajouter un exo maintenant" onCancel={() => setAdding(false)}
+              onAdd={(ex) => {
+                if (setN > 0 && setN < sets) returnTo.current = cur.key;
+                pendingKey.current = addExercise(session.date, cur.key, ex); setAdding(false); setRestEnd(null);
+              }} />
+          ) : (
+            <button type="button" className="btn small ghost block add-now" style={{ marginTop: 14 }} onClick={() => setAdding(true)}>
+              ＋ Ajouter un exo {sets > 1 && setN > 0 && setN < sets ? "entre deux séries" : "ici"}
+            </button>
+          ))}
 
           {form && (
             <LiftForm

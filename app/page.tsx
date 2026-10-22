@@ -32,7 +32,7 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
   const plan = sessionFor(data, date);
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-  const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: itemKey(si, ii) })));
+  const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: it.key ?? itemKey(si, ii) })));
   const shown = items.filter((x) => !x.it.warmup);
   const done = items.filter((x) => checks[x.key]?.done).length;
   const training = plan.kind !== "competition";
