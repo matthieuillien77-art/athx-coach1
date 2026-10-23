@@ -65,7 +65,7 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
   const madrid = settings.madridDate;
   const madridSunday = addDays(mondayOfIso(madrid), 6);
   const tests: Spec = { name: "Reprise et tests", type: "tests", weeks: 4, cycle: 1,
-    goal: "Tests course, SkiErg et rameur tout de suite ; squat et soulevé de terre repris 2 semaines en technique et mobilité, puis testés en semaine 4." };
+    goal: "Tests course, SkiErg et rameur tout de suite ; squat testé fin de semaine 3, soulevé de terre fin de semaine 4, après une reprise technique et mobilité." };
   const acc1: Spec = { name: "Accumulation", type: "accumulation", weeks: 6, deload: [6], cycle: 1,
     goal: "Volume : force à 70-77,5 %, beaucoup de zone 2, séries longues." };
   const int1: Spec = { name: "Intensification", type: "intensification", weeks: 6, deload: [3], cycle: 1,
@@ -557,43 +557,24 @@ function testsSession(ctx: Ctx): PlanSession {
     case "4-1":
       return foot(ctx);
     case "3-2":
-      return lowerPrep(ctx, 75, "Squat et soulevé de terre · préparation",
-        "Charges de travail : 75 %. Vise des répétitions rapides et identiques, ça prépare le test de la semaine prochaine.");
+      return openers(ctx, "squat");
     case "3-3":
       return intervals(ctx);
     case "3-4":
       return testsUpper(ctx);
     case "3-5":
-      return {
-        ...base, kind: "force", title: "Ouvertures lourdes", durationMin: 55,
-        focus: "Quelques singles et doubles à 80-85 % pour sentir le lourd sans fatigue. On s'arrête frais.",
-        sections: [
-          { title: "Échauffement (10 min)", items: [
-            { name: "Vélo ou rameur facile", detail: "5 min" },
-            { name: "Hanches et chevilles : 90/90, genou au mur", detail: "5 min" },
-          ] },
-          { title: "Squat", items: [
-            warmup(ctx, "Back squat", "squat", 82.5),
-            lift(ctx, "Back squat", "squat", 82.5, "3 × 2"),
-          ] },
-          { title: "Soulevé de terre", items: [
-            warmup(ctx, "Deadlift", "deadlift", 80),
-            lift(ctx, "Deadlift", "deadlift", 80, "3 × 2"),
-          ] },
-          { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
-        ],
-      };
+      return maxTestSession(ctx, "squat", "Après 2 semaines de reprise et tes doubles lourds de mardi : jambes fraîches, technique calée.");
     case "3-6":
       return zone2(ctx);
     // semaine 4 : les tests de force, chacun avec un jour de repos actif avant
     case "4-2":
-      return maxTestSession(ctx, "squat", "Après 3 semaines de reprise : technique calée, jambes fraîches (foot léger hier si possible).");
+      return openers(ctx, "deadlift");
     case "4-3":
-      return { ...zone2(ctx), title: "Zone 2 courte + mobilité", focus: "Récupération active entre les deux tests : on fait circuler, rien de plus." };
+      return { ...zone2(ctx), title: "Zone 2 courte + mobilité", focus: "Récupération active avant le test de soulevé de terre : on fait circuler, rien de plus." };
     case "4-4":
       return testsUpper(ctx);
     case "4-5":
-      return maxTestSession(ctx, "deadlift", "Dernier test de force : 3 jours après le squat, dos frais.");
+      return maxTestSession(ctx, "deadlift", "Une semaine après le test squat, 3 jours après tes doubles lourds : dos frais.");
     case "4-6":
       return zone2(ctx);
     default:
@@ -623,6 +604,31 @@ function lowerPrep(ctx: Ctx, pct: number, title: string, focus: string): PlanSes
         { name: light ? "Soulevé de terre roumain" : "Hip thrust", detail: `3 × ${light ? 8 : 10} · repos 90 s` },
       ] },
       { title: "Gainage", items: [{ name: "Gainage dynamique : dead bug, bird dog", detail: "2 × 8/côté, repos 1 min" }] },
+    ],
+  };
+}
+
+/** Ouvertures lourdes avant un test : doubles à 80-85 % sur le lift testé, l'autre en technique. */
+function openers(ctx: Ctx, heavy: "squat" | "deadlift"): PlanSession {
+  const sq = heavy === "squat";
+  return {
+    date: ctx.date, kind: "force", title: sq ? "Squat lourd + soulevé de terre technique" : "Soulevé de terre lourd + squat technique", durationMin: 65,
+    focus: `Quelques doubles à 80-85 % au ${sq ? "squat" : "soulevé de terre"} pour sentir le lourd sans fatigue : le test est vendredi. L'autre lift reste léger et propre.`,
+    sections: [
+      { title: "Échauffement (12 min)", items: [
+        { name: "Vélo ou rameur facile", detail: "5 min" },
+        { name: "Hanches et chevilles : 90/90, genou au mur", detail: "5 min" },
+        { name: "Charnière : good morning bâton, hip hinge", detail: "2 × 10" },
+      ] },
+      { title: sq ? "Squat (lourd)" : "Soulevé de terre (lourd)", items: [
+        warmup(ctx, sq ? "Back squat" : "Deadlift", heavy, 82.5),
+        lift(ctx, sq ? "Back squat" : "Deadlift", heavy, 82.5, "3 × 2"),
+      ] },
+      { title: sq ? "Soulevé de terre (technique)" : "Squat (technique)", items: [
+        warmup(ctx, sq ? "Deadlift" : "Back squat", sq ? "deadlift" : "squat", 72.5),
+        lift(ctx, sq ? "Deadlift" : "Back squat", sq ? "deadlift" : "squat", 72.5, sq ? "4 × 3" : "4 × 4"),
+      ] },
+      { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
     ],
   };
 }
