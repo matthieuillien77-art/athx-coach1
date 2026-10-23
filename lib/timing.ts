@@ -3,7 +3,7 @@
 import type { PlanItem } from "./program";
 
 export type Work =
-  | { mode: "countdown"; work: number; rounds: number; rest: number }
+  | { mode: "countdown"; work: number; rounds: number; rest: number; names?: string[] }
   | { mode: "stopwatch" };
 
 /** distances d'ergo ou de course : 200 m et plus, km, calories (pas les « 4 × 20 m » d'échauffement) */
@@ -22,6 +22,12 @@ function seconds(n: string, unit: string) {
 export function workOf(item: PlanItem): Work | null {
   if (item.liftKey || item.load !== undefined || item.warmup || item.testId) return null;
   if (/sommeil|hydratation|nutrition|repas/i.test(item.name)) return null;
+  // circuit (ex. gainage : planche, hollow, side plank × 3 tours) : chaque mouvement est un intervalle
+  if (item.circuit && item.steps?.length) {
+    const per = item.steps.map((s) => s.name);
+    const names = Array.from({ length: item.circuit.rounds }, (_, r) => per.map((n) => `${n} · tour ${r + 1}/${item.circuit!.rounds}`)).flat();
+    return { mode: "countdown", rounds: names.length, work: item.circuit.work, rest: item.circuit.rest, names };
+  }
   const d = stripRest(item.detail);
   const restM = item.detail.match(/(?:repos|récup)\s*(\d+(?:[.,]\d+)?)\s*(s|sec|min|')/i);
   const rest = restM ? seconds(restM[1], restM[2]) : 0;

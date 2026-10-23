@@ -10,6 +10,7 @@ import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
+import Steps from "./Steps";
 import AddExerciseForm, { addExercise } from "./AddExercise";
 import { loadLive, saveLive } from "@/lib/live";
 import { setTimerOf } from "@/lib/timing";
@@ -40,6 +41,12 @@ export default function FocusMode({
   const [form, setForm] = useState(false);
   const [adding, setAdding] = useState(false);
   const pendingKey = useRef<string | null>(null);
+  // petit écran : le repos qui démarre est ramené dans le champ de vision
+  useEffect(() => {
+    if (restEnd === null) return;
+    const t = setTimeout(() => document.querySelector(".focus .rest")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+    return () => clearTimeout(t);
+  }, [restEnd === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const returnTo = useRef<string | null>(null);
   // l'exo ajouté apparaît dans la liste au rendu suivant : on va dessus
   useEffect(() => {
@@ -53,6 +60,7 @@ export default function FocusMode({
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null;
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+    (document.activeElement as HTMLElement | null)?.blur?.();
     const ask = () => { nav.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {}); };
     ask();
     // l'iPhone relâche le verrou quand on quitte l'app : on le reprend au retour
@@ -161,6 +169,7 @@ export default function FocusMode({
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
           <div className="focus-detail">{cur.item.detail}</div>
+          {cur.item.steps && <Steps steps={cur.item.steps} big />}
           {cur.item.testId && (
             <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>
               Saisir le résultat
@@ -221,17 +230,14 @@ export default function FocusMode({
             </div>
           )}
 
-          {!form && !allDone && (adding ? (
-            <AddExerciseForm title="Ajouter un exo maintenant" onCancel={() => setAdding(false)}
+          {!form && adding && (
+            <AddExerciseForm title={sets > 1 && setN > 0 && setN < sets ? "Ajouter un exo entre deux séries" : "Ajouter un exo après celui-ci"}
+              onCancel={() => setAdding(false)}
               onAdd={(ex) => {
                 if (setN > 0 && setN < sets) returnTo.current = cur.key;
                 pendingKey.current = addExercise(session.date, cur.key, ex); setAdding(false); setRestEnd(null);
               }} />
-          ) : (
-            <button type="button" className="btn small ghost block add-now" style={{ marginTop: 14 }} onClick={() => setAdding(true)}>
-              ＋ Ajouter un exo {sets > 1 && setN > 0 && setN < sets ? "entre deux séries" : "ici"}
-            </button>
-          ))}
+          )}
 
           {form && (
             <LiftForm
@@ -258,9 +264,10 @@ export default function FocusMode({
                 {tracked ? "Noter ma série" : "Fait"}
               </button>
             )}
-            <div className="grid2">
-              <button className="btn" onClick={() => go(-1)} disabled={idx === 0}><IconChevron dir="left" size={18} /> Précédent</button>
-              <button className="btn" onClick={() => go(1)} disabled={idx === flat.length - 1}>Suivant <IconChevron size={18} /></button>
+            <div className="focus-nav">
+              <button className="btn" onClick={() => go(-1)} disabled={idx === 0} aria-label="Précédent"><IconChevron dir="left" size={18} /> Préc.</button>
+              <button className={`btn add-now ${adding ? "on" : ""}`} onClick={() => setAdding((v) => !v)} aria-label="Ajouter un exo">＋ Exo</button>
+              <button className="btn" onClick={() => go(1)} disabled={idx === flat.length - 1} aria-label="Suivant">Suiv. <IconChevron size={18} /></button>
             </div>
           </div>
         )}

@@ -10,6 +10,7 @@ import { KIND_LABEL, kindColor } from "./SessionCard";
 import { isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { unlockAudio } from "@/lib/sound";
 import ErgoPhoto from "./ErgoPhoto";
+import Steps from "./Steps";
 import AddExerciseForm, { addExercise, removeExercise } from "./AddExercise";
 import RestBar from "./RestBar";
 import WorkTimer from "./WorkTimer";
@@ -198,6 +199,7 @@ function Row({
               {item.name}
             </div>
             <div className="item-detail">{item.detail}</div>
+            {item.steps && <Steps steps={item.steps} />}
             {done && checkSummary(check) && (
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}

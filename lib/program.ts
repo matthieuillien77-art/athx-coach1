@@ -64,8 +64,8 @@ function mondayOfIso(iso: string): string {
 export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; madridDate: string }): Block[] {
   const madrid = settings.madridDate;
   const madridSunday = addDays(mondayOfIso(madrid), 6);
-  const tests: Spec = { name: "Tests et remise en route", type: "tests", weeks: 2, cycle: 1,
-    goal: "Mesurer tes vrais chiffres sur les trois épreuves, technique jerk et SkiErg. Début mercredi 21 octobre." };
+  const tests: Spec = { name: "Reprise et tests", type: "tests", weeks: 4, cycle: 1,
+    goal: "Tests course, SkiErg et rameur tout de suite ; squat et soulevé de terre repris 2 semaines en technique et mobilité, puis testés en semaine 4." };
   const acc1: Spec = { name: "Accumulation", type: "accumulation", weeks: 6, deload: [6], cycle: 1,
     goal: "Volume : force à 70-77,5 %, beaucoup de zone 2, séries longues." };
   const int1: Spec = { name: "Intensification", type: "intensification", weeks: 6, deload: [3], cycle: 1,
@@ -161,7 +161,81 @@ export interface PlanItem {
   key?: string;
   /** Exercice ajouté pendant la séance (id). */
   added?: string;
+  /** Détail mouvement par mouvement quand l'exercice en regroupe plusieurs. */
+  steps?: PlanStep[];
+  /** Circuit chronométré : les étapes s'enchaînent tour après tour (ex. gainage). */
+  circuit?: { rounds: number; work: number; rest: number };
 }
+
+export interface PlanStep { name: string; detail: string; cue?: string }
+
+/**
+ * Exercices qui regroupent plusieurs mouvements : le détail de chacun (reps, temps, consigne).
+ * Clé = nom exact de l'exercice dans le programme.
+ */
+const STEPS: Record<string, { steps: PlanStep[]; circuit?: { rounds: number; work: number; rest: number } }> = {
+  "Épaules : dislocations, rotations, thoracique": { steps: [
+    { name: "Dislocations au bâton", detail: "2 × 10", cue: "prise large, bras tendus, resserre un peu à chaque série" },
+    { name: "Rotations externes à l'élastique", detail: "2 × 12/bras", cue: "coude collé au corps, lent au retour" },
+    { name: "Ouvertures thoraciques à 4 pattes", detail: "8/côté", cue: "main derrière la tête, suis le coude des yeux" },
+  ] },
+  "Épaules : dislocations bâton + étirement dorsaux": { steps: [
+    { name: "Dislocations au bâton", detail: "2 × 10", cue: "bras tendus, sans cambrer" },
+    { name: "Étirement dorsaux (mains sur un banc)", detail: "1 min/côté", cue: "fesses en arrière, poitrine vers le sol" },
+  ] },
+  "Thoracique + épaules overhead": { steps: [
+    { name: "Extensions thoraciques sur rouleau", detail: "2 × 10, tenue 3 s", cue: "rouleau sous les omoplates, bassin au sol" },
+    { name: "Wall slides", detail: "2 × 10", cue: "dos, coudes et poignets contre le mur" },
+    { name: "Tenue overhead au bâton", detail: "3 × 30 s", cue: "biceps aux oreilles, côtes rentrées" },
+  ] },
+  "Hanches et chevilles : 90/90, genou au mur": { steps: [
+    { name: "90/90 transitions", detail: "8/côté", cue: "buste droit, passe d'un côté à l'autre sans les mains" },
+    { name: "Genou au mur", detail: "10/côté, tenue 2 s", cue: "talon au sol, genou dans l'axe du 2e orteil" },
+  ] },
+  "Hanches : 90/90, couch stretch": { steps: [
+    { name: "90/90 tenu", detail: "1 min 30/côté", cue: "penche le buste au-dessus de la jambe avant" },
+    { name: "Couch stretch", detail: "1 min 30/côté", cue: "fessier serré, bassin rentré" },
+  ] },
+  "Chevilles + squat profond": { steps: [
+    { name: "Genou au mur", detail: "2 × 10/côté", cue: "talon collé au sol" },
+    { name: "Squat profond tenu", detail: "3 × 40 s", cue: "coudes poussent les genoux, dos long" },
+  ] },
+  "Gainage dynamique : dead bug, bird dog": { steps: [
+    { name: "Dead bug", detail: "2 × 8/côté", cue: "lombaires plaquées au sol, expire en tendant" },
+    { name: "Bird dog", detail: "2 × 8/côté, tenue 2 s", cue: "bassin immobile, pousse loin main et pied" },
+  ] },
+  "Charnière : good morning bâton, hip hinge": { steps: [
+    { name: "Good morning au bâton", detail: "2 × 10", cue: "bâton tête-dos-bassin, genoux souples" },
+    { name: "Hip hinge au mur", detail: "2 × 10", cue: "fesses touchent le mur à 20 cm, dos neutre" },
+  ] },
+  "Barre à vide : press, push press, jerk": { steps: [
+    { name: "Strict press", detail: "2 × 5", cue: "fessiers serrés, la tête passe sous la barre" },
+    { name: "Push press", detail: "2 × 5", cue: "petite flexion, poussée de jambes explosive" },
+    { name: "Push jerk", detail: "2 × 5", cue: "dip, drive, réception bras verrouillés" },
+  ] },
+  "Gainage : planche, hollow, side plank": { circuit: { rounds: 3, work: 40, rest: 30 }, steps: [
+    { name: "Planche", detail: "40 s", cue: "fessiers serrés, nombril rentré" },
+    { name: "Hollow hold", detail: "40 s", cue: "bas du dos plaqué, bras derrière la tête" },
+    { name: "Side plank", detail: "40 s (20 s/côté)", cue: "hanches hautes, corps aligné" },
+  ] },
+  "Gammes + 3 lignes droites": { steps: [
+    { name: "Montées de genoux", detail: "2 × 20 m" },
+    { name: "Talons-fesses", detail: "2 × 20 m" },
+    { name: "Pas chassés", detail: "2 × 20 m/côté" },
+    { name: "Lignes droites", detail: "3 × 80 m progressives", cue: "finis vite mais relâché, retour en marchant" },
+  ] },
+  "Retour au calme + mobilité": { steps: [
+    { name: "Marche ou vélo facile", detail: "3 min" },
+    { name: "Étirement ischios", detail: "45 s/côté" },
+    { name: "Couch stretch", detail: "45 s/côté" },
+    { name: "Respiration ventrale au sol", detail: "1 min", cue: "4 s inspire, 6 s expire" },
+  ] },
+  "Activation hanches et chevilles": { steps: [
+    { name: "Fentes marchées", detail: "10 pas" },
+    { name: "Pas chassés", detail: "2 × 15 m/côté" },
+    { name: "Montées de genoux", detail: "2 × 15 m" },
+  ] },
+};
 
 export interface PlanSection {
   title: string;
@@ -421,7 +495,8 @@ function testsSession(ctx: Ctx): PlanSession {
         ],
       };
     case "1-4":
-      return maxTestSession(ctx, "squat", "Deux jours après le S2OH. Si le 3 km d'hier pique encore, échauffe-toi plus longtemps.");
+      return lowerPrep(ctx, 60, "Reprise squat et soulevé de terre",
+        "Première séance de reprise : charges légères, on cale la technique et l'amplitude. Aucune série dure.");
     case "1-5":
       return {
         ...base, title: "Test SkiErg 12 min", durationMin: 50,
@@ -435,7 +510,8 @@ function testsSession(ctx: Ctx): PlanSession {
         ],
       };
     case "2-2":
-      return maxTestSession(ctx, "deadlift", "Dernier test de force du bloc.");
+      return lowerPrep(ctx, 67.5, "Technique squat et soulevé de terre",
+        "On monte un peu : séries propres, tempo contrôlé à la descente. Tu dois finir en te disant que c'était facile.");
     case "2-3":
       return {
         ...base, title: "Test rameur + zone 2", durationMin: 55,
@@ -476,9 +552,94 @@ function testsSession(ctx: Ctx): PlanSession {
           { name: "3 km + SkiErg jusqu'à 24 min", detail: "mètres au ski", testId: "endurance_sim" },
         ]}],
       };
+    // semaine 3 : préparation des tests de force (charges qui montent, volume qui baisse)
+    case "3-1":
+    case "4-1":
+      return foot(ctx);
+    case "3-2":
+      return lowerPrep(ctx, 75, "Squat et soulevé de terre · préparation",
+        "Charges de travail : 75 %. Vise des répétitions rapides et identiques, ça prépare le test de la semaine prochaine.");
+    case "3-3":
+      return intervals(ctx);
+    case "3-4":
+      return testsUpper(ctx);
+    case "3-5":
+      return {
+        ...base, kind: "force", title: "Ouvertures lourdes", durationMin: 55,
+        focus: "Quelques singles et doubles à 80-85 % pour sentir le lourd sans fatigue. On s'arrête frais.",
+        sections: [
+          { title: "Échauffement (10 min)", items: [
+            { name: "Vélo ou rameur facile", detail: "5 min" },
+            { name: "Hanches et chevilles : 90/90, genou au mur", detail: "5 min" },
+          ] },
+          { title: "Squat", items: [
+            warmup(ctx, "Back squat", "squat", 82.5),
+            lift(ctx, "Back squat", "squat", 82.5, "3 × 2"),
+          ] },
+          { title: "Soulevé de terre", items: [
+            warmup(ctx, "Deadlift", "deadlift", 80),
+            lift(ctx, "Deadlift", "deadlift", 80, "3 × 2"),
+          ] },
+          { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
+        ],
+      };
+    case "3-6":
+      return zone2(ctx);
+    // semaine 4 : les tests de force, chacun avec un jour de repos actif avant
+    case "4-2":
+      return maxTestSession(ctx, "squat", "Après 3 semaines de reprise : technique calée, jambes fraîches (foot léger hier si possible).");
+    case "4-3":
+      return { ...zone2(ctx), title: "Zone 2 courte + mobilité", focus: "Récupération active entre les deux tests : on fait circuler, rien de plus." };
+    case "4-4":
+      return testsUpper(ctx);
+    case "4-5":
+      return maxTestSession(ctx, "deadlift", "Dernier test de force : 3 jours après le squat, dos frais.");
+    case "4-6":
+      return zone2(ctx);
     default:
       return REST(ctx);
   }
+}
+
+/** Reprise squat + soulevé de terre : technique, tempo, mobilité, charges qui montent semaine après semaine. */
+function lowerPrep(ctx: Ctx, pct: number, title: string, focus: string): PlanSession {
+  const light = pct < 70;
+  return {
+    date: ctx.date, kind: "force", title, durationMin: 70, focus,
+    sections: [
+      { title: "Échauffement (12 min)", items: [
+        { name: "Vélo ou rameur facile", detail: "5 min" },
+        { name: "Hanches et chevilles : 90/90, genou au mur", detail: "5 min" },
+        { name: "Charnière : good morning bâton, hip hinge", detail: "2 × 10" },
+      ] },
+      { title: "Squat", items: [
+        warmup(ctx, "Back squat", "squat", pct),
+        lift(ctx, "Back squat", "squat", pct, light ? "4 × 5" : "5 × 3"),
+        ...(light ? [{ name: "Squat tempo 3 s descente", detail: "2 × 5 · même charge que la dernière montée · repos 2 min" }] : []),
+      ] },
+      { title: "Soulevé de terre", items: [
+        warmup(ctx, "Deadlift", "deadlift", pct),
+        lift(ctx, "Deadlift", "deadlift", pct, light ? "4 × 4" : "4 × 3"),
+        { name: light ? "Soulevé de terre roumain" : "Hip thrust", detail: `3 × ${light ? 8 : 10} · repos 90 s` },
+      ] },
+      { title: "Gainage", items: [{ name: "Gainage dynamique : dead bug, bird dog", detail: "2 × 8/côté, repos 1 min" }] },
+    ],
+  };
+}
+
+/** Haut du corps du bloc de reprise : jerk, press, tirages. */
+function testsUpper(ctx: Ctx): PlanSession {
+  return {
+    date: ctx.date, kind: "force", title: "Haut du corps technique", durationMin: 60,
+    focus: "Jerk, press, poussée en séries longues.",
+    sections: [{ title: "Force", items: [
+      lift(ctx, "Push jerk", "s2oh", 65, "5 × 3"),
+      lift(ctx, "Strict press", "s2oh", 70, "4 × 6", 0.75),
+      { name: "DB bench", detail: `3 × 15 · ${ctx.data.settings.dbKg} kg` },
+      { name: "Tractions", detail: "4 × max − 2" },
+      { name: "Rowing haltère", detail: "3 × 12/côté" },
+    ]}],
+  };
 }
 
 // ── Foot du lundi soir ───────────────────────────────────────
@@ -861,7 +1022,10 @@ function withAdded(data: AppData, s: PlanSession): PlanSession {
   const extra = data.added?.[s.date] ?? [];
   const sections = s.sections.map((sec, si) => ({
     ...sec,
-    items: sec.items.map((it, ii) => ({ ...it, key: `${si}-${ii}` })) as PlanItem[],
+    items: sec.items.map((it, ii) => {
+      const x = STEPS[it.name];
+      return { ...it, key: `${si}-${ii}`, ...(x && !it.steps ? { steps: x.steps, circuit: x.circuit } : {}) };
+    }) as PlanItem[],
   }));
   for (const a of extra) {
     const item: PlanItem = { name: a.name, detail: a.detail, sets: a.sets, key: `x-${a.id}`, added: a.id };

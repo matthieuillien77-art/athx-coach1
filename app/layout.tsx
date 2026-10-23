@@ -5,6 +5,7 @@ import "@fontsource-variable/noto-serif-display/wght.css";
 import "./globals.css";
 import Nav from "./components/Nav";
 import StravaAutoSync from "./components/StravaAutoSync";
+import NoShakeUndo from "./components/NoShakeUndo";
 import SwRegister from "./components/SwRegister";
 import Splash from "./components/Splash";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Nav />
         <SwRegister />
         <StravaAutoSync />
+        <NoShakeUndo />
       </body>
     </html>
   );

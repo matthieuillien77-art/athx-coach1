@@ -59,3 +59,29 @@ export function go() { tone(1320, 0.45, 0.45); buzz([200, 80, 200]); }
 export function stop() { tone(1320, 0.18, 0.45); setTimeout(() => tone(990, 0.35, 0.45), 220); buzz([200, 80, 200]); }
 /** Double bip de fin d'effort. */
 export function finish() { tone(1320, 0.25, 0.45); setTimeout(() => tone(1760, 0.5, 0.45), 280); buzz([300, 100, 300]); }
+
+/**
+ * Annonce vocale (« Repos », « C'est parti : planche ») pour suivre le chrono sans regarder l'écran.
+ * Désactivable dans le chrono (bouton 🔈).
+ */
+export function speak(text: string) {
+  try {
+    if (localStorage.getItem("sthenos-voice") === "off") return;
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "fr-FR";
+    u.rate = 1.05;
+    const v = synth.getVoices().find((x) => x.lang?.startsWith("fr"));
+    if (v) u.voice = v;
+    synth.speak(u);
+  } catch { /* pas de voix, les bips suffisent */ }
+}
+
+export function voiceOn(): boolean {
+  try { return localStorage.getItem("sthenos-voice") !== "off"; } catch { return true; }
+}
+export function setVoice(on: boolean) {
+  try { localStorage.setItem("sthenos-voice", on ? "on" : "off"); } catch { /* ignore */ }
+}

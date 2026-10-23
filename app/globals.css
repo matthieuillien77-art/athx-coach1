@@ -962,3 +962,21 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .add-ex-quick .pill { cursor: pointer; font: inherit; font-size: 12px; min-height: 32px; }
 .add-ex-quick .pill.on { border-color: var(--ok); color: var(--ok); }
 .added-tag { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+
+/* ── Détail mouvement par mouvement ───── */
+.steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text); line-height: 1.35; }
+.steps-n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--kind, var(--accent)) 25%, var(--surface-2)); color: var(--text); font-size: 12px; font-weight: 800; margin-top: 1px; }
+.steps b { font-weight: 700; }
+.steps-d { color: var(--kind-ink, var(--muted)); font-weight: 700; white-space: nowrap; }
+.steps small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+.steps.big { margin-top: 14px; gap: 10px; }
+.steps.big li { font-size: 16px; }
+.steps.big .steps-n { width: 26px; height: 26px; font-size: 13px; }
+.focus-body > * { flex-shrink: 0; }
+.focus-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; }
+.focus-nav .add-now { padding: 0 14px; white-space: nowrap; border-style: dashed; border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); color: var(--ok); font-weight: 800; }
+.focus-nav .add-now.on { border-style: solid; background: color-mix(in srgb, var(--ok) 14%, transparent); }
+/* contenu du mode focus qui défile : fondu en bas pour qu'il ne paraisse jamais passer sous les boutons */
+.focus-body { padding-bottom: 24px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.focus-inner > .stack:last-child { padding-top: 8px; }
