@@ -25,6 +25,28 @@ type Data = ReturnType<typeof useData>;
 const WD = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
+/** Ce qu'on travaille dans la séance, en 3-4 points : un par partie (échauffement mis à part). */
+function sessionPoints(plan: ReturnType<typeof sessionFor>): { label: string; value?: string }[] {
+  const scheme = (t: string) => t.match(/AMRAP \d+ min|EMOM \d+ min|\d+ tours pour le temps|pour le temps|\d+\s*[×x]\s*\d+(?:[.,]\d+)?(?:\s*(?:s|min)\b)?|\d+(?:[.,]\d+)?\s*(?:min|km|m|cal)\b/i)?.[0] ?? "";
+  const secs = plan.sections.filter((s) => !/échauffement|avant|après|retour au calme/i.test(s.title));
+  // une seule vraie partie (foot, récup, test) : on liste directement ses exercices
+  if (secs.length < 2) {
+    return plan.sections.flatMap((sec) => sec.items).filter((it) => !it.warmup && !/sommeil|hydratation|recharge|2e mi-temps/i.test(it.name))
+      .slice(0, 4).map((it) => ({ label: it.name.replace(/^1re mi-temps$/, "Match · 2 × 30 min"), value: /mi-temps/.test(it.name) ? "" : scheme(it.detail) }));
+  }
+  const use = secs;
+  const out = use.map((sec) => {
+    const main = sec.items.find((it) => !it.warmup) ?? sec.items[0];
+    if (!main) return null;
+    const title = sec.title.replace(/\s*\(.*\)\s*/, "").trim();
+    if (/^(wod|metcon|benchmark)/i.test(title)) return { label: main.name.replace(/^(WOD|Metcon|Benchmark) · /, `${title} · `), value: scheme(main.detail) };
+    const label = !/^(force|test|séance|cardio|brick|simulation|bloc principal|finisher)$/i.test(title) ? title : main.name;
+    const value = main.load !== undefined ? `${scheme(main.detail)} · ${main.load.toLocaleString("fr-FR")} kg`.replace(/^ · /, "") : scheme(main.detail);
+    return { label, value };
+  }).filter(Boolean) as { label: string; value?: string }[];
+  return out.slice(0, 4);
+}
+
 /** La carte d'un jour : tout ce qu'il faut pour lancer la séance en un tap. */
 function DayPanel({ data, today, off, onToday }: { data: Data; today: string; off: number; onToday: () => void }) {
   const date = addDays(today, off);
@@ -35,21 +57,19 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
   const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: it.key ?? itemKey(si, ii) })));
   const shown = items.filter((x) => !x.it.warmup);
   const done = items.filter((x) => checks[x.key]?.done).length;
-  const training = plan.kind !== "competition";
   // activités Strava du jour qui ne sont pas la séance elle-même : affichées en plus
   const extras = data.sessions.filter((x) => x.date === date && x.source === "strava" && x.strava && x.strava.id !== logged?.stravaId);
   const q = off === 0 ? "" : `date=${date}`;
   const details = `/seance${q ? `?${q}` : ""}`;
-  const summary = shown.length ? shown.map(({ it }) => it.name).slice(0, 3).join(" · ") + (shown.length > 3 ? " …" : "") : plan.focus;
+  const points = sessionPoints(plan);
 
   return (
     <article className="card today-card day-card" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
       <div className="between" style={{ gap: 8, alignItems: "center" }}>
         <div className="day-meta">
-          <span className="kind-dot" style={{ background: kindColor(plan.kind) }} />
           <span>{off === 0 ? "Aujourd'hui" : `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`}</span>
-          <span>· {KIND_LABEL[plan.kind]}</span>
-          {plan.durationMin > 0 && <span>· {plan.durationMin} min</span>}
+          <span className="day-meta-k">{KIND_LABEL[plan.kind]}</span>
+          {plan.durationMin > 0 && <span className="day-meta-k">{plan.durationMin} min</span>}
         </div>
         {off !== 0 && <button className="pill today-chip" onClick={onToday}>Aujourd&apos;hui ↺</button>}
       </div>
@@ -72,12 +92,12 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
       ) : (
         <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`}>
           <h2 className="display">{plan.title}</h2>
-          {shown.length > 0 ? (
+          {points.length > 0 ? (
             <ul className="day-list">
-              {shown.slice(0, 5).map(({ it, key }) => (
-                <li key={key} className={checks[key]?.done ? "done" : ""}>
-                  <span className="day-list-n">{it.name}</span>
-                  <span className="day-list-d">{it.load !== undefined ? `${it.load.toLocaleString("fr-FR")} kg` : (it.detail.match(/\d+\s*[×x]\s*\d+(?:[.,]\d+)?(?:\s*(?:s|min|m|cal)\b)?|\d+(?:[.,]\d+)?\s*(?:min|km|m|cal)\b/i)?.[0] ?? "")}</span>
+              {points.map((pt, k) => (
+                <li key={k}>
+                  <span className="day-list-n">{pt.label}</span>
+                  {pt.value && <span className="day-list-d">{pt.value}</span>}
                 </li>
               ))}
             </ul>
@@ -86,7 +106,6 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
             <span className="day-mini-block">
               {plan.postponed ? "Séance décalée" : done > 0 ? `En cours · ${done}/${items.length}`
                 : plan.block ? `${plan.block.name} · sem. ${plan.week}/${blockWeeks(plan.block)}${plan.deload ? " · allégée" : ""}` : ""}
-              {shown.length > 5 ? ` · +${shown.length - 5} exos` : ""}
             </span>
             <span className="day-mini-cta">Voir <IconChevron size={16} /></span>
           </span>
@@ -388,6 +407,7 @@ export default function TodayPage() {
       <MotivationLine today={today} />
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} control={deckGo} />
+      <div className="deck-dots" aria-hidden><i /><i className="on" /><i /></div>
 
 
       <StravaQuestions data={data} today={today} />

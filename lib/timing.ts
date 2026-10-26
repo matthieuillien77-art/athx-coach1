@@ -21,8 +21,10 @@ function seconds(n: string, unit: string) {
 /** Durée d'effort chronométrable, ou chrono libre pour les ergos / distances. null pour la muscu. */
 export function workOf(item: PlanItem): Work | null {
   if (item.liftKey || item.load !== undefined || item.warmup) return null;
-  // plusieurs mouvements : un chrono par étape (pas un chrono global)
-  if (item.steps?.length && !item.circuit) return null;
+  // WOD pour le temps : chrono libre (le cap est affiché) ; AMRAP : compte à rebours de la durée
+  if (/pour le temps/i.test(item.detail)) return { mode: "stopwatch" };
+  // plusieurs mouvements sans format global : un chrono par étape
+  if (item.steps?.length && !item.circuit && !/AMRAP|EMOM/i.test(item.detail)) return null;
   if (/sommeil|hydratation|nutrition|repas/i.test(item.name)) return null;
   // circuit (ex. gainage : planche, hollow, side plank × 3 tours) : chaque mouvement est un intervalle
   if (item.circuit && item.steps?.length) {

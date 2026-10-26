@@ -55,7 +55,7 @@ export function unite(newer: AppData, older: AppData): AppData {
     tests: unionBy(newer.tests, older.tests ?? [], (t) => t.id, dead, tomb.test),
     perfs: unionBy(newer.perfs, older.perfs ?? [], (p) => p.id, dead, tomb.perf),
     maxes: { ...older.maxes, ...newer.maxes },
-    coach: unionBy(newer.coach, older.coach ?? [], (c) => c.id, new Set(), (k) => k).sort((a, b) => b.at - a.at),
+    coach: unionBy(newer.coach, older.coach ?? [], (c) => c.id, dead, (k) => `c:${k}`).sort((a, b) => b.at - a.at),
     checks,
     overrides: { ...older.overrides, ...newer.overrides },
     profile: { ...older.profile, ...newer.profile, weightLog },

@@ -85,7 +85,7 @@ export default function LiveSession({
         {total > 0 && session.kind !== "competition" && (
           <div style={{ marginTop: 14 }}>
             <div className="between" style={{ fontSize: 12, marginBottom: 6 }}>
-              <span className="muted">{done === total ? "Tout est fait. Bravo." : "Coche au fur et à mesure"}</span>
+              <span className="muted">{done === total ? "Tout est fait" : "Progression"}</span>
               <span className="num" style={{ fontSize: 16 }}>{done}/{total}</span>
             </div>
             <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
@@ -198,7 +198,7 @@ function Row({
               {item.added && <span className="prio added-tag">Ajouté</span>}
               {item.name}
             </div>
-            {!item.steps?.length && <div className="item-detail">{item.detail}</div>}
+            {!item.fromDetail && <div className="item-detail">{item.detail}</div>}
             {done && checkSummary(check) && (
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}

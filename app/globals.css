@@ -1011,3 +1011,20 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .wtimer-head .btn.small { min-height: 44px; min-width: 44px; padding: 0 10px; }
 .wtimer { width: 100%; box-sizing: border-box; }
 .item-tap { min-height: 44px; }
+
+/* ── Séance : lancer / autre séance, coach intégré ── */
+.launch-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px; }
+.launch-row .btn.on { border-color: var(--k-test); color: var(--k-test); }
+.coach-inline { margin-bottom: 14px; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+.coach.embedded .coach-form { margin-top: 10px; }
+
+/* carte du jour : toutes de la même hauteur, sans points */
+.deck .day-card { height: 272px; overflow: hidden; }
+.day-meta-k::before { content: ""; display: inline-block; width: 1px; height: 10px; margin: 0 8px 0 4px; background: currentColor; opacity: .4; vertical-align: middle; }
+.day-list li { padding: 8px 0; }
+.deck-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 2px; }
+.deck-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.deck-dots i.on { width: 18px; border-radius: 3px; background: var(--text); opacity: .6; }
+.block-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.block-meta .faint { font-size: 12px; white-space: nowrap; }
+.block-strip { gap: 2px !important; }

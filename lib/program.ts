@@ -11,6 +11,8 @@ import type { AppData, MaxKey, SessionKind } from "./types";
 // ─────────────────────────────────────────────────────────────
 
 /** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
+import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, metconXSteps, pick, wodItem } from "./wods";
+
 export const PROGRAM_START = "2026-10-21";
 
 export type BlockType =
@@ -163,6 +165,8 @@ export interface PlanItem {
   added?: string;
   /** Détail mouvement par mouvement quand l'exercice en regroupe plusieurs. */
   steps?: PlanStep[];
+  /** Étapes déduites du texte du détail (on n'affiche alors plus le texte brut). */
+  fromDetail?: boolean;
   /** Circuit chronométré : les étapes s'enchaînent tour après tour (ex. gainage). */
   circuit?: { rounds: number; work: number; rest: number };
 }
@@ -268,6 +272,17 @@ type Ctx = {
   wd: number;
   date: string;
 };
+
+/** Matériel pour les WODs (haltères et sandbag des réglages). */
+const kit = (ctx: Ctx) => ({ db: ctx.data.settings.dbKg, sb: ctx.data.settings.sandbagKg });
+/** Numéro de semaine depuis le début (rotation des WODs). */
+const weekNo = (ctx: Ctx) => Math.floor(diffDays("2026-10-19", ctx.date) / 7);
+/** Metcon X : version duo avant Paris, individuelle ensuite. */
+function metconX(ctx: Ctx, extra: Partial<PlanItem> = {}): PlanItem {
+  const s = ctx.data.settings;
+  const pairs = s.testComp === "paris" && ctx.date <= (s.testDate ?? "2027-02-14");
+  return { name: `Metcon X ${pairs ? "duo" : "individuel"}`, detail: "pour le temps, cap 25 min", steps: metconXSteps(kit(ctx), pairs), testId: "metconx", sets: 1, ...extra };
+}
 
 const MOBILITE_QUOTIDIENNE: PlanSection = {
   title: "Mobilité quotidienne (10 min)",
@@ -522,17 +537,7 @@ function testsSession(ctx: Ctx): PlanSession {
         ],
       };
     case "2-4":
-      return {
-        ...base, kind: "force", title: "Haut du corps technique", durationMin: 60,
-        focus: "Jerk, press, poussée en séries longues.",
-        sections: [{ title: "Force", items: [
-          lift(ctx, "Push jerk", "s2oh", 65, "5 × 3"),
-          lift(ctx, "Strict press", "s2oh", 70, "4 × 6", 0.75),
-          { name: "DB bench", detail: `3 × 15 · ${ctx.data.settings.dbKg} kg` },
-          { name: "Tractions", detail: "4 × max − 2" },
-          { name: "Rowing haltère", detail: "3 × 12/côté" },
-        ]}],
-      };
+      return testsUpper(ctx);
     case "2-5":
       return {
         ...base, title: "Test Metcon X", durationMin: 60,
@@ -541,7 +546,7 @@ function testsSession(ctx: Ctx): PlanSession {
           { title: "Échauffement (15 min)", items: [
             { name: "Rameur + mouvements à vide", detail: "1 tour de chaque à 50 %" },
           ]},
-          { title: "Test", items: [{ name: "Metcon X complet", detail: "chrono", testId: "metconx" }] },
+          { title: "Test", items: [metconX(ctx)] },
         ],
       };
     case "2-6":
@@ -603,6 +608,7 @@ function lowerPrep(ctx: Ctx, pct: number, title: string, focus: string): PlanSes
         lift(ctx, "Deadlift", "deadlift", pct, light ? "4 × 4" : "4 × 3"),
         { name: light ? "Soulevé de terre roumain" : "Hip thrust", detail: `3 × ${light ? 8 : 10} · repos 90 s` },
       ] },
+      { title: "WOD", items: [wodItem(pick(FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
       { title: "Gainage", items: [{ name: "Gainage dynamique : dead bug, bird dog", detail: "2 × 8/côté, repos 1 min" }] },
     ],
   };
@@ -644,7 +650,7 @@ function testsUpper(ctx: Ctx): PlanSession {
       { name: "DB bench", detail: `3 × 15 · ${ctx.data.settings.dbKg} kg` },
       { name: "Tractions", detail: "4 × max − 2" },
       { name: "Rowing haltère", detail: "3 × 12/côté" },
-    ]}],
+    ]}, { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx) + 1), kit(ctx))] }],
   };
 }
 
@@ -702,10 +708,10 @@ function lowerBody(ctx: Ctx): PlanSession {
           ? { name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${ctx.data.settings.dbKg} kg · repos 90 s` }
           : lift(ctx, "Front squat", "squat", Math.max(p.pct - 15, 60), "3 × 3"),
       ]},
-      { title: "Endurance musculaire", items: [
-        { name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` },
-        { name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" },
-      ]},
+      ctx.deload
+        ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
+        : { title: "WOD", items: [wodItem(pick(FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
+      { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
     ],
   };
 }
@@ -761,11 +767,12 @@ function upperBody(ctx: Ctx): PlanSession {
         lift(ctx, "Strict press", "s2oh", Math.max(p.pct - 5, 60), "3 × 6", 0.75),
         { name: "Tractions lestées ou strictes", detail: "4 × 5-8 · repos 2 min" },
       ]},
-      { title: "Endurance musculaire", items: [
-        { name: "DB bench", detail: `${benchScheme} · ${db} kg · repos 90 s` },
-        { name: "DB ground to overhead", detail: `${ctx.deload ? "2 × 10" : "3 × 12"} · ${db} kg · repos 90 s` },
-        { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
-      ]},
+      ctx.deload
+        ? { title: "Endurance musculaire", items: [
+            { name: "DB bench", detail: `${benchScheme} · ${db} kg · repos 90 s` },
+            { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
+          ] }
+        : { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
       { title: "Cardio zone 2 (25 min)", items: [{
         name: "Rameur, vélo ou course facile",
         detail: `25 min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm), conversationnel`,
@@ -793,22 +800,19 @@ function zone2(ctx: Ctx): PlanSession {
   };
 }
 
-const METCONS = [
-  { name: "AMRAP 12 min", detail: "10 DB GTOH, 10 DB bench, 10 sandbag squats, 10 cal rameur" },
-  { name: "For time (cap 14 min)", detail: "3 tours : 15 cal rameur, 15 burpees over bench, 15 sandbag squats" },
-  { name: "EMOM 15 min", detail: "1) 12 DB GTOH 2) 15 cal rameur 3) 10 burpees over bench" },
-  { name: "For time (cap 12 min)", detail: "21-15-9 : DB bench, sandbag squats, puis 30 m carry" },
-];
 
 function posterior(ctx: Ctx): PlanSession {
   const p = strengthParams(ctx);
   const deadlift: PlanItem = ctx.block.type === "specifique"
     ? lift(ctx, "Deadlift format compétition", "deadlift", 85, "2 fenêtres de 1 min, 3 reps en singles rapides")
     : lift(ctx, "Deadlift", "deadlift", p.pct, p.scheme);
-  const metcon = METCONS[(ctx.week - 1) % METCONS.length];
+  // une semaine sur trois : un benchmark CrossFit pour mesurer l'endurance musculaire
+  const n = weekNo(ctx);
+  const bench = !ctx.deload && n % 3 === 2 ? pick(BENCHMARKS, Math.floor(n / 3)) : null;
+  const metcon = wodItem(bench ?? pick(METCONS_X, n), kit(ctx));
   return {
     date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70,
-    focus: "Deadlift puis un morceau de Metcon X à allure compétition.",
+    focus: "Deadlift puis metcon à allure compétition.",
     sections: [
       { title: "Force", items: [
         warmup(ctx, "Deadlift", "deadlift", ctx.block.type === "specifique" ? 85 : p.pct),
@@ -816,7 +820,10 @@ function posterior(ctx: Ctx): PlanSession {
         ...bonus(ctx, "deadlift", "Deadlift"),
         { name: "Hip thrust", detail: `${ctx.deload ? "2 × 10" : "3 × 10"} · repos 90 s` },
       ]},
-      { title: "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "10 min EMOM à 60 %" } : metcon] },
+      { title: bench ? "Benchmark" : "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "EMOM 10 min à 60 %", steps: [
+        { name: "DB ground to overhead", detail: `8 · ${ctx.data.settings.dbKg} kg`, cue: "minutes impaires" },
+        { name: "Rameur", detail: "10 cal", cue: "minutes paires" },
+      ], circuit: { rounds: 5, work: 60, rest: 0 }, sets: 1 } : metcon] },
     ],
   };
 }
@@ -838,7 +845,8 @@ function specific(ctx: Ctx): PlanSession {
       : { ...base, kind: "mixte", title: "Metcon X partiel",
           focus: "Première moitié du Metcon X, en notant les temps de passage.",
           sections: [{ title: "Metcon", items: [
-            { name: "45 cal rameur, 30 DB GTOH, 30 DB bench, 30 sandbag squats", detail: "pour le temps, allure 80 %" },
+            { ...metconX(ctx), name: "Metcon X · première moitié", detail: "pour le temps, allure 80 %", testId: undefined,
+              steps: metconXSteps(kit(ctx), false).slice(0, 4) },
           ]}] };
   }
   if (t === "intensification") {
@@ -848,7 +856,7 @@ function specific(ctx: Ctx): PlanSession {
           sections: [{ title: "Brick", items: [{ name: "3 km allure cible + SkiErg 10 min", detail: `note les mètres${pace(ctx, "p3k") ? ` · course${pace(ctx, "p3k")}` : ""}` }] }] }
       : { ...base, kind: "mixte", title: "Metcon X complet",
           focus: "Version entière, cap 25 min.", sections: [{ title: "Test", items: [
-            { name: "Metcon X complet", detail: "chrono", testId: "metconx" }] }] };
+            metconX(ctx)] }] };
   }
   // spécifique : rotation des trois simulations
   const sims: PlanSession[] = [
@@ -870,7 +878,7 @@ function specific(ctx: Ctx): PlanSession {
       sections: [{ title: "Simulation", items: [{ name: "3 km + SkiErg", detail: "mètres", testId: "endurance_sim" }] }] },
     { ...base, date: ctx.date, kind: "test", title: "Simulation Metcon X",
       focus: "Version complète, cap 25 min.",
-      sections: [{ title: "Simulation", items: [{ name: "Metcon X complet", detail: "chrono", testId: "metconx" }] }] },
+      sections: [{ title: "Simulation", items: [metconX(ctx)] }] },
   ];
   return sims[(ctx.week - 1) % sims.length];
 }
@@ -1060,7 +1068,7 @@ function withAdded(data: AppData, s: PlanSession): PlanSession {
     items: sec.items.map((it, ii) => {
       const x = STEPS[it.name];
       const auto = !x && !it.steps ? autoSteps(it.detail) : null;
-      return { ...it, key: `${si}-${ii}`, ...(x && !it.steps ? { steps: x.steps, circuit: x.circuit } : auto ? { steps: auto } : {}) };
+      return { ...it, key: `${si}-${ii}`, ...(x && !it.steps ? { steps: x.steps, circuit: x.circuit } : auto ? { steps: auto, fromDetail: true } : {}) };
     }) as PlanItem[],
   }));
   for (const a of extra) {

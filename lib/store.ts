@@ -81,10 +81,32 @@ function migrateSettings(st: Partial<AppData["settings"]> | undefined): AppData[
   return s;
 }
 
+/** 26/10 : séance du jour enregistrée par erreur par le coach (rien n'a été fait) : on l'efface une fois. */
+function fixOct26(d: AppData): AppData {
+  const ID = "fix-2026-10-26-seance";
+  if (d.seeds?.includes(ID)) return d;
+  const day = "2026-10-26";
+  const gone = d.sessions.filter((s) => s.date === day && s.source !== "strava");
+  const checks = { ...d.checks };
+  delete checks[day];
+  return {
+    ...d,
+    sessions: d.sessions.filter((s) => !(s.date === day && s.source !== "strava")),
+    checks,
+    perfs: d.perfs.filter((p) => !(p.date === day && p.source !== "strava")),
+    exPerfs: d.exPerfs.filter((p) => p.date !== day),
+    coach: d.coach.filter((c) => !(c.date === day && c.mode === "seance")),
+    deleted: [...(d.deleted ?? []), ...gone.map((s) => `s:${s.id}`),
+      ...d.perfs.filter((p) => p.date === day && p.source !== "strava").map((p) => `p:${p.id}`),
+      ...d.coach.filter((c) => c.date === day && c.mode === "seance").map((c) => `c:${c.id}`)],
+    seeds: [...(d.seeds ?? []), ID],
+  };
+}
+
 function merge(raw: Partial<AppData>): AppData {
   const settings = migrateSettings(raw.settings);
   configurePlan(settings);
-  return applySeeds({
+  return fixOct26(applySeeds({
     ...DEFAULT_DATA,
     ...raw,
     maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
@@ -100,7 +122,7 @@ function merge(raw: Partial<AppData>): AppData {
     ambitions: raw.ambitions ?? "",
     exPerfs: raw.exPerfs ?? [],
     profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
-  });
+  }));
 }
 
 function load() {

@@ -172,7 +172,7 @@ export default function FocusMode({
         <div className="focus-body" key={cur.key}>
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
-          {!cur.item.steps?.length && <div className="focus-detail">{cur.item.detail}</div>}
+          {!cur.item.fromDetail && <div className="focus-detail">{cur.item.detail}</div>}
           {cur.item.steps && <Steps steps={cur.item.steps} big timers={!done && !cur.item.circuit} />}
           {cur.item.testId && (
             <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>

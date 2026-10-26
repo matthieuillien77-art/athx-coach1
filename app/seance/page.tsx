@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatLong } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
@@ -14,6 +13,8 @@ import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
 import ModifySession from "../components/ModifySession";
+import CoachPanel from "../components/CoachPanel";
+import type { CoachMode } from "@/lib/types";
 import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
 import { isFoot } from "@/lib/foot";
@@ -28,6 +29,7 @@ export default function SeancePage() {
   const [focus, setFocus] = useState(false);
   const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
   const [showDone, setShowDone] = useState(false);
+  const [coach, setCoach] = useState<CoachMode | null>(null);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
   // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
@@ -77,9 +79,23 @@ export default function SeancePage() {
 
       {(!logged || showDone) && <>
       {training && total > 0 && !logged && (
-        <button className="btn primary block" style={{ marginBottom: 12 }} onClick={() => setFocus(true)}>
-          <IconFocus size={20} /> Mode focus
-        </button>
+        <div className="launch-row">
+          <button className="btn primary" onClick={() => setFocus(true)}>
+            <IconFocus size={20} /> Lancer cette séance
+          </button>
+          <button className={`btn ${coach === "idee" ? "on" : ""}`} onClick={() => setCoach(coach === "idee" ? null : "idee")}>
+            Lancer une autre
+          </button>
+        </div>
+      )}
+      {coach && (
+        <div className="coach-inline">
+          <div className="between" style={{ marginBottom: 8 }}>
+            <span className="eyebrow">Coach</span>
+            <button className="btn small ghost" onClick={() => setCoach(null)} aria-label="Fermer le coach">✕</button>
+          </div>
+          <CoachPanel key={`${coach}-${date}`} embedded initialMode={coach} initialDate={date} />
+        </div>
       )}
 
       {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
@@ -129,12 +145,12 @@ export default function SeancePage() {
             </button>
           )}
           <div className="grid2" style={{ marginTop: 8 }}>
-            <Link className="btn small" href={`/coach?mode=seance&date=${date}`}>Dicter au coach</Link>
+            <button className="btn small" onClick={() => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Dicter au coach</button>
             <button className="btn small" onClick={() => setSheet(true)}>Saisie détaillée</button>
           </div>
-          <Link className="btn ghost block small" style={{ marginTop: 8 }} href={`/coach?mode=idee&date=${date}`}>
-            J'ai une autre idée de séance
-          </Link>
+          <button className="btn ghost block small" style={{ marginTop: 8 }} onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            Une question au coach
+          </button>
         </div>
       )}
       </>}

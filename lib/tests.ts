@@ -1,11 +1,11 @@
 import type { MaxKey } from "./types";
 
-export type TestUnit = "kg" | "m" | "cm" | "time" | "score";
+export type TestUnit = "kg" | "m" | "cm" | "time" | "score" | "reps";
 
 export interface TestDef {
   id: string;
   name: string;
-  family: "Strength" | "Endurance" | "Metcon X" | "Mobilité";
+  family: "Strength" | "Endurance" | "Metcon X" | "Benchmarks" | "Mobilité";
   protocol: string;
   unit: TestUnit;
   better: "higher" | "lower";
@@ -77,7 +77,7 @@ export const TESTS: TestDef[] = [
     name: "Metcon X complet",
     family: "Metcon X",
     protocol:
-      "45 cal rameur, 30 DB GTOH, 30 DB bench, 30 sandbag squats, 30 m carry, 30 burpees over bench, 45 cal rameur. Cap 25 min.",
+      "Individuel : 45 cal rameur, 30 DB GTOH, 30 DB bench, 30 sandbag squats, 30 m carry, 30 burpees over bench, 45 cal rameur. Duo : 60 / 45 / 60 / 45 / 60 m / 45 / 60. Cap 25 min.",
     unit: "time",
     better: "lower",
     targets: { paris: "−2 min", madrid: "−3 min" },
@@ -90,6 +90,14 @@ export const TESTS: TestDef[] = [
     unit: "time",
     better: "lower",
   },
+  { id: "wod_fran", name: "Fran", family: "Benchmarks", protocol: "21-15-9 thrusters 43 kg + tractions.", unit: "time", better: "lower" },
+  { id: "wod_helen", name: "Helen", family: "Benchmarks", protocol: "3 tours : 400 m course, 21 KB swings 24 kg, 12 tractions.", unit: "time", better: "lower" },
+  { id: "wod_cindy", name: "Cindy", family: "Benchmarks", protocol: "AMRAP 20 min : 5 tractions, 10 pompes, 15 air squats. Score en reps.", unit: "reps", better: "higher" },
+  { id: "wod_karen", name: "Karen", family: "Benchmarks", protocol: "150 wall balls 9 kg.", unit: "time", better: "lower" },
+  { id: "wod_dt", name: "DT", family: "Benchmarks", protocol: "5 tours : 12 deadlift, 9 hang power clean, 6 push jerk, 70 kg.", unit: "time", better: "lower" },
+  { id: "wod_jackie", name: "Jackie", family: "Benchmarks", protocol: "1000 m rameur, 50 thrusters 20 kg, 30 tractions.", unit: "time", better: "lower" },
+  { id: "wod_grace", name: "Grace", family: "Benchmarks", protocol: "30 clean & jerk 61 kg.", unit: "time", better: "lower" },
+  { id: "wod_mini_mx", name: "Mini Metcon X", family: "Benchmarks", protocol: "23 cal rameur, 15 DB GTOH, 15 DB bench, 15 sandbag squats, 15 burpees over bench.", unit: "time", better: "lower" },
   {
     id: "ankle",
     name: "Genou au mur",
@@ -122,6 +130,7 @@ export const testById = (id: string) => TESTS.find((t) => t.id === id);
 export function formatValue(value: number, unit: TestUnit): string {
   if (unit === "time") return formatTime(value);
   if (unit === "score") return `${value}/5`;
+  if (unit === "reps") return `${value} reps`;
   return `${value.toLocaleString("fr-FR")} ${unit}`;
 }
 

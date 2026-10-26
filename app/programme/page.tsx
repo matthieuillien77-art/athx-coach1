@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { addDays, diffDays, formatShort, toDate } from "@/lib/dates";
-import { BLOCKS, blockFor, blockWeeks, sessionFor, testComp, type Block, type PlanSession } from "@/lib/program";
+import { addDays, diffDays, formatShort, mondayOf, toDate } from "@/lib/dates";
+import { BLOCKS, blockFor, blockWeeks, PROGRAM_START, sessionFor, testComp, type Block, type PlanSession } from "@/lib/program";
 import { useData } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
@@ -17,7 +17,7 @@ const WD = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 /** Toutes les séances d'un bloc, jour par jour. */
 function blockDays(data: AppData, b: Block): PlanSession[] {
   const n = diffDays(b.start, b.end) + 1;
-  return Array.from({ length: n }, (_, i) => sessionFor(data, addDays(b.start, i)));
+  return Array.from({ length: n }, (_, i) => sessionFor(data, addDays(b.start, i))).filter((s) => s.date >= PROGRAM_START);
 }
 
 export default function ProgrammePage() {
@@ -49,11 +49,9 @@ export default function ProgrammePage() {
           return (
             <div key={b.id} className={`card block-card ${b === current ? "now" : ""}`} data-open={isOpen}>
               <button className="block-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : b.id)}>
-                <div className="between wrap">
-                  <span className="eyebrow">Bloc {i} · cycle {b.cycle}{b === current ? " · en cours" : done ? " · terminé" : ""}</span>
-                  <span className="faint" style={{ fontSize: 12 }}>
-                    {formatShort(b.start)} → {formatShort(b.end)} · {blockWeeks(b)} sem
-                  </span>
+                <div className="block-meta">
+                  <span className="eyebrow">Bloc {i}{b === current ? " · en cours" : done ? " · terminé" : ""}</span>
+                  <span className="faint">{formatShort(b.start)} → {formatShort(b.end)} · {blockWeeks(b)} sem</span>
                 </div>
                 <div className="between" style={{ marginTop: 6, gap: 10, alignItems: "flex-start" }}>
                   <h3 className="display" style={{ minWidth: 0 }}>{b.name}</h3>
@@ -70,8 +68,8 @@ export default function ProgrammePage() {
 
               {isOpen && (
                 <div className="block-body">
-                  {Array.from({ length: Math.ceil(list.length / 7) }, (_, w) => {
-                    const week = list.slice(w * 7, w * 7 + 7);
+                  {[...new Set(list.map((x) => mondayOf(x.date)))].map((mon, w) => {
+                    const week = list.filter((x) => mondayOf(x.date) === mon);
                     const deload = week.some((s) => s.deload);
                     return (
                       <div key={w}>
