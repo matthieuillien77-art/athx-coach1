@@ -14,6 +14,7 @@ import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
 import ModifySession from "../components/ModifySession";
 import CoachPanel from "../components/CoachPanel";
+import AltPicker from "../components/AltPicker";
 import type { CoachMode } from "@/lib/types";
 import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
@@ -30,6 +31,7 @@ export default function SeancePage() {
   const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
   const [showDone, setShowDone] = useState(false);
   const [coach, setCoach] = useState<CoachMode | null>(null);
+  const [alt, setAlt] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
   // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
@@ -83,10 +85,14 @@ export default function SeancePage() {
           <button className="btn primary" onClick={() => setFocus(true)}>
             <IconFocus size={20} /> Lancer cette séance
           </button>
-          <button className={`btn ${coach === "idee" ? "on" : ""}`} onClick={() => setCoach(coach === "idee" ? null : "idee")}>
+          <button className={`btn ${alt ? "on" : ""}`} onClick={() => { setAlt((v) => !v); setCoach(null); }}>
             Lancer une autre
           </button>
         </div>
+      )}
+      {alt && !coach && (
+        <AltPicker data={data} date={date} onPicked={() => { setAlt(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          onCoach={() => { setAlt(false); setCoach("idee"); }} />
       )}
       {coach && (
         <div className="coach-inline">

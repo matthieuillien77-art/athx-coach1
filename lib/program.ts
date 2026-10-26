@@ -1012,7 +1012,7 @@ function baseSessionFor(data: AppData, date: string): PlanSession {
     const block = blockFor(date);
     return {
       date, title: o.title, focus: o.focus, kind: o.kind, durationMin: o.durationMin,
-      sections: [{ title: "Séance", items: o.items }],
+      sections: o.sections ?? [{ title: "Séance", items: o.items }],
       block, week: block ? weekInBlock(block, date) : undefined, custom: true, reason: o.reason,
     };
   }

@@ -26,8 +26,8 @@ function getRecognition(): (new () => Rec) | null {
 }
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Micro refusé. Réglages iPhone › Safari › Micro › Autoriser, puis réessaie.",
-  "service-not-allowed": "L'iPhone bloque la dictée dans l'app installée. Utilise le micro du clavier (en bas à droite du clavier) ou ouvre l'app dans Safari.",
+  "not-allowed": "Micro refusé. Réglages iPhone › Confidentialité › Micro, ou Réglages › σθένος › Micro.",
+  "service-not-allowed": "Dictée désactivée sur l'iPhone : Réglages › Général › Clavier › Activer la dictée. En attendant, micro du clavier.",
   "audio-capture": "Aucun micro détecté.",
   "no-speech": "Je n'ai rien entendu. Rapproche-toi du micro et réessaie.",
   network: "La dictée a besoin d'internet. Vérifie ta connexion.",
@@ -80,6 +80,18 @@ export default function DictationButton({
     el?.focus();
   }
 
+  /** Refus du micro : on demande l'accès explicitement (fait apparaître la fenêtre d'autorisation de l'iPhone). */
+  async function askMic(code: string) {
+    try {
+      const stream = await navigator.mediaDevices?.getUserMedia?.({ audio: true });
+      if (!stream) throw new Error();
+      stream.getTracks().forEach((t) => t.stop());
+      setError(code === "service-not-allowed" ? ERRORS["service-not-allowed"] : "Micro autorisé : touche à nouveau Dicter.");
+    } catch {
+      setError(ERRORS["not-allowed"]);
+    }
+  }
+
   function toggle() {
     if (listening) {
       rec.current?.stop();
@@ -109,6 +121,7 @@ export default function DictationButton({
     r.onerror = (e) => {
       if (e.error === "aborted") return;
       if (e.error === "no-speech" && got) return;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { void askMic(e.error); return; }
       setError(ERRORS[e.error] ?? `Dictée interrompue (${e.error}).`);
     };
     r.onend = () => {
@@ -134,9 +147,7 @@ export default function DictationButton({
         <button type="button" className="btn" onClick={focusField}>
           <span className="mic" aria-hidden />Dicter
         </button>
-        <p className="caption faint" style={{ margin: 0 }}>
-          Ici, dicte avec le micro 🎙 de ton clavier : touche le champ puis le micro en bas à droite.
-        </p>
+
       </div>
     );
   }
@@ -146,16 +157,16 @@ export default function DictationButton({
       <button
         type="button"
         onClick={toggle}
-        className={`btn ${listening ? "primary listening" : ""}`}
+        className={`btn ${listening ? "listening" : ""}`}
         aria-pressed={listening}
       >
         <span className={`mic ${listening ? "on" : ""}`} aria-hidden />
-        {listening ? `Stop · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "Dicter"}
+        {listening ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "Dicter"}
       </button>
       {listening && (
         <p className="caption dictate-status" role="status">
           <span className="eq" aria-hidden><i /><i /><i /></span>
-          {heard ? "Je t'écris en direct dans le champ…" : "Je t'écoute, parle…"}
+          {heard ? "J'écris…" : "Je t'écoute"}
         </p>
       )}
       {error && (

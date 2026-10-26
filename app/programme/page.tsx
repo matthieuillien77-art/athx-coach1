@@ -31,6 +31,9 @@ export default function ProgrammePage() {
 
   if (!today) return <TopBar />;
   const loggedDates = new Set(data.sessions.filter((s) => s.source !== "strava").map((s) => s.date));
+  // activités Strava en plus de la séance du jour (non rattachées)
+  const linked = new Set(data.sessions.map((s) => s.stravaId).filter(Boolean));
+  const extrasOf = (date: string) => data.sessions.filter((s) => s.date === date && s.source === "strava" && s.strava && !linked.has(s.strava.id));
 
   return (
     <>
@@ -71,12 +74,27 @@ export default function ProgrammePage() {
                   {[...new Set(list.map((x) => mondayOf(x.date)))].map((mon, w) => {
                     const week = list.filter((x) => mondayOf(x.date) === mon);
                     const deload = week.some((s) => s.deload);
+                    // bilan de la semaine : séances faites et activités Strava en plus
+                    const planned = week.filter((s) => s.kind !== "repos" && s.kind !== "competition");
+                    const doneN = planned.filter((s) => loggedDates.has(s.date)).length;
+                    const extras = week.flatMap((s) => extrasOf(s.date));
+                    const past = week[0].date <= today;
+                    const km = extras.reduce((t, x) => t + (x.strava?.distanceM ?? 0), 0) / 1000;
+                    const mins = [...week.map((s) => data.sessions.find((x) => x.date === s.date && x.source !== "strava")?.durationMin ?? 0), ...extras.map((x) => x.durationMin ?? 0)]
+                      .reduce((a, b) => a + b, 0);
                     return (
                       <div key={w}>
                         <div className="week-label">
                           <span>Semaine {w + 1}{deload ? " · allégée" : ""}</span>
                           <span style={{ fontWeight: 600, letterSpacing: 0 }}>{formatShort(week[0].date)}</span>
                         </div>
+                        {past && (
+                          <div className="week-sum">
+                            <span><b>{doneN}/{planned.length}</b> séances</span>
+                            {extras.length > 0 && <span><b>+{extras.length}</b> activité{extras.length > 1 ? "s" : ""}{km >= 1 ? ` · ${km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : ""}</span>}
+                            {mins > 0 && <span><b>{Math.floor(mins / 60)} h {String(mins % 60).padStart(2, "0")}</b></span>}
+                          </div>
+                        )}
                         {week.map((s) => {
                           const d = toDate(s.date);
                           const isToday = s.date === today;
@@ -101,6 +119,13 @@ export default function ProgrammePage() {
                                       .map((it) => (it.load ? `${it.name} ${it.load} kg` : it.name)).join(" · ")}
                                   </span>
                                 )}
+                                {extrasOf(s.date).map((x) => (
+                                  <span key={x.id} className="pday-extra">
+                                    <span className="strava-dot" aria-hidden />{x.title}
+                                    {x.strava && x.strava.distanceM > 100 ? ` · ${(x.strava.distanceM / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : ""}
+                                    {x.durationMin ? ` · ${x.durationMin} min` : ""}
+                                  </span>
+                                ))}
                               </span>
                             </Link>
                           );

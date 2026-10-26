@@ -81,6 +81,8 @@ export interface Override {
   kind: SessionKind;
   durationMin: number;
   items: { name: string; detail: string }[];
+  /** séance complète proposée par l'app (parties détaillées, WOD avec étapes) */
+  sections?: { title: string; items: import("./program").PlanItem[] }[];
   reason?: string;
 }
 
