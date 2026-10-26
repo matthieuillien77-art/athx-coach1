@@ -40,6 +40,7 @@ export default function FocusMode({
   const [now, setNow] = useState(() => Date.now());
   const [form, setForm] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [setChrono, setSetChrono] = useState(false);
   const pendingKey = useRef<string | null>(null);
   // petit écran : le repos qui démarre est ramené dans le champ de vision
   useEffect(() => {
@@ -123,6 +124,9 @@ export default function FocusMode({
     }
   };
   const work = workOf(cur.item);
+  // charge et reps notables sur tout exercice de muscu (hors lifts suivis, notés à la fin)
+  const loadable = !cur.item.liftKey && !cur.item.testId && !cur.item.warmup && !work && !cur.item.steps?.length
+    && !/\d+\s*(?:s|sec|min)\b/i.test(cur.item.detail.replace(/(?:repos|récup)\w*\s*:?\s*\d+\s*(?:s|sec|min)\b/gi, "")) && (!!cur.item.added || cur.item.load !== undefined || /×|\bkg\b|reps/i.test(cur.item.detail));
   const hasRest = /repos|récup/i.test(cur.item.detail);
 
   function setDone() {
@@ -165,11 +169,11 @@ export default function FocusMode({
           ))}
         </div>
 
-        <div className="focus-body">
+        <div className="focus-body" key={cur.key}>
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
-          <div className="focus-detail">{cur.item.detail}</div>
-          {cur.item.steps && <Steps steps={cur.item.steps} big />}
+          {!cur.item.steps?.length && <div className="focus-detail">{cur.item.detail}</div>}
+          {cur.item.steps && <Steps steps={cur.item.steps} big timers={!done && !cur.item.circuit} />}
           {cur.item.testId && (
             <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>
               Saisir le résultat
@@ -198,16 +202,24 @@ export default function FocusMode({
                 onDone={(timeS) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
             </div>
           )}
+          {loadable && !done && !form && (
+            <QuickLoad key={cur.key} item={cur.item} check={check}
+              onChange={(v) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), ...v, done: !!checks[cur.key]?.done })} />
+          )}
           {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && (
-            <div style={{ marginTop: 16 }}>
-              <WorkTimer key={`${cur.key}-${setN}`} work={setTimerOf(cur.item)!} title="Chrono de série"
-                onDone={() => (sets > 1 ? setDone() : itemDone())} />
-            </div>
+            setChrono ? (
+              <div style={{ marginTop: 16 }}>
+                <WorkTimer key={`${cur.key}-${setN}`} work={setTimerOf(cur.item)!} title="Chrono de série"
+                  onDone={() => { setSetChrono(false); if (sets > 1) setDone(); else itemDone(); }} />
+              </div>
+            ) : (
+              <button type="button" className="btn small ghost" style={{ marginTop: 12, alignSelf: "flex-start" }} onClick={() => setSetChrono(true)}>⏱ Chrono</button>
+            )
           )}
           {isErgo(cur.item) && (
             <div style={{ marginTop: 12 }}>
               <ErgoPhoto key={cur.key} item={cur.item} block
-                onResult={(note) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), done: true, note })} />
+                onResult={(note, timeS) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), done: true, note, ...(timeS ? { timeS } : {}) })} />
             </div>
           )}
 
@@ -272,6 +284,24 @@ export default function FocusMode({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Charge et reps de l'exercice, notées en deux champs (pré-remplis avec le prévu). */
+function QuickLoad({ item, check, onChange }: { item: PlanItem; check?: ItemCheck; onChange: (v: { load?: number; reps?: number }) => void }) {
+  const plannedReps = item.reps ?? (Number(item.detail.match(/\d+\s*×\s*(\d+)/)?.[1] ?? "") || undefined);
+  const plannedLoad = item.load ?? (Number(item.detail.match(/(\d+(?:[.,]\d+)?)\s*kg/)?.[1]?.replace(",", ".") ?? "") || undefined);
+  const [load, setLoad] = useState(String(check?.load ?? plannedLoad ?? ""));
+  const [reps, setReps] = useState(String(check?.reps ?? plannedReps ?? ""));
+  const num = (s: string) => { const n = Number(s.replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : undefined; };
+  const push = (l: string, r: string) => onChange({ load: num(l), reps: num(r) });
+  return (
+    <div className="quickload">
+      <label><input className="input" inputMode="decimal" placeholder="—" value={load}
+        onChange={(e) => setLoad(e.target.value)} onBlur={() => push(load, reps)} /><span>kg</span></label>
+      <label><input className="input" inputMode="numeric" placeholder="—" value={reps}
+        onChange={(e) => setReps(e.target.value)} onBlur={() => push(load, reps)} /><span>reps</span></label>
     </div>
   );
 }

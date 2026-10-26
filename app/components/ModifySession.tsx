@@ -60,9 +60,6 @@ export default function ModifySession({ data, date, today }: { data: AppData; da
           <button className="btn small ghost block" style={{ marginTop: 8 }} onClick={() => setPostpone(true)}>Décaler à demain</button>
         </>
       )}
-      <p className="caption faint" style={{ margin: "12px 0 0" }}>
-        Le coach te propose une version adaptée ; tu la places sur ce jour en un tap. « Revenir au plan » annule à tout moment.
-      </p>
     </div>
   );
 }

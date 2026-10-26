@@ -20,7 +20,9 @@ function seconds(n: string, unit: string) {
 
 /** Durée d'effort chronométrable, ou chrono libre pour les ergos / distances. null pour la muscu. */
 export function workOf(item: PlanItem): Work | null {
-  if (item.liftKey || item.load !== undefined || item.warmup || item.testId) return null;
+  if (item.liftKey || item.load !== undefined || item.warmup) return null;
+  // plusieurs mouvements : un chrono par étape (pas un chrono global)
+  if (item.steps?.length && !item.circuit) return null;
   if (/sommeil|hydratation|nutrition|repas/i.test(item.name)) return null;
   // circuit (ex. gainage : planche, hollow, side plank × 3 tours) : chaque mouvement est un intervalle
   if (item.circuit && item.steps?.length) {
@@ -28,7 +30,9 @@ export function workOf(item: PlanItem): Work | null {
     const names = Array.from({ length: item.circuit.rounds }, (_, r) => per.map((n) => `${n} · tour ${r + 1}/${item.circuit!.rounds}`)).flat();
     return { mode: "countdown", rounds: names.length, work: item.circuit.work, rest: item.circuit.rest, names };
   }
-  const d = stripRest(item.detail);
+  // test chronométré (ex. « SkiErg 12 min distance max ») : la durée est dans le nom
+  const d = stripRest(item.testId ? `${item.name} · ${item.detail}` : item.detail);
+  if (item.testId && !/\d+\s*(?:min|s\b|km|m\b)/i.test(d)) return null;
   const restM = item.detail.match(/(?:repos|récup)\s*(\d+(?:[.,]\d+)?)\s*(s|sec|min|')/i);
   const rest = restM ? seconds(restM[1], restM[2]) : 0;
 
@@ -51,7 +55,7 @@ export function workOf(item: PlanItem): Work | null {
 
 /** Pas de durée écrite (séries de reps, mobilité sans temps) : chrono libre de série, avec bips au départ et à la fin. */
 export function setTimerOf(item: PlanItem): Work | null {
-  if (workOf(item) || item.warmup || item.testId) return null;
+  if (workOf(item) || item.warmup || item.testId || item.steps?.length) return null;
   if (/sommeil|hydratation|nutrition|repas/i.test(item.name)) return null;
   return { mode: "stopwatch" };
 }

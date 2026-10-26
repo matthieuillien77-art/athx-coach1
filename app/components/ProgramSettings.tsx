@@ -37,29 +37,24 @@ export default function ProgramSettings({ data }: { data: AppData }) {
         </label>
       </div>
       <div className="field">
-        <span>Compétition test avant Madrid</span>
+        <span>Première échéance</span>
         <div className="seg" role="tablist" aria-label="Compétition test">
           {([
             { k: "bruxelles", l: "Bruxelles", d: TEST_COMP_DATE.bruxelles },
-            { k: "paris", l: "Paris", d: TEST_COMP_DATE.paris },
+            { k: "paris", l: "Paris duo", d: TEST_COMP_DATE.paris },
             { k: "aucune", l: "Aucune" },
           ] as const).map((o) => (
-            <button key={o.k} className={(data.settings.testComp ?? "bruxelles") === o.k ? "on" : ""}
+            <button key={o.k} className={(data.settings.testComp ?? "paris") === o.k ? "on" : ""}
               onClick={() => update((d) => ({ ...d, settings: { ...d.settings, testComp: o.k, testDate: "d" in o ? o.d : d.settings.testDate } }))}>
               {o.l}
             </button>
           ))}
         </div>
-        <span className="caption faint" style={{ marginTop: 6 }}>
-          {(data.settings.testComp ?? "bruxelles") === "aucune"
-            ? "Programme construit uniquement vers Madrid : un bloc de volume en plus, pas d'affûtage intermédiaire."
-            : "Les blocs se recalent tout seuls : spécifique et affûtage avant la compétition test, récup, puis Madrid."}
-        </span>
       </div>
       <div className="grid2">
-        {(data.settings.testComp ?? "bruxelles") !== "aucune" && (
+        {(data.settings.testComp ?? "paris") !== "aucune" && (
           <label className="field">
-            <span>ATHX {TEST_COMP_NAME[(data.settings.testComp ?? "bruxelles") as "bruxelles" | "paris"]}</span>
+            <span>ATHX {TEST_COMP_NAME[(data.settings.testComp ?? "paris") as "bruxelles" | "paris"]}</span>
             <input className="input" type="date" value={data.settings.testDate ?? ""}
               onChange={(e) => e.target.value && set("testDate", e.target.value)} />
           </label>

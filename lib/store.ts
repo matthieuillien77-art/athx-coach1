@@ -27,8 +27,8 @@ export const DEFAULT_DATA: AppData = {
     category: "ATHX",
     parisDate: "2027-02-14",
     madridDate: "2027-05-08",
-    testComp: "bruxelles",
-    testDate: "2027-03-20",
+    testComp: "paris",
+    testDate: "2027-02-14",
     sandbagKg: 50,
     dbKg: 20,
   },
@@ -74,8 +74,10 @@ async function errorOf(res: Response) {
 /** Réglages : Paris complet en solo → compétition test au choix (Bruxelles par défaut), Madrid le 8 mai. */
 function migrateSettings(st: Partial<AppData["settings"]> | undefined): AppData["settings"] {
   const s = { ...DEFAULT_DATA.settings, ...st };
-  if (!st?.testComp) { s.testComp = "bruxelles"; s.testDate = "2027-03-20"; }
+  if (!st?.testComp) { s.testComp = "paris"; s.testDate = "2027-02-14"; }
   if (s.madridDate === "2027-05-16") s.madridDate = "2027-05-08";
+  // 26/10 : ATHX Paris en duo le 14 février devient la première échéance (Bruxelles abandonné)
+  if ((s.planV ?? 0) < 2) { s.testComp = "paris"; s.testDate = "2027-02-14"; s.planV = 2; }
   return s;
 }
 

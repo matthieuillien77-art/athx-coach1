@@ -35,7 +35,7 @@ export interface Block {
 }
 
 export type TestComp = "bruxelles" | "paris" | "aucune";
-export const TEST_COMP_NAME: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "Bruxelles", paris: "Paris" };
+export const TEST_COMP_NAME: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "Bruxelles", paris: "Paris duo" };
 export const TEST_COMP_DATE: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "2027-03-20", paris: "2027-02-14" };
 
 type Spec = { name: string; type: BlockType; weeks: number | "fill"; deload?: number[]; goal: string; cycle: 1 | 2; comp?: string };
@@ -93,7 +93,7 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
   const front = chain([
     tests,
     comp === "paris" ? { ...acc1, weeks: 5, deload: [5] } : acc1,
-    int1,
+    comp === "paris" ? { ...int1, weeks: 5, deload: [3] } : int1,
     ...(comp === "paris" ? [] : [{ name: "Accumulation 2", type: "accumulation" as BlockType, weeks: "fill" as const, deload: [-1], cycle: 1 as const,
       goal: `Second bloc de volume avant ${name}, priorité à tes points faibles.` }]),
     { name: `Spécifique ${name}`, type: "specifique", weeks: comp === "paris" ? "fill" : 3, cycle: 1, goal: "Une simulation complète par semaine, montées de charges, pacing." },
@@ -120,7 +120,7 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
 }
 
 // Les blocs suivent tes réglages (compétition test, date de Madrid) : recalculés à chaque changement.
-export let BLOCKS: Block[] = buildBlocks({ testComp: "bruxelles", madridDate: "2027-05-08" });
+export let BLOCKS: Block[] = buildBlocks({ testComp: "paris", testDate: "2027-02-14", madridDate: "2027-05-08" });
 let planKey = "";
 export function configurePlan(settings: { testComp?: TestComp; testDate?: string; madridDate: string }) {
   const key = `${settings.testComp}|${settings.testDate}|${settings.madridDate}`;
@@ -1020,6 +1020,35 @@ export function sessionFor(data: AppData, date: string): PlanSession {
   return withAdded(data, baseSessionFor(data, date));
 }
 
+const SCHEME = String.raw`\d+\s*[×x]\s*\d+(?:[.,]\d+)?\s*(?:s|sec|min|'|reps?)?(?:\s*(?:\/|par)\s*(?:côté|bras|jambe))?`;
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * Détail du coach qui enchaîne plusieurs mouvements (« 3 × 30 s de planche + 3 × 8 hanging knee raises ») :
+ * on le découpe en étapes, chacune avec son propre chrono si elle est en temps.
+ */
+export function autoSteps(detail: string): PlanStep[] | null {
+  const parts = detail.split(/\s*(?:\s\+\s|;)\s*/).map((p) => p.trim().replace(/\.$/, "")).filter(Boolean);
+  if (parts.length < 2) return null;
+  const steps: PlanStep[] = [];
+  for (const p of parts) {
+    const first = p.match(new RegExp(`^(${SCHEME})\\s*(?:de |d'|d’)?(.+)$`, "i"));
+    const after = p.match(new RegExp(`^(.+?)\\s+(${SCHEME})(.*)$`, "i"));
+    if (first) {
+      const [name, ...cue] = first[2].split(/,\s*/);
+      steps.push({ name: cap(name.trim()), detail: first[1].trim(), cue: cue.join(", ") || undefined });
+    } else if (after) {
+      const rest = after[3].replace(/^[,\s]+/, "");
+      steps.push({ name: cap(after[1].trim()), detail: after[2].trim(), cue: rest || undefined });
+    } else if (steps.length) {
+      // simple précision (« sans charge, torse vertical ») : rattachée à l'étape d'avant
+      const last = steps[steps.length - 1];
+      last.cue = [last.cue, p].filter(Boolean).join(", ");
+    } else return null;
+  }
+  return steps.length >= 2 ? steps : null;
+}
+
 /**
  * Exercices ajoutés pendant la séance : insérés après l'exercice choisi.
  * Chaque exercice garde une clé stable (« section-index » d'origine), donc les coches ne bougent pas.
@@ -1030,11 +1059,12 @@ function withAdded(data: AppData, s: PlanSession): PlanSession {
     ...sec,
     items: sec.items.map((it, ii) => {
       const x = STEPS[it.name];
-      return { ...it, key: `${si}-${ii}`, ...(x && !it.steps ? { steps: x.steps, circuit: x.circuit } : {}) };
+      const auto = !x && !it.steps ? autoSteps(it.detail) : null;
+      return { ...it, key: `${si}-${ii}`, ...(x && !it.steps ? { steps: x.steps, circuit: x.circuit } : auto ? { steps: auto } : {}) };
     }) as PlanItem[],
   }));
   for (const a of extra) {
-    const item: PlanItem = { name: a.name, detail: a.detail, sets: a.sets, key: `x-${a.id}`, added: a.id };
+    const item: PlanItem = { name: a.name, detail: a.detail, sets: a.sets, load: a.load, key: `x-${a.id}`, added: a.id };
     let placed = false;
     for (const sec of sections) {
       const i = sec.items.findIndex((it) => it.key === a.after);

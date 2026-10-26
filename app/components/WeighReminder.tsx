@@ -104,7 +104,6 @@ export default function WeighReminder({ data }: { data: AppData }) {
         </details>
       )}
       {msg && <div className={`notice ${msg.err ? "err" : "ok"}`}>{msg.text}</div>}
-      <p className="caption faint" style={{ margin: 0 }}>Même sans notification, une carte « Pesée de la semaine » apparaît sur l&apos;accueil ce jour-là tant que tu n&apos;as rien noté.</p>
     </div>
   );
 }

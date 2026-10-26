@@ -10,7 +10,6 @@ import type { AppData, MaxKey } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { LiftChart, RpeChart, WeeksChart } from "../components/Charts";
 import { weeklyTonnage } from "@/lib/volume";
-import { weeklyStreak } from "@/lib/streak";
 import { runWeeks } from "@/lib/run-profile";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
@@ -53,7 +52,6 @@ export default function ProgresPage() {
   const last4 = weeks.slice(-4);
   const avg4 = last4.reduce((t, w) => t + w.sessions, 0) / 4;
   const ton = weeklyTonnage(data, today, 12);
-  const streak = weeklyStreak(data, today);
   const tonNow = ton[ton.length - 1]?.kg ?? 0;
   const run = runWeeks(data, today, 12);
   const kmNow = (run[run.length - 1]?.km ?? 0) + (run[run.length - 1]?.footKm ?? 0);
@@ -81,7 +79,6 @@ export default function ProgresPage() {
           <span className="eyebrow">Salle &amp; force</span>
           <span className="p-tab-num">{fmtT(tonNow)}<small> t</small></span>
           <span className="caption muted">soulevées cette semaine</span>
-          {streak.weeks > 0 && <span className="streak-chip">🔥 {streak.weeks} sem. d&apos;affilée</span>}
         </button>
         <button role="tab" aria-selected={tab === "run"} className={`p-tab ${tab === "run" ? "on" : ""}`} onClick={() => setTab("run")}
           style={{ ["--k" as string]: "var(--k-endurance)" }}>
@@ -128,9 +125,6 @@ export default function ProgresPage() {
           </div>
           <div className="card">
             <div className="eyebrow" style={{ marginBottom: 2 }}>Difficulté moyenne (RPE)</div>
-            <p className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>
-              La zone rouge (8 à 10) plusieurs semaines de suite, c&apos;est le signal pour lever le pied.
-            </p>
             {weeks.some((w) => w.avgRpe !== null) ? <RpeChart weeks={weeks} /> : (
               <p className="muted" style={{ fontSize: 14 }}>Termine tes séances avec ton ressenti pour voir cette courbe.</p>
             )}
@@ -176,17 +170,6 @@ export default function ProgresPage() {
 /** Une couleur par lift. */
 const LIFT_HUE: Record<MaxKey, string> = { s2oh: "#9b51e0", squat: "#2f80ed", deadlift: "#e5533d" };
 
-/** Niveau du lift face à l'objectif, façon jeu : bronze, argent, or, élite, objectif atteint. */
-function level(current?: number, target?: number) {
-  if (!current || !target) return null;
-  const p = current / target;
-  if (p >= 1) return { id: "win", icon: "🏆", label: "Objectif atteint" };
-  if (p >= 0.95) return { id: "elite", icon: "💎", label: "Élite" };
-  if (p >= 0.88) return { id: "or", icon: "🥇", label: "Or" };
-  if (p >= 0.8) return { id: "argent", icon: "🥈", label: "Argent" };
-  return { id: "bronze", icon: "🥉", label: "Bronze" };
-}
-
 function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: AppData; today: string; priority: boolean }) {
   const lift = LIFTS.find((l) => l.key === liftKey)!;
   const status = goalStatus(data, liftKey, today);
@@ -194,7 +177,6 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
   const current = data.maxes[liftKey];
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
-  const lvl = level(current, goal?.target);
   // record récent : le dernier max enregistré est le plus haut jamais atteint (moins de 3 semaines)
   const hist = data.maxHistory.filter((h) => h.key === liftKey);
   const lastH = hist[hist.length - 1];
@@ -208,7 +190,6 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
         <div>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <span className="item-name">{lift.name}</span>
-            {lvl && <span className={`lvl lvl-${lvl.id}`}>{lvl.icon} {lvl.label}</span>}
             {priority && <span className="prio" style={{ margin: 0 }}>Priorité</span>}
           </div>
           <div className="faint" style={{ fontSize: 12, marginTop: 2 }}>Max d'entraînement</div>
@@ -257,11 +238,6 @@ function LiftCard({ liftKey, data, today, priority }: { liftKey: MaxKey; data: A
               {status.trend !== null && <> · tu fais <b className={status.trend >= 0 ? "p-now-c" : "p-down-c"}>{status.trend >= 0 ? "+" : ""}{fr(status.trend)} kg/sem.</b></>}
             </span>
           )}
-        </div>
-      )}
-      {status && status.neededPct > 1.2 && status.state !== "atteint" && (
-        <div className="notice warn" style={{ marginTop: 10 }}>
-          Objectif très ambitieux : plus de 1 % de progression par semaine. Faisable en début de prépa, rare ensuite.
         </div>
       )}
 

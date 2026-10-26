@@ -75,7 +75,6 @@ export function WeighCard({ data, today }: { data: AppData; today: string }) {
         <span className="item-name">⚖️ Pesée de la semaine</span>
         <span className="caption faint">{WEEKDAYS[weighDay(data)]}</span>
       </div>
-      <p className="caption muted" style={{ margin: "4px 0 10px" }}>Le matin, à jeun, après les toilettes, même balance. Une fois par semaine suffit.</p>
       <WeighInput data={data} today={today} compact />
     </div>
   );

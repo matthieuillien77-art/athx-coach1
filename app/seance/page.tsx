@@ -85,7 +85,7 @@ export default function SeancePage() {
       {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
       {plan.kind === "foot" && !footGame && (
         <div className="notice" style={{ marginBottom: 12 }}>
-          Lance une activité « Football » sur Strava pendant le match : dès que tu l&apos;importes (bouton Strava de l&apos;accueil), tes stats s&apos;affichent ici.
+          Match pas encore importé de Strava.
         </div>
       )}
 

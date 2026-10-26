@@ -170,7 +170,7 @@ function Row({
   const done = !!check?.done;
   const tracked = !!item.liftKey;
   // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
-  const loadable = !tracked && !item.testId && !item.warmup && (item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
+  const loadable = !tracked && !item.testId && !item.warmup && (!!item.added || item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
 
   function toggle() {
     if (done) return onSave(null);
@@ -198,15 +198,12 @@ function Row({
               {item.added && <span className="prio added-tag">Ajouté</span>}
               {item.name}
             </div>
-            <div className="item-detail">{item.detail}</div>
-            {item.steps && <Steps steps={item.steps} />}
+            {!item.steps?.length && <div className="item-detail">{item.detail}</div>}
             {done && checkSummary(check) && (
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}
-            {tracked && interactive && !done && !open && (
-              <div className="item-detail" style={{ color: "var(--text)", opacity: 0.7 }}>Touche pour noter ta série</div>
-            )}
           </button>
+          {item.steps && <Steps steps={item.steps} timers={interactive && !done && !item.circuit} />}
           {item.testId && (
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
@@ -218,7 +215,7 @@ function Row({
                   ⏱ {timer ? "Fermer le chrono" : "Chrono"}
                 </button>
               )}
-              {isErgo(item) && <ErgoPhoto item={item} onResult={(note) => onPatch({ ...(check ?? {}), done: true, note })} />}
+              {isErgo(item) && <ErgoPhoto item={item} onResult={(note, timeS) => onPatch({ ...(check ?? {}), done: true, note, ...(timeS ? { timeS } : {}) })} />}
             </div>
           )}
           {timer && setWork && !done && (
@@ -260,7 +257,7 @@ export function LiftForm({ item, check, onSave, optional }: {
     <div className="liftform">
       <div className="grid2">
         <label className="field">
-          <span>{optional ? "Charge (kg) — vide si poids du corps" : "Charge de ta meilleure série (kg)"}</span>
+          <span>{optional ? "Charge (kg)" : "Meilleure série (kg)"}</span>
           <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
         </label>
         <label className="field">
@@ -269,20 +266,11 @@ export function LiftForm({ item, check, onSave, optional }: {
         </label>
       </div>
       <div className="field" style={{ marginTop: 10 }}>
-        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>
-          Ressenti de cette série (reps en réserve)
-        </span>
+        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>RPE</span>
         <div className="chips">
-          {[
-            { v: 6, l: "6", s: "4 en réserve" },
-            { v: 7, l: "7", s: "3" },
-            { v: 8, l: "8", s: "2" },
-            { v: 9, l: "9", s: "1" },
-            { v: 10, l: "10", s: "max" },
-          ].map((o) => (
-            <button key={o.v} className={`chip ${rpe === o.v ? "on" : ""}`} onClick={() => setRpe(o.v)} type="button">
-              <b>{o.l}</b>
-              <small>{o.s}</small>
+          {[6, 7, 8, 9, 10].map((v) => (
+            <button key={v} className={`chip ${rpe === v ? "on" : ""}`} onClick={() => setRpe(rpe === v ? undefined : v)} type="button">
+              <b>{v}</b>
             </button>
           ))}
         </div>
@@ -292,7 +280,7 @@ export function LiftForm({ item, check, onSave, optional }: {
         style={{ marginTop: 12 }}
         onClick={() => onSave({ done: true, load: num(load), reps: num(reps), rpe })}
       >
-        Valider l'exercice
+        Valider
       </button>
     </div>
   );

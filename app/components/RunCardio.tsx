@@ -44,7 +44,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
     <div className="stack">
       {/* records : des médailles, le détail au tap */}
       <div className="card">
-        <div className="between"><span className="item-name">🏅 Tes records</span><span className="caption faint">touche une médaille</span></div>
+        <div className="between"><span className="item-name">Records</span><span /></div>
         <div className="medal-grid" style={{ marginTop: 10 }}>
           {RACE_DISTANCES.map((D, i) => {
             const b = best.find((x) => x.distance === D);
@@ -72,7 +72,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
 
       {pred && (
         <div className="card">
-          <div className="between"><span className="item-name">⚡ Tes perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
+          <div className="between"><span className="item-name">Perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
           <div className="medal-grid" style={{ marginTop: 10 }}>
             {pred.preds.map((p) => {
               const b = best.find((x) => x.distance === p.distance);
@@ -82,7 +82,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
                   aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
                   <span className="medal-d">{km(p.distance)}</span>
                   <span className="num medal-t">{fmtDuration(p.timeS)}</span>
-                  {beat && <span className="medal-tag">🔓 record à battre</span>}
+                  {beat && <span className="medal-tag">record à battre</span>}
                 </button>
               );
             })}
@@ -97,7 +97,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
       {/* allures : la barre de couleurs, le détail au tap */}
       <button type="button" className="card fold-card" aria-expanded={openPaces} onClick={() => setOpenPaces((v) => !v)}>
         <div className="between">
-          <span className="item-name">🎯 Tes allures cibles</span>
+          <span className="item-name">Allures cibles</span>
           <span className="lift-more">{paces ? `3 km ≈ ${fmtTime(paces.t3k)}` : ""} <span aria-hidden>{openPaces ? "▴" : "▾"}</span></span>
         </div>
         {paces ? (
@@ -112,7 +112,6 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
         ) : <p className="muted" style={{ fontSize: 14, margin: "6px 0 0" }}>Fais le test 3 km pour obtenir tes allures.</p>}
         {openPaces && paces && (
           <div style={{ marginTop: 10 }}>
-            <p className="faint" style={{ fontSize: 12, margin: "0 0 6px" }}>Calculées d'après {paces.source}. Elles s'affichent dans tes séances.</p>
             {[
               { l: "Footing / zone 2", v: `${fmtPace(paces.easyLo)}–${fmtPace(paces.easyHi)}`, c: "#2ec4b6" },
               { l: "Seuil", v: fmtPace(paces.seuil), c: "#f2c94c" },
@@ -132,7 +131,7 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
       <div className="card">
         <button type="button" className="fold-head" aria-expanded={openZones} onClick={() => setOpenZones((v) => !v)}>
           <div className="between">
-            <span className="item-name">❤️ Tes zones cardio</span>
+            <span className="item-name">Zones cardio</span>
             <span className="lift-more">FC max {z.max} <span aria-hidden>{openZones ? "▴" : "▾"}</span></span>
           </div>
           <div className="zone-strip">

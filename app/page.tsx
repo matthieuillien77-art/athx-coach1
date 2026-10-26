@@ -70,27 +70,27 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
           )}
         </>
       ) : (
-        // carte compacte : on va voir la séance dans l'onglet Séance (on ne la lance pas d'ici)
         <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`}>
           <h2 className="display">{plan.title}</h2>
-          {summary && <p className="day-mini-sub">{summary}</p>}
-          {training && items.length > 0 && done > 0 && (
-            <div className="progress" style={{ marginTop: 10 }}><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
-          )}
+          {shown.length > 0 ? (
+            <ul className="day-list">
+              {shown.slice(0, 5).map(({ it, key }) => (
+                <li key={key} className={checks[key]?.done ? "done" : ""}>
+                  <span className="day-list-n">{it.name}</span>
+                  <span className="day-list-d">{it.load !== undefined ? `${it.load.toLocaleString("fr-FR")} kg` : (it.detail.match(/\d+\s*[×x]\s*\d+(?:[.,]\d+)?(?:\s*(?:s|min|m|cal)\b)?|\d+(?:[.,]\d+)?\s*(?:min|km|m|cal)\b/i)?.[0] ?? "")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="day-mini-sub">{plan.focus}</p>}
           <span className="day-mini-go">
-            <span>{plan.postponed ? "Séance décalée" : done > 0 ? `En cours · ${done}/${items.length}` : "Voir la séance"}</span>
-            <IconChevron size={18} />
+            <span className="day-mini-block">
+              {plan.postponed ? "Séance décalée" : done > 0 ? `En cours · ${done}/${items.length}`
+                : plan.block ? `${plan.block.name} · sem. ${plan.week}/${blockWeeks(plan.block)}${plan.deload ? " · allégée" : ""}` : ""}
+              {shown.length > 5 ? ` · +${shown.length - 5} exos` : ""}
+            </span>
+            <span className="day-mini-cta">Voir <IconChevron size={16} /></span>
           </span>
-          {plan.movedFrom && (
-            <span className="caption" style={{ display: "block", marginTop: 6, color: "var(--muted)" }}>↷ Décalée du {WD[toDate(plan.movedFrom).getUTCDay()]} {toDate(plan.movedFrom).getUTCDate()}</span>
-          )}
         </Link>
-      )}
-
-      {plan.block && !logged && (
-        <div className="caption faint" style={{ marginTop: 10 }}>
-          {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}{plan.deload ? " · allégée" : ""}{plan.custom ? " · séance du coach" : ""}
-        </div>
       )}
     </article>
   );
@@ -388,10 +388,7 @@ export default function TodayPage() {
       <MotivationLine today={today} />
 
       <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} control={deckGo} />
-      <div className="swipe-dots" aria-hidden>
-        {[-2, -1, 0, 1, 2].map((d) => <i key={d} className={d === 0 ? "on" : ""} />)}
-        <span>Glisse la page pour voir les autres jours</span>
-      </div>
+
 
       <StravaQuestions data={data} today={today} />
       <WeighCard data={data} today={today} />

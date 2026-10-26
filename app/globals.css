@@ -889,7 +889,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .deck .today-chip { min-height: 32px; height: 32px; padding: 0 10px; font-size: 12px; }
 .deck .day-mini h2.display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck .done-strip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.deck .day-card { display: flex; flex-direction: column; min-height: 252px; box-sizing: border-box; }
+.deck .day-card { display: flex; flex-direction: column; box-sizing: border-box; }
 .deck .day-card > .caption.faint { margin-top: auto !important; padding-top: 10px; }
 /* les cartes voisines prennent exactement la hauteur de la carte du jour */
 .deck-card[aria-hidden="true"] { bottom: 0; }
@@ -980,3 +980,34 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 /* contenu du mode focus qui défile : fondu en bas pour qu'il ne paraisse jamais passer sous les boutons */
 .focus-body { padding-bottom: 24px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 .focus-inner > .stack:last-child { padding-top: 8px; }
+.steps-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.steps-t { flex: none; min-height: 36px; padding: 0 10px; }
+.steps-t.on { border-color: var(--ok); }
+.quickload { display: flex; gap: 10px; margin-top: 14px; }
+.quickload label { display: flex; align-items: center; gap: 6px; }
+.quickload .input { width: 92px; height: 48px; font-size: 20px; font-weight: 700; text-align: center; padding: 0 8px; }
+.quickload span { color: var(--muted); font-weight: 600; }
+.ergo-form { padding: 10px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+.focus-name { hyphens: manual !important; -webkit-hyphens: manual !important; }
+.add-ex-row { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; }
+.add-ex-row label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.add-ex-row span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.add-ex-row .input { min-width: 0; }
+
+/* carte du jour : la liste des exos remplit la carte */
+.day-mini { display: flex; flex-direction: column; flex: 1; }
+.day-mini h2.display { font-size: 28px; }
+.day-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.day-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 15px; }
+.day-list li.done .day-list-n { text-decoration: line-through; color: var(--muted); }
+.day-list-n { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.day-list-d { flex: none; color: var(--kind-ink, var(--muted)); font-weight: 700; font-size: 14px; max-width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-mini-go { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.day-mini-block { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-mini-cta { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; color: var(--kind-ink, var(--text)); flex: none; }
+.deck .day-card > .caption.faint { display: none; }
+.wtimer-head { gap: 8px; align-items: flex-start; flex-wrap: nowrap; }
+.wtimer-head .eyebrow { min-width: 0; line-height: 1.35; padding-top: 6px; }
+.wtimer-head .btn.small { min-height: 44px; min-width: 44px; padding: 0 10px; }
+.wtimer { width: 100%; box-sizing: border-box; }
+.item-tap { min-height: 44px; }

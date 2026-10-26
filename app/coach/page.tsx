@@ -144,7 +144,6 @@ export default function CoachPage() {
           </button>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 14, margin: "10px 0 12px" }}>{m.hint}</p>
 
       <CoachCheck configured={configured} />
 
@@ -174,9 +173,6 @@ export default function CoachPage() {
           <DictationButton value={text} onChange={setText} focusTarget="#coach-text" />
           <PhotoPicker photos={photos} onChange={setPhotos} />
         </div>
-        <p className="caption faint" style={{ margin: 0 }}>
-          Photo de l&apos;écran du rameur, du SkiErg, du BikeErg, de ta montre ou du tableau de la box : le coach lit les chiffres.
-        </p>
         {error && <div className="notice err">{error}</div>}
         <button className="btn primary block coach-send" onClick={ask} disabled={busy || (!text.trim() && !photos.length) || configured === false}>
           {busy ? "Le coach réfléchit…" : mode === "seance" ? "Analyser ma séance" : mode === "idee" ? "Avoir l'avis du coach" : "Envoyer"}

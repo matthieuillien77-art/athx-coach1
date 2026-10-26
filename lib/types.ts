@@ -10,6 +10,8 @@ export interface Settings {
   /** compétition test avant Madrid */
   testComp?: "bruxelles" | "paris" | "aucune";
   testDate?: string;
+  /** Version des réglages du plan (migrations ponctuelles). */
+  planV?: number;
   /** jour de la pesée hebdomadaire (1 = lundi … 7 = dimanche) */
   weighDay?: number;
   sandbagKg: number;
@@ -176,7 +178,7 @@ export interface AppData {
   /** Version de l'import complet automatique (toutes les activités, pas seulement course et foot). */
   stravaFullImport?: number;
   /** Exercices ajoutés pendant une séance, par jour. `after` = clé de l'exercice après lequel il s'insère. */
-  added?: Record<string, { id: string; after: string; name: string; detail: string; sets?: number }[]>;
+  added?: Record<string, { id: string; after: string; name: string; detail: string; sets?: number; load?: number }[]>;
   /** Ce que tu as supprimé exprès (pour que la synchro ne le fasse pas revenir). */
   deleted?: string[];
   /** Jour de la sauvegarde d'où tes objectifs ont été récupérés. */

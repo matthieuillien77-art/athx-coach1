@@ -41,7 +41,6 @@ export default function ProgrammePage() {
         {testComp(data) && <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />{testComp(data)!.name} · {formatShort(testComp(data)!.date)}</span>}
         <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />Madrid · {formatShort(data.settings.madridDate)}</span>
       </div>
-      <p className="muted" style={{ margin: "10px 0 14px", fontSize: 14 }}>Touche un bloc pour voir chaque jour du cycle.</p>
       <div className="stack">
         {BLOCKS.map((b, i) => {
           const list = days.get(b.id) ?? [];
@@ -122,9 +121,6 @@ export default function ProgrammePage() {
         <summary>Réglages du programme</summary>
         <div style={{ marginTop: 8 }}>
           <ProgramSettings data={data} />
-          <p className="faint" style={{ fontSize: 12, marginTop: 12 }}>
-            Les charges sont calculées à partir de tes maxima. Mets-les à jour dans <Link href="/progres" style={{ textDecoration: "underline" }}>Progrès</Link>.
-          </p>
         </div>
       </details>
     </>

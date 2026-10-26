@@ -107,12 +107,12 @@ export default function WorkTimer({ work, onDone, compact, title }: { work: Work
 
   return (
     <div className={`wtimer ${phase} ${compact ? "compact" : ""}`} aria-live="polite">
-      <div className="between">
-        <span className="eyebrow">⏱ {label}{cd && cd.rounds > 1 && phase === "idle" ? ` · ${cd.rounds} × ${mmss(cd.work)}${cd.rest ? `, récup ${mmss(cd.rest)}` : ""}` : ""}</span>
+      <div className="between wtimer-head">
+        <span className="eyebrow">{label}{cd && cd.rounds > 1 && phase === "idle" ? ` · ${cd.rounds} × ${mmss(cd.work)}${cd.rest ? `, récup ${mmss(cd.rest)}` : ""}` : ""}</span>
         <span className="row" style={{ gap: 6 }}>
           <button type="button" className="btn small ghost" aria-pressed={voice} aria-label={voice ? "Couper la voix" : "Activer la voix"}
             onClick={() => { setVoice(!voice); setVoiceState(!voice); }}>{voice ? "🔊" : "🔈"}</button>
-          {phase !== "idle" && <button className="btn small ghost" onClick={reset}>Réinitialiser</button>}
+          {phase !== "idle" && <button className="btn small ghost" onClick={reset} aria-label="Réinitialiser">↺</button>}
         </span>
       </div>
       <div className="wtimer-num">{phase === "pre" ? Math.max(1, Math.ceil(shown)) : mmss(shown)}</div>
