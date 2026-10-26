@@ -12,6 +12,7 @@ import { IconPlus, IconSync } from "../components/Icons";
 import LogSheet from "../components/LogSheet";
 import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import TopBar from "../components/TopBar";
+import StravaWrite from "../components/StravaWrite";
 
 export default function JournalPage() {
   const data = useData();
@@ -20,6 +21,7 @@ export default function JournalPage() {
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone?: "warn" | "err" } | null>(null);
   const [shownWeeks, setShownWeeks] = useState(8);
+  const [write, setWrite] = useState(false);
 
   async function importStrava() {
     setImporting(true);
@@ -65,6 +67,10 @@ export default function JournalPage() {
           <IconPlus size={18} /> Séance libre
         </button>
       </div>
+      <button className="btn small block strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)} disabled={!today}>
+        Écrire une activité sur Strava
+      </button>
+      {write && today && <StravaWrite date={today} onClose={() => setWrite(false)} />}
       {message && <div className={`notice ${message.tone ?? ""}`} style={{ marginTop: 10 }}>{message.text}</div>}
 
       {data.sessions.length === 0 && (

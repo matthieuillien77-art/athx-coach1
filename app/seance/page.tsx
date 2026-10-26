@@ -15,6 +15,7 @@ import TopBar from "../components/TopBar";
 import ModifySession from "../components/ModifySession";
 import CoachPanel from "../components/CoachPanel";
 import AltPicker from "../components/AltPicker";
+import StravaWrite from "../components/StravaWrite";
 import type { CoachMode } from "@/lib/types";
 import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
@@ -32,6 +33,7 @@ export default function SeancePage() {
   const [showDone, setShowDone] = useState(false);
   const [coach, setCoach] = useState<CoachMode | null>(null);
   const [alt, setAlt] = useState(false);
+  const [write, setWrite] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
   // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
@@ -76,6 +78,11 @@ export default function SeancePage() {
           <button className="btn ghost small block" style={{ marginTop: 8 }} onClick={() => setShowDone((v) => !v)}>
             {showDone ? "Masquer le détail" : "Voir le détail ou modifier"}
           </button>
+          {!logged.stravaId && (
+            <button className="btn small block strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)}>
+              Écrire sur Strava
+            </button>
+          )}
         </>
       )}
 
@@ -157,6 +164,11 @@ export default function SeancePage() {
           <button className="btn ghost block small" style={{ marginTop: 8 }} onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             Une question au coach
           </button>
+          {!logged && (
+            <button className="btn ghost block small strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)}>
+              Écrire sur Strava
+            </button>
+          )}
         </div>
       )}
       </>}
@@ -197,6 +209,8 @@ export default function SeancePage() {
       {finish && (
         <FinishSheet session={plan} prefill={prefill} onClose={() => { setFinish(false); setPrefill(undefined); }} />
       )}
+
+      {write && <StravaWrite date={date} log={logged} plan={plan} checks={checks} onClose={() => setWrite(false)} />}
 
       {sheet && <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />}
     </>

@@ -1048,3 +1048,4 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .alt-why { margin: 6px 0 8px; font-size: 14px; color: var(--muted); }
 .alt-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .alt-list b { font-weight: 700; margin-right: 4px; }
+.btn.strava-write { color: #fc4c02; border-color: color-mix(in srgb, #fc4c02 45%, var(--line, transparent)); }

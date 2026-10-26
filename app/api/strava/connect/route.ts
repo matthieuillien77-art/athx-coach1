@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("redirect_uri", `${publicOrigin(request.nextUrl.origin)}/api/strava/callback`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("approval_prompt", "auto");
-  url.searchParams.set("scope", "read,activity:read_all");
+  url.searchParams.set("scope", "read,activity:read_all,activity:write");
   url.searchParams.set("state", await oauthState());
   return NextResponse.redirect(url);
 }
