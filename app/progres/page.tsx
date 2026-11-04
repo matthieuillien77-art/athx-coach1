@@ -13,6 +13,7 @@ import { weeklyTonnage } from "@/lib/volume";
 import { runWeeks } from "@/lib/run-profile";
 import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
+import RmSection from "../components/RmSection";
 import FootStats from "../components/FootStats";
 import { WeightSection } from "../components/Weight";
 import LiftLab from "../components/LiftLab";
@@ -105,7 +106,10 @@ export default function ProgresPage() {
             ))}
           </div>
 
-          <h2 className="display section-title">Haltéro &amp; force</h2>
+          <h2 className="display section-title">RM théoriques</h2>
+          <RmSection data={data} today={today} />
+
+          <h2 className="display section-title">Records haltéro &amp; force</h2>
           <ExerciseList data={data} today={today} />
 
           <h2 className="display section-title">Régularité</h2>

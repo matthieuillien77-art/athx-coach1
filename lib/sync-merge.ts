@@ -44,6 +44,13 @@ export function unite(newer: AppData, older: AppData): AppData {
   const weightLog = unionBy(newer.profile.weightLog ?? [], older.profile?.weightLog ?? [], (w) => w.date, dead, tomb.weight)
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  // séances sautées / échangées : par jour, la décision la plus récente gagne (annulations comprises)
+  const latest = <T extends { at: number }>(a?: Record<string, T>, b?: Record<string, T>) => {
+    const out: Record<string, T> = { ...(b ?? {}) };
+    for (const [k, v] of Object.entries(a ?? {})) if (!out[k] || v.at >= out[k].at) out[k] = v;
+    return Object.keys(out).length ? out : undefined;
+  };
+
   const checks = { ...older.checks };
   for (const [day, items] of Object.entries(newer.checks ?? {})) checks[day] = { ...(older.checks?.[day] ?? {}), ...items };
 
@@ -58,6 +65,8 @@ export function unite(newer: AppData, older: AppData): AppData {
     coach: unionBy(newer.coach, older.coach ?? [], (c) => c.id, dead, (k) => `c:${k}`).sort((a, b) => b.at - a.at),
     checks,
     overrides: { ...older.overrides, ...newer.overrides },
+    skipped: latest(newer.skipped, older.skipped),
+    swaps: latest(newer.swaps, older.swaps),
     profile: { ...older.profile, ...newer.profile, weightLog },
     stravaDismissed: [...new Set([...(newer.stravaDismissed ?? []), ...(older.stravaDismissed ?? [])])],
     seeds: [...new Set([...(newer.seeds ?? []), ...(older.seeds ?? [])])],
@@ -74,5 +83,6 @@ export function fingerprint(d: AppData): string {
     d.sessions.length, Object.keys(d.goals).sort().join(","), d.ambitions.length, d.profile.weightLog.length,
     d.tests.length, d.perfs.length, d.coach.length, Object.keys(d.checks).length, Object.keys(d.overrides).length,
     (d.deleted ?? []).length, (d.seeds ?? []).length, (d.stravaDismissed ?? []).length,
+    Object.values(d.skipped ?? {}).map((x) => x.at).join("."), Object.values(d.swaps ?? {}).map((x) => x.at).join("."),
   ].join("|");
 }

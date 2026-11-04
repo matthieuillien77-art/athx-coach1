@@ -262,6 +262,10 @@ export interface PlanSession {
   postponed?: boolean;
   /** séance arrivée ici depuis ce jour (décalage) */
   movedFrom?: string;
+  /** séance échangée avec ce jour */
+  swappedWith?: string;
+  /** séance sautée exprès : ce qui était prévu et pourquoi */
+  skipped?: { reason: string; title: string };
 }
 
 type Ctx = {
@@ -1006,7 +1010,25 @@ export function previewPostpone(data: AppData, date: string): WeekShift | null {
   return shiftedWeek({ ...data, postponed: [...(data.postponed ?? []), date] }, monday);
 }
 
+/** Jour avec lequel la séance de ce jour a été échangée (échange actif). */
+export function swapOf(data: AppData, date: string): string | undefined {
+  const s = data.swaps?.[date];
+  if (!s || s.off) return undefined;
+  const back = data.swaps?.[s.with];
+  return back && !back.off && back.with === date ? s.with : undefined;
+}
+
 function baseSessionFor(data: AppData, date: string): PlanSession {
+  // une séance adaptée ce jour-là (coach, version express) passe avant l'échange
+  const other = data.overrides?.[date] ? undefined : swapOf(data, date);
+  if (other) {
+    const src = rawSessionFor(data, other);
+    return { ...src, date, movedFrom: undefined, swappedWith: other };
+  }
+  return rawSessionFor(data, date);
+}
+
+function rawSessionFor(data: AppData, date: string): PlanSession {
   const o = data.overrides?.[date];
   if (o) {
     const block = blockFor(date);
@@ -1020,12 +1042,36 @@ function baseSessionFor(data: AppData, date: string): PlanSession {
 }
 
 export function sessionFor(data: AppData, date: string): PlanSession {
+  let s: PlanSession | undefined;
   if (data.postponed?.length) {
     const wd = weekday(date);
     const w = shiftedWeek(data, addDays(date, 1 - wd));
-    if (w) return withAdded(data, w.sessions[wd - 1]);
+    if (w) s = w.sessions[wd - 1];
   }
-  return withAdded(data, baseSessionFor(data, date));
+  s ??= baseSessionFor(data, date);
+  const sk = data.skipped?.[date];
+  if (sk && !sk.off && !s.postponed) s = skippedSession(s, sk.reason);
+  return withAdded(data, s);
+}
+
+/** Séance sautée exprès : le jour devient un jour calme, la suite du programme ne bouge pas. */
+function skippedSession(s: PlanSession, reason: string): PlanSession {
+  const sick = /malade|douleur|blessure/i.test(reason);
+  return {
+    ...s,
+    title: "Séance sautée",
+    kind: "repos",
+    durationMin: 0,
+    custom: false,
+    skipped: { reason, title: s.title },
+    focus: sick
+      ? `« ${s.title} » sautée (${reason.toLowerCase()}). Repos, hydratation, sommeil. On reprend quand ça va mieux : si ça dure, dis-le au coach.`
+      : `« ${s.title} » sautée (${reason.toLowerCase()}). La suite du programme ne bouge pas.`,
+    sections: sick ? [] : [{ title: "Si tu as 10 minutes", items: [
+      { name: "Marche dehors", detail: "10 min, tranquille" },
+      { name: "Hanches : 90/90, couch stretch", detail: "6 min" },
+    ] }],
+  };
 }
 
 const SCHEME = String.raw`\d+\s*[×x]\s*\d+(?:[.,]\d+)?\s*(?:s|sec|min|'|reps?)?(?:\s*(?:\/|par)\s*(?:côté|bras|jambe))?`;

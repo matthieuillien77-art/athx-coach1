@@ -1,114 +1,219 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { finish, go, setVoice, speak, stop, tick, unlockAudio, voiceOn } from "@/lib/sound";
-import { mmss, type Work } from "@/lib/timing";
+import { mmss, toSegs, type Seg, type Work } from "@/lib/timing";
 
-type Phase = "idle" | "pre" | "work" | "rest" | "done";
+type Phase = "idle" | "pre" | "run" | "done";
+type Lap = { name: string; s: number };
+
+/** Fin d'une étape (ms), selon le moment où elle a commencé et le départ du chrono. */
+function endOf(seg: Seg, start: number, t0: number): number {
+  if (seg.untilTotal) return t0 + seg.untilTotal * 1000;
+  if (seg.sec !== undefined) return start + seg.sec * 1000;
+  if (seg.cap) return start + seg.cap * 1000;
+  return Infinity; // étape ouverte : finie au tap
+}
+
+/** Temps de chaque tour, à garder avec l'exercice (« 1 km : 4:31 · 4:29 · 4:35 »). */
+export function lapNote(laps: Lap[]): string | undefined {
+  const kept = laps.filter((l) => l.s > 0);
+  if (!kept.length) return undefined;
+  const base = (n: string) => n.split(" · ")[0].replace(/\s*n°\d+\/\d+$/, "");
+  if (kept.length === 1) return `${base(kept[0].name)} : ${mmss(kept[0].s)}`;
+  const same = kept.every((l) => base(l.name) === base(kept[0].name));
+  return same
+    ? `${base(kept[0].name)} : ${kept.map((l) => mmss(l.s)).join(" · ")}`
+    : kept.map((l) => `${base(l.name)} ${mmss(l.s)}`).join(" · ");
+}
 
 /**
- * Chrono d'exercice : compte à rebours (gainage, mobilité, zone 2…) avec tours et récup,
- * ou chrono libre (rameur, SkiErg, distances). Décompte sonore 3-2-1 au départ et à la fin.
+ * Chrono d'exercice : une suite d'étapes, en compte à rebours (gainage, intervalles, récup)
+ * ou ouvertes (un 1 km, un WOD pour le temps : « Suivant » / « Stop » quand c'est fait).
+ * Décompte sonore 3-2-1, annonce vocale de chaque étape, bip « change de côté » à mi-temps.
+ * Les temps sont calculés depuis l'heure de départ : si tu quittes l'app, le chrono rattrape.
  */
-export default function WorkTimer({ work, onDone, compact, title }: { work: Work; onDone: (timeS?: number) => void; compact?: boolean; title?: string }) {
+export default function WorkTimer({ work, onDone, compact, title, label: name }: {
+  work: Work;
+  /** nom de l'exercice : nomme les tours (« SkiErg 2/4 ») */
+  label?: string;
+  /** timeS : temps total d'un chrono libre ; note : temps des tours */
+  onDone: (timeS?: number, note?: string) => void;
+  compact?: boolean;
+  title?: string;
+}) {
+  const segs = useMemo(() => toSegs(work, title ?? name ?? "Effort"), [work, title, name]);
+  const single = segs.length === 1;
   const [phase, setPhase] = useState<Phase>("idle");
-  const [round, setRound] = useState(1);
-  const [endAt, setEndAt] = useState(0); // fin de la phase en cours (compte à rebours)
-  const [startAt, setStartAt] = useState(0); // départ du chrono libre
-  const [paused, setPaused] = useState<number | null>(null); // ms restants (ou écoulés) au moment de la pause
+  const [i, setI] = useState(0);
+  const [segStart, setSegStart] = useState(0);
+  const [t0, setT0] = useState(0);
+  const [pausedAt, setPausedAt] = useState<number | null>(null);
+  const [laps, setLaps] = useState<Lap[]>([]);
   const [now, setNow] = useState(() => Date.now());
-  const lastBeep = useRef<number | null>(null);
+  const preEnd = useRef(0);
+  const beeped = useRef<string>("");
   const [voice, setVoiceState] = useState(true);
   useEffect(() => { setVoiceState(voiceOn()); }, []);
-  const say = (t: string) => { if (voice) speak(t); };
-  // écran allumé tant que le chrono tourne (pour l'entendre sans toucher au téléphone)
+  const say = (t?: string) => { if (voice && t) speak(t); };
+  const segSay = (s?: Seg) => s?.say ?? s?.name.split(" · ")[0];
+
+  // écran allumé tant que le chrono tourne
   useEffect(() => {
     if (phase === "idle" || phase === "done") return;
     let lock: { release: () => Promise<void> } | null = null;
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
     const ask = () => { nav.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {}); };
     ask();
-    const back = () => { if (document.visibilityState === "visible") ask(); };
+    const back = () => { if (document.visibilityState === "visible") { ask(); setNow(Date.now()); } };
     document.addEventListener("visibilitychange", back);
     return () => { document.removeEventListener("visibilitychange", back); void lock?.release().catch(() => {}); };
   }, [phase]);
-  const cd = work.mode === "countdown" ? work : null;
 
   useEffect(() => {
-    if (phase === "idle" || phase === "done" || paused !== null) return;
+    if ((phase !== "pre" && phase !== "run") || pausedAt !== null) return;
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
-  }, [phase, paused]);
+  }, [phase, pausedAt]);
 
-  const left = Math.ceil((endAt - now) / 1000);
+  function end(total: number, all: Lap[]) {
+    finish();
+    say("Terminé, bravo");
+    setPhase("done");
+    const open = segs.filter((s) => s.sec === undefined && !s.untilTotal);
+    onDone(single && open.length ? Math.round(total) : undefined, single ? undefined : lapNote(all));
+  }
 
-  // transitions et bips
+  // transitions (avec rattrapage si l'app était en arrière-plan) et bips
   useEffect(() => {
-    if (paused !== null) return;
-    if (phase === "pre" || phase === "work" || phase === "rest") {
-      if (phase === "work" && !cd) return; // chrono libre : pas de fin
-      if (left <= 3 && left >= 1 && lastBeep.current !== left) { lastBeep.current = left; tick(); }
-      if (left <= 0) {
-        lastBeep.current = null;
-        if (phase === "pre") { go(); say(cd ? `C'est parti${cd.names?.[0] ? ` : ${cd.names[0].split(" · ")[0]}` : ""}` : "C'est parti"); if (cd) { setPhase("work"); setEndAt(Date.now() + cd.work * 1000); } else { setPhase("work"); setStartAt(Date.now()); } return; }
-        if (phase === "work" && cd) {
-          if (round < cd.rounds) {
-            if (cd.rest > 0) { stop(); say(`Repos${cd.names?.[round] ? `. Ensuite : ${cd.names[round].split(" · ")[0]}` : ""}`); setPhase("rest"); setEndAt(Date.now() + cd.rest * 1000); }
-            else { go(); say(cd.names?.[round]?.split(" · ")[0] ?? `Série ${round + 1}`); setRound((r) => r + 1); setEndAt(Date.now() + cd.work * 1000); }
-          } else { finish(); say("Terminé, bravo"); setPhase("done"); onDone(); }
-          return;
-        }
-        if (phase === "rest" && cd) { go(); say(cd.names?.[round]?.split(" · ")[0] ?? `Go, série ${round + 1}`); setRound((r) => r + 1); setPhase("work"); setEndAt(Date.now() + cd.work * 1000); }
+    if (pausedAt !== null) return;
+    if (phase === "pre") {
+      const left = Math.ceil((preEnd.current - now) / 1000);
+      if (left >= 1 && left <= 3 && beeped.current !== `pre-${left}`) { beeped.current = `pre-${left}`; tick(); }
+      if (now >= preEnd.current) {
+        const start = preEnd.current;
+        go();
+        say(single ? "C'est parti" : `C'est parti : ${segSay(segs[0])}`);
+        setT0(start); setSegStart(start); setI(0); setPhase("run");
+      }
+      return;
+    }
+    if (phase !== "run") return;
+    let idx = i, start = segStart;
+    const got: Lap[] = [];
+    let crossed = 0;
+    for (;;) {
+      const seg = segs[idx];
+      const e = endOf(seg, start, t0);
+      if (now < e) break;
+      if (seg.lap || seg.cap) got.push({ name: seg.name, s: (e - start) / 1000 });
+      idx++; start = e; crossed++;
+      if (idx >= segs.length) {
+        const all = [...laps, ...got];
+        setLaps(all);
+        if (seg.cap && seg.sec === undefined) say("Time cap");
+        end((e - t0) / 1000, all);
+        return;
       }
     }
-  }, [left, phase, round, cd, paused, onDone]);
+    if (crossed) {
+      if (got.length) setLaps((l) => [...l, ...got]);
+      setI(idx); setSegStart(start);
+      const next = segs[idx];
+      if (next.rest) { stop(); say(next.name.startsWith("Mise en place") ? `Ensuite : ${segSay(segs[idx + 1])}` : `${segSay(next) ?? "Récup"}${segs[idx + 1] ? `. Ensuite : ${segSay(segs[idx + 1])}` : ""}`); }
+      else { go(); say(segSay(next)); }
+      return;
+    }
+    // décompte 3-2-1 de fin d'étape en temps
+    const seg = segs[idx];
+    const e = endOf(seg, start, t0);
+    if (e !== Infinity) {
+      const left = Math.ceil((e - now) / 1000);
+      const k = `${idx}-${left}`;
+      if (left >= 1 && left <= 3 && beeped.current !== k) { beeped.current = k; tick(); }
+      // tenue par côté : signal à mi-temps
+      if (seg.side && seg.sec && seg.sec >= 20) {
+        const half = start + (seg.sec * 1000) / 2;
+        if (now >= half && now < half + 1000 && beeped.current !== `${idx}-side`) { beeped.current = `${idx}-side`; tick(); say("Change de côté"); }
+      }
+    }
+  }, [now, phase, i, segStart, t0, pausedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function start() {
     unlockAudio();
-    lastBeep.current = null;
-    setRound(1);
-    setPaused(null);
-    setNow(Date.now());
+    beeped.current = "";
+    setLaps([]);
+    setI(0);
+    setPausedAt(null);
+    const n = Date.now();
+    preEnd.current = n + 3000;
+    setNow(n);
     setPhase("pre");
-    setEndAt(Date.now() + 3000);
   }
   function pause() {
-    if (paused !== null) {
-      // reprise
-      if (phase === "work" && !cd) setStartAt(Date.now() - paused);
-      else setEndAt(Date.now() + paused);
-      setPaused(null);
-      setNow(Date.now());
+    const n = Date.now();
+    if (pausedAt !== null) {
+      const shift = n - pausedAt;
+      setSegStart((s) => s + shift);
+      setT0((s) => s + shift);
+      setPausedAt(null);
+      setNow(n);
       return;
     }
-    setPaused(phase === "work" && !cd ? Date.now() - startAt : Math.max(0, endAt - Date.now()));
+    setPausedAt(n);
+    setNow(n);
   }
-  function stopStopwatch() {
-    const el = paused ?? Date.now() - startAt;
-    finish();
-    setPhase("done");
-    onDone(Math.round(el / 1000));
+  /** étape ouverte finie (un tour, un km) ou étape en temps passée */
+  function next() {
+    unlockAudio();
+    const n = pausedAt ?? Date.now();
+    const seg = segs[i];
+    const lap = seg.lap || seg.sec === undefined ? [{ name: seg.name, s: (n - segStart) / 1000 }] : [];
+    const all = [...laps, ...lap];
+    setLaps(all);
+    if (i + 1 >= segs.length) { setPausedAt(null); end((n - t0) / 1000, all); return; }
+    const nx = segs[i + 1];
+    if (pausedAt !== null) { setT0((t) => t + (Date.now() - pausedAt)); setPausedAt(null); }
+    setI(i + 1);
+    setSegStart(Date.now());
+    setNow(Date.now());
+    if (nx.rest) { stop(); say(`${segSay(nx)}${segs[i + 2] ? `. Ensuite : ${segSay(segs[i + 2])}` : ""}`); }
+    else { go(); say(segSay(nx)); }
   }
-  const reset = () => { setPhase("idle"); setPaused(null); setRound(1); lastBeep.current = null; };
+  function stopAll() {
+    const n = pausedAt ?? Date.now();
+    const seg = segs[i];
+    const lap = phase === "run" && (seg.lap || seg.sec === undefined) ? [{ name: seg.name, s: (n - segStart) / 1000 }] : [];
+    const all = [...laps, ...lap];
+    setLaps(all);
+    setPausedAt(null);
+    end(phase === "run" ? (n - t0) / 1000 : 0, all);
+  }
+  const reset = () => { setPhase("idle"); setPausedAt(null); setI(0); setLaps([]); beeped.current = ""; };
 
-  const shown = (() => {
-    if (phase === "idle") return cd ? cd.work : 0;
-    if (phase === "done") return cd ? 0 : Math.round(((paused ?? 0) || now - startAt) / 1000);
-    if (paused !== null) return phase === "work" && !cd ? paused / 1000 : paused / 1000;
-    if (phase === "work" && !cd) return (now - startAt) / 1000;
-    return Math.max(0, (endAt - now) / 1000);
-  })();
-  const cur = cd?.names?.[round - 1];
-  const nextName = cd?.names?.[round];
-  const label = phase === "pre" ? "Prêt…" : phase === "rest" ? `Récup${nextName ? ` · ensuite ${nextName.split(" · ")[0]}` : ""}` : phase === "done" ? "Terminé" :
-    cur ? cur : cd ? (cd.rounds > 1 ? `Effort ${round}/${cd.rounds}` : "Effort") : title ?? "Chrono";
-  const total = phase === "rest" ? cd?.rest ?? 1 : phase === "pre" ? 3 : cd?.work ?? 1;
-  const pct = cd && phase !== "idle" && phase !== "done" ? Math.max(0, Math.min(100, (shown / total) * 100)) : phase === "done" ? 0 : 100;
+  const at = pausedAt ?? now;
+  const seg = segs[Math.min(i, segs.length - 1)];
+  const e = phase === "run" ? endOf(seg, segStart, t0) : Infinity;
+  const timed = e !== Infinity;
+  const openCap = seg.sec === undefined && !seg.untilTotal && seg.cap;
+  const shown = phase === "idle" ? (single && seg.sec ? seg.sec : 0)
+    : phase === "pre" ? Math.max(0, (preEnd.current - at) / 1000)
+    : phase === "done" ? (laps.length === 1 && single ? laps[0].s : 0)
+    : timed && !openCap ? Math.max(0, (e - at) / 1000) : (at - segStart) / 1000;
+  const total = seg.untilTotal ? seg.untilTotal * 1000 - (segStart - t0) : (seg.sec ?? seg.cap ?? 0) * 1000;
+  const pct = phase === "run" && timed && total > 0 ? Math.max(0, Math.min(100, ((e - at) / total) * 100)) : phase === "done" ? 0 : 100;
+  const nextSeg = segs[i + 1];
+  const label = phase === "pre" ? "Prêt" : phase === "done" ? "Terminé" : phase === "idle"
+    ? (single ? title ?? (seg.sec ? "Effort" : "Chrono") : `${segs.filter((s) => !s.rest).length} étapes`)
+    : seg.name;
+  const open = phase === "run" && seg.sec === undefined && !seg.untilTotal;
+  const stage = !single && phase === "run" ? `Étape ${i + 1}/${segs.length} · total ${mmss((at - t0) / 1000)}` : "";
+  const isRest = phase === "run" && seg.rest;
 
   return (
-    <div className={`wtimer ${phase} ${compact ? "compact" : ""}`} aria-live="polite">
+    <div className={`wtimer ${phase === "run" ? (isRest ? "rest" : "work") : phase} ${compact ? "compact" : ""}`} aria-live="polite">
       <div className="between wtimer-head">
-        <span className="eyebrow">{label}{cd && cd.rounds > 1 && phase === "idle" ? ` · ${cd.rounds} × ${mmss(cd.work)}${cd.rest ? `, récup ${mmss(cd.rest)}` : ""}` : ""}</span>
+        <span className="eyebrow">{label}</span>
         <span className="row" style={{ gap: 6 }}>
           <button type="button" className="btn small ghost" aria-pressed={voice} aria-label={voice ? "Couper la voix" : "Activer la voix"}
             onClick={() => { setVoice(!voice); setVoiceState(!voice); }}>{voice ? "🔊" : "🔈"}</button>
@@ -116,21 +221,41 @@ export default function WorkTimer({ work, onDone, compact, title }: { work: Work
         </span>
       </div>
       <div className="wtimer-num">{phase === "pre" ? Math.max(1, Math.ceil(shown)) : mmss(shown)}</div>
-      {cd && <div className="progress"><span style={{ width: `${pct}%` }} /></div>}
+      {(timed || phase === "pre") && phase !== "done" && <div className="progress"><span style={{ width: `${pct}%` }} /></div>}
+      {phase === "idle" && !single && (
+        <ol className="wtimer-plan">
+          {segs.filter((s) => !s.rest).slice(0, 8).map((s, k) => <li key={k}>{s.name}{s.sec ? <b>{mmss(s.sec)}</b> : s.untilTotal ? <b>→ {mmss(s.untilTotal)}</b> : null}</li>)}
+          {segs.filter((s) => !s.rest).length > 8 && <li className="faint">+ {segs.filter((s) => !s.rest).length - 8} étapes</li>}
+        </ol>
+      )}
+      {(stage || (phase === "run" && nextSeg)) && (
+        <div className="wtimer-sub">
+          {stage && <span>{stage}</span>}
+          {phase === "run" && nextSeg && <span>Ensuite : {nextSeg.rest ? `${nextSeg.name}${segs[i + 2] ? ` puis ${segs[i + 2].name}` : ""}` : nextSeg.name}</span>}
+        </div>
+      )}
+      {laps.length > 0 && !single && <div className="wtimer-laps">{laps.map((l, k) => <span key={k}><small>{l.name.split(" · ")[0]}</small><b>{mmss(l.s)}</b></span>)}</div>}
       <div className="grid2" style={{ marginTop: 10 }}>
         {phase === "idle" || phase === "done" ? (
-          <button className="btn primary" style={{ gridColumn: "1 / -1" }} onClick={start}>{phase === "done" ? "Relancer" : cd ? "Démarrer le chrono" : title ? `Démarrer · ${title.toLowerCase()}` : "Démarrer"}</button>
+          <button className="btn primary" style={{ gridColumn: "1 / -1" }} onClick={start}>
+            {phase === "done" ? "Relancer" : single && !seg.sec ? (title ? `Démarrer · ${title.toLowerCase()}` : "Démarrer") : "Démarrer le chrono"}
+          </button>
         ) : (
           <>
-            <button className="btn" onClick={pause} disabled={phase === "pre"}>{paused !== null ? "Reprendre" : "Pause"}</button>
-            {cd ? (
-              <button className="btn" onClick={() => { finish(); setPhase("done"); onDone(); }}>Terminer</button>
+            <button className="btn" onClick={pause} disabled={phase === "pre"}>{pausedAt !== null ? "Reprendre" : "Pause"}</button>
+            {open ? (
+              <button className="btn primary" onClick={next}>
+                {!nextSeg ? (title ? "Fin de série" : "Stop") : seg.lap ? "Tour fait ›" : "Suivant ›"}
+              </button>
             ) : (
-              <button className="btn primary" onClick={stopStopwatch} disabled={phase === "pre"}>{title ? "Fin de série" : "Stop"}</button>
+              <button className="btn" onClick={nextSeg ? next : stopAll} disabled={phase === "pre"}>{nextSeg ? "Passer ›" : "Terminer"}</button>
             )}
           </>
         )}
       </div>
+      {phase === "run" && !single && nextSeg && (
+        <button type="button" className="btn small ghost block" style={{ marginTop: 6 }} onClick={stopAll}>Tout arrêter</button>
+      )}
     </div>
   );
 }

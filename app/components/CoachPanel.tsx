@@ -198,7 +198,7 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
                     <span className="item-name">{MODES.find((x) => x.id === e.mode)?.label}</span>
                     <span className="faint" style={{ fontSize: 12 }}>{formatShort(e.date)}</span>
                   </div>
-                  <div className="item-detail" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.input}</div>
+                  <div className="item-detail fade-2">{e.input}</div>
                 </summary>
                 <EntryView entry={e} />
               </details>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EXERCISE_GROUPS, exerciseStats, makePerf, theoreticalMax, type ExerciseStat } from "@/lib/exercises";
+import { EXERCISE_GROUPS, exerciseStats, makePerf, type ExerciseStat } from "@/lib/exercises";
 import { uid, update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { IconLaurel } from "./Icons";
@@ -57,20 +57,14 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
             <div className="row" style={{ gap: 10, flex: "none" }}>
               <Spark stat={s} />
               <div style={{ textAlign: "right" }}>
-                {(() => {
-                  const th = s.weighted ? theoreticalMax(s, today) : null;
-                  return th && th.value > 0 ? (
-                    <>
-                      <div className="load" style={{ fontSize: 28 }}>{fr(th.value)}<small>kg</small></div>
-                      <div className="faint" style={{ fontSize: 12 }}>max théorique</div>
-                    </>
-                  ) : (
-                    <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
-                  );
-                })()}
+                {s.weighted ? (
+                  <div className="load" style={{ fontSize: 28 }}>{fr(s.best?.load ?? 0)}<small>kg × {s.best?.reps ?? "?"}</small></div>
+                ) : (
+                  <div className="load" style={{ fontSize: 28 }}>{s.best?.reps ?? "–"}<small>reps</small></div>
+                )}
                 <div className="rec-past" style={{ fontSize: 12 }}>
                   {s.perfs.length > 1 && s.best?.id === s.last.id && <span className="laurel" title="Nouveau record"><IconLaurel size={13} /> </span>}
-                  record {s.weighted ? `${fr(s.best?.load ?? 0)} × ${s.best?.reps ?? "?"}` : ""}
+                  record{s.best ? ` · ${new Date(`${s.best.date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : ""}
                 </div>
               </div>
             </div>

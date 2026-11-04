@@ -60,7 +60,7 @@ export default function FootMatch({ data, activity, compact }: { data: AppData; 
         <div className="race"><span className="eyebrow">FC moy.</span><span className="num race-time">{avgHr ?? "–"}<small> bpm</small></span>
           {avgHr ? <span className="caption faint">{Math.round((avgHr / fcMax(data)) * 100)} % FC max</span> : null}</div>
         <div className="race"><span className="eyebrow">FC max</span><span className="num race-time">{maxHr ?? "–"}<small> bpm</small></span></div>
-        <div className="race"><span className="eyebrow">Sprints</span><span className="num race-time">{m ? m.sprints : "…"}</span>
+        <div className="race"><span className="eyebrow">Sprints</span><span className="num race-time">{m ? m.sprints : "–"}</span>
           {m ? <span className="caption faint">&gt; 18 km/h</span> : null}</div>
       </div>
 

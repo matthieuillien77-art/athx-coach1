@@ -19,7 +19,8 @@ function dayTonnage(data: AppData, date: string): number {
     let kg = 0;
     for (const [key, c] of withLoad) {
       const item = byKey.get(key);
-      kg += c.load! * c.reps! * (item ? setsOf(item) : 1);
+      const list = (c.sets ?? []).filter((x) => x.load && x.reps);
+      kg += list.length ? list.reduce((t, x) => t + x.load! * x.reps!, 0) : c.load! * c.reps! * (item ? setsOf(item) : 1);
     }
     return kg;
   }

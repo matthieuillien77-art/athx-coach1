@@ -3,7 +3,7 @@
 // - pages : réseau d'abord, puis cache, puis page /offline
 // - API : jamais mises en cache
 
-const VERSION = "sthenos-v9";
+const VERSION = "sthenos-v10";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const PRECACHE = ["/", "/programme", "/journal", "/tests", "/reglages", "/coach", "/progres", "/seance", "/offline", "/manifest.webmanifest"];
@@ -65,7 +65,7 @@ self.addEventListener("push", (event) => {
   try { p = { ...p, ...event.data.json() }; } catch { if (event.data) p.body = event.data.text(); }
   event.waitUntil(self.registration.showNotification(p.title, {
     body: p.body, tag: p.tag, data: { url: p.url },
-    icon: "/icons/icon-192.png?v=4", badge: "/icons/icon-192.png?v=4",
+    icon: "/icons/icon-192.png?v=5", badge: "/icons/icon-192.png?v=5",
   }));
 });
 

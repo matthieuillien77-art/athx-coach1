@@ -100,7 +100,7 @@ export default function ProgrammePage() {
                           const isToday = s.date === today;
                           return (
                             <Link key={s.date} href={`/seance?date=${s.date}`}
-                              className={`pday ${isToday ? "today" : ""} ${s.date < today ? "past" : ""}`}
+                              className={`pday ${isToday ? "today" : ""} ${s.date < today ? "past" : ""} ${s.skipped ? "skipped" : ""}`}
                               style={{ ["--k" as string]: kindColor(s.kind) }}>
                               <span className="pday-bar" aria-hidden />
                               <span className="pday-date">
@@ -108,9 +108,9 @@ export default function ProgrammePage() {
                                 <b>{d.getUTCDate()}</b>
                               </span>
                               <span style={{ flex: 1, minWidth: 0 }}>
-                                <span className="pday-kind">{s.postponed ? "Décalée" : KIND_LABEL[s.kind]}{s.durationMin > 0 && !s.postponed ? ` · ${s.durationMin} min` : ""}{s.movedFrom ? " · ↷ décalée" : ""}</span>
+                                <span className="pday-kind">{s.skipped ? `Sautée · ${s.skipped.reason.toLowerCase()}` : s.postponed ? "Décalée" : KIND_LABEL[s.kind]}{s.durationMin > 0 && !s.postponed && !s.skipped ? ` · ${s.durationMin} min` : ""}{s.movedFrom ? " · ↷ décalée" : ""}{s.swappedWith ? " · ⇄ échangée" : ""}</span>
                                 <span className="row" style={{ gap: 6 }}>
-                                  <span className="item-name" style={{ minWidth: 0 }}>{s.title}</span>
+                                  <span className="item-name" style={{ minWidth: 0 }}>{s.skipped ? s.skipped.title : s.title}</span>
                                   {loggedDates.has(s.date) && <span style={{ color: "var(--done)", flex: "none" }}><IconCheck size={16} /></span>}
                                 </span>
                                 {s.kind !== "repos" && (

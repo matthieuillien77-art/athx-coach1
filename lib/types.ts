@@ -98,10 +98,19 @@ export interface CoachEntry {
 }
 
 /** Coche d'un exercice pendant la séance (clé = "section-item"). */
-export interface ItemCheck {
-  done: boolean;
+/** Une série faite : charge et reps (modifiables à la fin de la série). */
+export interface SetEntry {
   load?: number;
   reps?: number;
+}
+
+export interface ItemCheck {
+  done: boolean;
+  /** meilleure série (ou charge unique) */
+  load?: number;
+  reps?: number;
+  /** chaque série, dans l'ordre */
+  sets?: SetEntry[];
   rpe?: number;
   /** Temps chronométré (s). */
   timeS?: number;
@@ -164,6 +173,10 @@ export interface AppData {
   overrides: Record<string, Override>;
   /** Jours où la séance a été décalée (pas en forme) : la semaine se recale autour. */
   postponed?: string[];
+  /** Séances sautées exprès (raison). `off` = annulé ; la plus récente (`at`) gagne à la synchro. */
+  skipped?: Record<string, { reason: string; at: number; off?: boolean }>;
+  /** Séances échangées entre deux jours (les deux jours pointent l'un vers l'autre). */
+  swaps?: Record<string, { with: string; at: number; off?: boolean }>;
   coach: CoachEntry[];
   checks: Record<string, Record<string, ItemCheck>>;
   perfs: LiftPerf[];

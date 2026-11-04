@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { PlanStep } from "@/lib/program";
+import type { PlanItem, PlanStep } from "@/lib/program";
 import { workOf } from "@/lib/timing";
 import WorkTimer from "./WorkTimer";
 
@@ -11,8 +11,8 @@ export default function Steps({ steps, big, timers }: { steps: PlanStep[]; big?:
   return (
     <ol className={`steps ${big ? "big" : ""}`}>
       {steps.map((s, i) => {
-        const w = timers ? workOf({ name: s.name, detail: s.detail }) : null;
-        const timed = w?.mode === "countdown" ? w : null;
+        const w = timers ? workOf({ name: s.name, detail: s.detail } as PlanItem) : null;
+        const timed = w && w.mode !== "stopwatch" ? w : null;
         return (
           <li key={i}>
             <span className="steps-n">{i + 1}</span>

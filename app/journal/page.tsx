@@ -97,7 +97,7 @@ export default function JournalPage() {
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="row">
                       <span className="kind-dot" style={{ background: kindColor(s.kind) }} />
-                      <span className="item-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.title}</span>
+                      <span className="item-name" style={{ minWidth: 0, overflowWrap: "anywhere" }}>{s.title}</span>
                     </div>
                     <div className="item-detail">
                       {formatLong(s.date)} · {s.strava ? sportLabel(s.strava.sport) : KIND_LABEL[s.kind]}

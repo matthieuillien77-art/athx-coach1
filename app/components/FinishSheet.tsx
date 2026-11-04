@@ -1,14 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { todayISO } from "@/lib/dates";
+import { theoreticalRMs } from "@/lib/rm";
+import { bestSet } from "@/lib/sets";
 import type { PlanSession } from "@/lib/program";
 import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
-import type { LiftPerf, SessionLog } from "@/lib/types";
+import type { ItemCheck, LiftPerf, SessionLog } from "@/lib/types";
 import { makePerf } from "@/lib/exercises";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
 import { IconLaurel } from "./Icons";
+
+const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
 const FEEL = [
   { rpe: 5, label: "Facile", hint: "J'aurais pu en faire beaucoup plus" },
@@ -29,6 +35,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
   const [duration, setDuration] = useState(String(prefill?.durationMin ?? existing?.durationMin ?? session.durationMin ?? ""));
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [changes, setChanges] = useState<MaxChange[] | null>(null);
+  const [rms, setRms] = useState<{ name: string; value: number; before?: number }[]>([]);
 
   const items = session.sections.flatMap((sec, si) =>
     sec.items.map((it, ii) => ({ it, c: checks[it.key ?? itemKey(si, ii)] })),
@@ -36,22 +43,36 @@ export default function FinishSheet({ session, onClose, prefill }: {
   const doneCount = items.filter((x) => x.c?.done).length;
 
   function save() {
+    const today = todayISO();
+    const before = theoreticalRMs(getData(), today);
+    // chaque série notée compte (le RPE va à la meilleure série) ; sinon la meilleure série seule
+    const setsOfCheck = (c: ItemCheck) => {
+      const list = (c.sets ?? []).filter((x) => x.load && x.reps) as { load: number; reps: number }[];
+      if (!list.length) return c.load && c.reps ? [{ load: c.load, reps: c.reps, rpe: c.rpe }] : [];
+      const best = bestSet(list);
+      return list.map((x) => ({ ...x, rpe: x === best ? c.rpe : undefined }));
+    };
     const perfs: LiftPerf[] = items
-      .filter(({ it, c }) => it.liftKey && c?.done && c.load && c.reps)
-      .map(({ it, c }) => ({
+      .filter(({ it, c }) => it.liftKey && c?.done)
+      .flatMap(({ it, c }) => setsOfCheck(c!).map((x) => ({
         id: uid(),
         date: session.date,
         key: it.liftKey!,
-        load: c!.load!,
-        reps: c!.reps!,
-        rpe: c!.rpe,
-        e1rm: e1rmFromSet(c!.load!, c!.reps!, c!.rpe),
+        load: x.load,
+        reps: x.reps,
+        rpe: x.rpe,
+        e1rm: e1rmFromSet(x.load, x.reps, x.rpe),
         source: "seance" as const,
-      }));
+      })));
     // tous les autres exercices notés (charge et/ou reps) : suivis dans « Tous mes exercices »
     const exPerfs = items
       .filter(({ it, c }) => !it.liftKey && !it.testId && c?.done && (c.load || c.reps))
-      .map(({ it, c }) => makePerf(it.name, session.date, c!.load, c!.reps, c!.rpe, "seance", uid()));
+      .flatMap(({ it, c }) => {
+        const list = setsOfCheck(c!);
+        return list.length
+          ? list.map((x) => makePerf(it.name, session.date, x.load, x.reps, x.rpe, "seance", uid()))
+          : [makePerf(it.name, session.date, c!.load, c!.reps, c!.rpe, "seance", uid())];
+      });
     const log: SessionLog = {
       id: existing?.id ?? uid(),
       date: session.date,
@@ -89,6 +110,10 @@ export default function FinishSheet({ session, onClose, prefill }: {
       };
     });
     setChanges(result);
+    // RM théoriques recalculés : ceux des mouvements de cette séance, avant → après
+    const touched = new Set([...perfs.map((p) => p.key as string), ...exPerfs.map((p) => p.name.toLocaleLowerCase("fr-FR"))]);
+    const after = theoreticalRMs(getData(), today).filter((r) => touched.has(r.id));
+    setRms(after.map((r) => ({ name: r.name, value: r.est.value, before: before.find((b) => b.id === r.id)?.est.value })));
   }
 
   return (
@@ -117,6 +142,24 @@ export default function FinishSheet({ session, onClose, prefill }: {
               <p className="muted" style={{ margin: 0 }}>
                 Charges cohérentes avec ton niveau : le programme continue comme prévu.
               </p>
+            )}
+            {rms.length > 0 && (
+              <div className="rm-recap">
+                <div className="eyebrow">RM théoriques recalculés</div>
+                {rms.map((r) => {
+                  const d = r.before !== undefined ? Math.round((r.value - r.before) * 2) / 2 : undefined;
+                  return (
+                    <div key={r.name} className="rm-recap-row">
+                      <span>{r.name}</span>
+                      <b>{fr(r.value)} kg</b>
+                      <em className={d === undefined ? "new" : d > 0 ? "up" : d < 0 ? "down" : ""}>
+                        {d === undefined ? "nouveau" : d === 0 ? "=" : `${d > 0 ? "+" : "−"}${fr(Math.abs(d))}`}
+                      </em>
+                    </div>
+                  );
+                })}
+                <Link href="/progres" className="caption" style={{ color: "var(--accent)", fontWeight: 700 }}>Voir tous mes RM ›</Link>
+              </div>
             )}
             <button className="btn primary block" onClick={onClose}>Fermer</button>
           </div>

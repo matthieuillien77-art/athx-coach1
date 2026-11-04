@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { loadLive, type Live } from "@/lib/live";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
-import { blockWeeks, sessionFor } from "@/lib/program";
+import { sessionFor } from "@/lib/program";
+import { workOf } from "@/lib/timing";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconBarbell, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
 import ProgramProgress from "./components/ProgramProgress";
 import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
-import { itemKey } from "./components/LiveSession";
-import { KIND_LABEL, kindColor } from "./components/SessionCard";
+import { kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
 import { WeighCard } from "./components/Weight";
 import StravaSyncButton from "./components/StravaSyncButton";
@@ -25,53 +25,84 @@ type Data = ReturnType<typeof useData>;
 const WD = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
-/** Ce qu'on travaille dans la séance, en 3-4 points : un par partie (échauffement mis à part). */
-function sessionPoints(plan: ReturnType<typeof sessionFor>): { label: string; value?: string }[] {
-  const scheme = (t: string) => t.match(/AMRAP \d+ min|EMOM \d+ min|\d+ tours pour le temps|pour le temps|\d+\s*[×x]\s*\d+(?:[.,]\d+)?(?:\s*(?:s|min)\b)?|\d+(?:[.,]\d+)?\s*(?:min|km|m|cal)\b/i)?.[0] ?? "";
-  const secs = plan.sections.filter((s) => !/échauffement|avant|après|retour au calme/i.test(s.title));
-  // une seule vraie partie (foot, récup, test) : on liste directement ses exercices
-  if (secs.length < 2) {
-    return plan.sections.flatMap((sec) => sec.items).filter((it) => !it.warmup && !/sommeil|hydratation|recharge|2e mi-temps/i.test(it.name))
-      .slice(0, 4).map((it) => ({ label: it.name.replace(/^1re mi-temps$/, "Match · 2 × 30 min"), value: /mi-temps/.test(it.name) ? "" : scheme(it.detail) }));
-  }
-  const use = secs;
-  const out = use.map((sec) => {
-    const main = sec.items.find((it) => !it.warmup) ?? sec.items[0];
-    if (!main) return null;
-    const title = sec.title.replace(/\s*\(.*\)\s*/, "").trim();
-    if (/^(wod|metcon|benchmark)/i.test(title)) return { label: main.name.replace(/^(WOD|Metcon|Benchmark) · /, `${title} · `), value: scheme(main.detail) };
-    const label = !/^(force|test|séance|cardio|brick|simulation|bloc principal|finisher)$/i.test(title) ? title : main.name;
-    const value = main.load !== undefined ? `${scheme(main.detail)} · ${main.load.toLocaleString("fr-FR")} kg`.replace(/^ · /, "") : scheme(main.detail);
-    return { label, value };
-  }).filter(Boolean) as { label: string; value?: string }[];
-  return out.slice(0, 4);
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+const AROUND = /échauffement|avant|après|retour au calme|récupérer|relâcher/i;
+const SKIP = /sommeil|hydratation|recharge|note ton meilleur essai/i;
+
+/** Nom court d'un exercice pour la carte : avant les « : », sans le préfixe « WOD · ». */
+function shortName(name: string): string {
+  return name.replace(/^(WOD|Metcon|Benchmark) · /, "$1 ").split(" : ")[0].replace(/\s*·\s*séries bonus.*$/i, "").trim();
 }
 
-/** La carte d'un jour : tout ce qu'il faut pour lancer la séance en un tap. */
+/** Les exos de la séance, en puces : le travail principal, complété par l'échauffement / le retour au calme si c'est court. */
+export function sessionBullets(plan: ReturnType<typeof sessionFor>, checks: Record<string, { done?: boolean }> = {}): { name: string; done: boolean }[] {
+  type B = { name: string; done: boolean };
+  const main: B[] = [], pre: B[] = [], post: B[] = [];
+  let seenMain = false;
+  plan.sections.forEach((sec, si) => {
+    const its = sec.items.map((it, ii) => ({ it, done: !!checks[it.key ?? `${si}-${ii}`]?.done }));
+    const title = sec.title.replace(/\s*\((\d+\s*min)\)/, " · $1").replace(/\s*\([^)]*\)/g, "").trim();
+    let b: B[];
+    // partie faite uniquement de paliers (montée en charge, tentatives) ou échauffement : son titre
+    const real = its.filter((x) => !x.it.warmup && !SKIP.test(x.it.name));
+    if (/^échauffement/i.test(sec.title) && real.length === 1) b = [{ name: shortName(real[0].it.name), done: real[0].done }];
+    else if ((its.length && its.every((x) => x.it.warmup)) || /^échauffement/i.test(sec.title)) b = [{ name: title, done: its.every((x) => x.done) }];
+    else b = its.filter((x) => !x.it.warmup && !SKIP.test(x.it.name)).map((x) => ({ name: shortName(x.it.name), done: x.done }));
+    if (!AROUND.test(sec.title) || (!seenMain && !/^(avant|échauffement)/i.test(sec.title) && !AROUND.test(sec.title))) { seenMain = true; main.push(...b); }
+    else (seenMain ? post : pre).push(...b);
+  });
+  // match de foot : les deux mi-temps en une ligne
+  const halves = main.filter((x) => /mi-temps/.test(x.name));
+  let out = halves.length ? [...main.filter((x) => !/mi-temps/.test(x.name)), { name: `Match · ${halves.length} × 30 min`, done: halves.every((h) => h.done) }] : main;
+  // un seul gros bloc (metcon, brick, simulation) : ses mouvements en puces
+  if (out.length === 1) {
+    const item = plan.sections.flatMap((sec) => sec.items).find((it) => shortName(it.name) === out[0].name);
+    const w = item ? workOf(item) : null;
+    const parts = item?.steps?.length
+      ? item.steps.map((st) => st.name)
+      : w && w.mode === "sequence" ? w.segs.filter((sg) => !sg.rest).map((sg) => sg.name.split(" · ")[0]) : [];
+    const uniq = [...new Set(parts)];
+    if (uniq.length >= 2) {
+      const tours = w && w.mode === "sequence" ? w.segs.find((sg) => / tour \d+\/(\d+)/.test(sg.name))?.name.match(/tour \d+\/(\d+)/)?.[1] : undefined;
+      const rest = w && w.mode === "sequence" ? w.segs.find((sg) => sg.rest)?.sec : undefined;
+      out = [...uniq.map((name) => ({ name, done: out[0].done })), ...(tours ? [{ name: `${tours} tours${rest ? ` · récup ${Math.round(rest / 60)} min` : ""}`, done: out[0].done }] : [])];
+    }
+  }
+  if (out.length < 4) {
+    const need = 4 - out.length;
+    const p = pre.slice(-need);
+    out = [...p, ...out, ...post.slice(0, need - p.length)];
+  }
+  const seen = new Set<string>();
+  out = out.filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true)));
+  return out.length > 6 ? [...out.slice(0, 5), { name: `+ ${out.length - 5} autres`, done: false }] : out;
+}
+
+/** La carte d'un jour : le titre de la séance et ses exos en puces, rien d'autre. */
 function DayPanel({ data, today, off, onToday }: { data: Data; today: string; off: number; onToday: () => void }) {
   const date = addDays(today, off);
   const d = toDate(date);
   const plan = sessionFor(data, date);
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-  const items = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => ({ it, key: it.key ?? itemKey(si, ii) })));
-  const shown = items.filter((x) => !x.it.warmup);
-  const done = items.filter((x) => checks[x.key]?.done).length;
   // activités Strava du jour qui ne sont pas la séance elle-même : affichées en plus
   const extras = data.sessions.filter((x) => x.date === date && x.source === "strava" && x.strava && x.strava.id !== logged?.stravaId);
   const q = off === 0 ? "" : `date=${date}`;
   const details = `/seance${q ? `?${q}` : ""}`;
-  const points = sessionPoints(plan);
+  const bullets = plan.skipped
+    ? [{ name: `Prévu : ${plan.skipped.title}`, done: false }, { name: `Raison : ${plan.skipped.reason.toLowerCase()}`, done: false }]
+    : sessionBullets(plan, checks);
+  const n = bullets.length;
+  const when = off === 0 ? "Aujourd'hui" : off === 1 ? `Demain · ${JOURS[d.getUTCDay()]} ${d.getUTCDate()}` : off === -1 ? `Hier · ${JOURS[d.getUTCDay()]} ${d.getUTCDate()}` : `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`;
+  const tl = plan.title.length;
 
   return (
     <article className="card today-card day-card" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
-      <div className="between" style={{ gap: 8, alignItems: "center" }}>
-        <div className="day-meta">
-          <span>{off === 0 ? "Aujourd'hui" : `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`}</span>
-          <span className="day-meta-k">{KIND_LABEL[plan.kind]}</span>
-          {plan.durationMin > 0 && <span className="day-meta-k">{plan.durationMin} min</span>}
-        </div>
-        {off !== 0 && <button className="pill today-chip" onClick={onToday}>Aujourd&apos;hui ↺</button>}
+      <div className="day-top">
+        <span className="day-when">{when}</span>
+        {off !== 0 && <button className="day-back" onClick={onToday} aria-label="Revenir à aujourd'hui">↺</button>}
       </div>
 
       {logged ? (
@@ -90,25 +121,15 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
           )}
         </>
       ) : (
-        <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`}>
-          <h2 className="display">{plan.title}</h2>
-          {points.length > 0 ? (
-            <ul className="day-list">
-              {points.map((pt, k) => (
-                <li key={k}>
-                  <span className="day-list-n">{pt.label}</span>
-                  {pt.value && <span className="day-list-d">{pt.value}</span>}
-                </li>
+        <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`} draggable={false}>
+          <h2 className={`display day-title ${tl > 30 ? "long" : tl > 20 ? "mid" : ""}`}>{plan.title}</h2>
+          {n > 0 ? (
+            <ul className={`day-bullets n${n} ${n >= 5 ? "two" : ""}`}>
+              {bullets.map((b, k) => (
+                <li key={k} className={b.done ? "done" : ""}><i aria-hidden />{b.name}</li>
               ))}
             </ul>
           ) : <p className="day-mini-sub">{plan.focus}</p>}
-          <span className="day-mini-go">
-            <span className="day-mini-block">
-              {plan.postponed ? "Séance décalée" : done > 0 ? `En cours · ${done}/${items.length}`
-                : plan.block ? `${plan.block.name} · sem. ${plan.week}/${blockWeeks(plan.block)}${plan.deload ? " · allégée" : ""}` : ""}
-            </span>
-            <span className="day-mini-cta">Voir <IconChevron size={16} /></span>
-          </span>
         </Link>
       )}
     </article>

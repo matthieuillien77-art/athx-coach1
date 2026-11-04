@@ -35,7 +35,7 @@ export default function Splash() {
   return (
     <div className={`splash ${state}`} aria-hidden onClick={() => { if (state === "show") setState("zoom"); }}
       onAnimationEnd={(e) => { if (e.animationName === "splash-bg-out") setState("gone"); }}>
-      <img src="/icons/icon-512.png?v=4" alt="" width={104} height={104} className="splash-mark" />
+      <img src="/icons/icon-512.png?v=5" alt="" width={104} height={104} className="splash-mark" />
       <div className="splash-text">
         <div className="splash-name">σθένος</div>
         <div className="splash-pron"><i>sthénos</i> · nom neutre</div>

@@ -7,11 +7,12 @@ import { update } from "@/lib/store";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck } from "./Icons";
 import { KIND_LABEL, kindColor } from "./SessionCard";
-import { isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
+import { chainOf, isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { unlockAudio } from "@/lib/sound";
 import ErgoPhoto from "./ErgoPhoto";
 import Steps from "./Steps";
 import AddExerciseForm, { addExercise, removeExercise } from "./AddExercise";
+import { bestSet, plannedLoad, plannedReps, setsSummary } from "@/lib/sets";
 import RestBar from "./RestBar";
 import WorkTimer from "./WorkTimer";
 
@@ -20,8 +21,12 @@ export const itemKey = (si: number, ii: number) => `${si}-${ii}`;
 export function checkSummary(c?: ItemCheck): string {
   if (!c?.done) return "";
   const parts: string[] = [];
-  if (c.load) parts.push(`${c.load.toLocaleString("fr-FR")} kg`);
-  if (c.reps) parts.push(`× ${c.reps}`);
+  const multi = (c.sets ?? []).filter((x) => x.load || x.reps).length > 1;
+  if (multi) parts.push(setsSummary(c.sets));
+  else {
+    if (c.load) parts.push(`${c.load.toLocaleString("fr-FR")} kg`);
+    if (c.reps) parts.push(`× ${c.reps}`);
+  }
   if (c.rpe) parts.push(`@ RPE ${c.rpe}`);
   if (c.timeS) parts.push(`${Math.floor(c.timeS / 60)}:${String(c.timeS % 60).padStart(2, "0")}`);
   if (c.note) parts.push(c.note);
@@ -165,7 +170,8 @@ function Row({
 }) {
   const [timer, setTimer] = useState(false);
   const work = interactive ? workOf(item) : null;
-  const setWork = interactive ? setTimerOf(item) : null; // séries de reps, mobilité sans durée
+  const setWork = interactive ? setTimerOf(item) : null; // séries de reps
+  const chain = interactive ? chainOf(item) : null; // mobilité en plusieurs mouvements : tout enchaîner
   const multi = tracked_(item) || setsOf(item) > 1;
   const done = !!check?.done;
   const tracked = !!item.liftKey;
@@ -207,12 +213,12 @@ function Row({
           {item.testId && (
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
-          {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} />}
-          {interactive && (work || setWork || isErgo(item)) && (
+          {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} sets={setsOf(item)} />}
+          {interactive && (work || setWork || chain || isErgo(item)) && (
             <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-              {(work || setWork) && !done && (
+              {(work || setWork || chain) && !done && (
                 <button type="button" className={`btn small ${timer ? "primary" : ""}`} onClick={() => setTimer((t) => !t)}>
-                  ⏱ {timer ? "Fermer le chrono" : "Chrono"}
+                  ⏱ {timer ? "Fermer le chrono" : chain ? "Tout enchaîner" : "Chrono"}
                 </button>
               )}
               {isErgo(item) && <ErgoPhoto item={item} onResult={(note, timeS) => onPatch({ ...(check ?? {}), done: true, note, ...(timeS ? { timeS } : {}) })} />}
@@ -227,9 +233,10 @@ function Row({
               }} />
             </div>
           )}
-          {timer && work && !done && (
+          {timer && (work ?? chain) && !done && (
             <div style={{ marginTop: 10 }}>
-              <WorkTimer work={work} compact onDone={(timeS) => { setTimer(false); onSave({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }); }} />
+              <WorkTimer work={(work ?? chain)!} compact label={item.name}
+                onDone={(timeS, note) => { setTimer(false); onSave({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}), ...(note ? { note } : {}) }); }} />
             </div>
           )}
         </div>
@@ -241,32 +248,61 @@ function Row({
   );
 }
 
-export function LiftForm({ item, check, onSave, optional }: {
+export function LiftForm({ item, check, onSave, optional, sets: planned }: {
   item: PlanItem; check?: ItemCheck; onSave: (v: ItemCheck | null) => void; optional?: boolean;
+  /** nombre de séries prévues : une ligne par série */
+  sets?: number;
 }) {
-  const plannedReps = item.reps ?? (Number(item.detail.match(/\d+\s*×\s*(\d+)/)?.[1] ?? "") || undefined);
-  const plannedLoad = item.load ?? (Number(item.detail.match(/(\d+(?:[.,]\d+)?)\s*kg/)?.[1]?.replace(",", ".") ?? "") || undefined);
-  const [load, setLoad] = useState(String(check?.load ?? plannedLoad ?? ""));
-  const [reps, setReps] = useState(String(check?.reps ?? plannedReps ?? ""));
+  const pl = plannedLoad(item), pr = plannedReps(item);
+  const fmtN = (n?: number) => (n === undefined ? "" : String(n).replace(".", ","));
+  const init = check?.sets?.length
+    ? check.sets
+    : Array.from({ length: Math.max(1, planned ?? 1) }, () => ({ load: check?.load ?? pl, reps: check?.reps ?? pr }));
+  const [rows, setRows] = useState(init.map((r) => ({ load: fmtN(r.load), reps: fmtN(r.reps) })));
   const [rpe, setRpe] = useState<number | undefined>(check?.rpe);
   const num = (s: string) => {
     const n = Number(s.replace(",", "."));
     return Number.isFinite(n) && n > 0 ? n : undefined;
   };
+  const set = (i: number, k: "load" | "reps", v: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  const multi = rows.length > 1;
+
+  function save() {
+    const sets = rows.map((r) => ({ load: num(r.load), reps: num(r.reps) })).filter((x) => x.load || x.reps);
+    const best = bestSet(sets);
+    onSave({ ...(check ?? {}), done: true, sets: multi ? sets : undefined, load: best?.load, reps: best?.reps, rpe });
+  }
+
   return (
     <div className="liftform">
-      <div className="grid2">
-        <label className="field">
-          <span>{optional ? "Charge (kg)" : "Meilleure série (kg)"}</span>
-          <input className="input" inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
-        </label>
-        <label className="field">
-          <span>Reps</span>
-          <input className="input" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
-        </label>
-      </div>
+      {multi ? (
+        <div className="setrows">
+          <div className="setrow head" aria-hidden><span /><span>kg</span><span>reps</span></div>
+          {rows.map((r, i) => (
+            <div key={i} className="setrow">
+              <span>Série {i + 1}</span>
+              <input className="input" inputMode="decimal" aria-label={`Série ${i + 1} : charge`} value={r.load}
+                onChange={(e) => set(i, "load", e.target.value)}
+                onBlur={() => { if (i === 0 && r.load) setRows((rs) => rs.map((x, j) => (j > 0 && !x.load ? { ...x, load: r.load } : x))); }} />
+              <input className="input" inputMode="numeric" aria-label={`Série ${i + 1} : reps`} value={r.reps} onChange={(e) => set(i, "reps", e.target.value)} />
+            </div>
+          ))}
+          <button type="button" className="btn small ghost" onClick={() => setRows((rs) => [...rs, { ...rs[rs.length - 1] }])}>+ Série</button>
+        </div>
+      ) : (
+        <div className="grid2">
+          <label className="field">
+            <span>{optional ? "Charge (kg)" : "Meilleure série (kg)"}</span>
+            <input className="input" inputMode="decimal" value={rows[0].load} onChange={(e) => set(0, "load", e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Reps</span>
+            <input className="input" inputMode="numeric" value={rows[0].reps} onChange={(e) => set(0, "reps", e.target.value)} />
+          </label>
+        </div>
+      )}
       <div className="field" style={{ marginTop: 10 }}>
-        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>RPE</span>
+        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>RPE{multi ? " de la série la plus dure" : ""}</span>
         <div className="chips">
           {[6, 7, 8, 9, 10].map((v) => (
             <button key={v} className={`chip ${rpe === v ? "on" : ""}`} onClick={() => setRpe(rpe === v ? undefined : v)} type="button">
@@ -275,11 +311,7 @@ export function LiftForm({ item, check, onSave, optional }: {
           ))}
         </div>
       </div>
-      <button
-        className="btn primary block"
-        style={{ marginTop: 12 }}
-        onClick={() => onSave({ done: true, load: num(load), reps: num(reps), rpe })}
-      >
+      <button className="btn primary block" style={{ marginTop: 12 }} onClick={save}>
         Valider
       </button>
     </div>

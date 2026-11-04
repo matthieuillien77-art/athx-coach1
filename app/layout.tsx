@@ -15,15 +15,15 @@ export const metadata: Metadata = {
   applicationName: "σθένος",
   appleWebApp: { capable: true, title: "σθένος", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/favicon.png?v=4", sizes: "48x48", type: "image/png" }, { url: "/icons/icon-192.png?v=4", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png?v=4", sizes: "180x180" }],
+    icon: [{ url: "/favicon.png?v=5", sizes: "48x48", type: "image/png" }, { url: "/icons/icon-192.png?v=5", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=5", sizes: "180x180" }],
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f1eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#131313" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f6fd" },
+    { media: "(prefers-color-scheme: dark)", color: "#050d1f" },
   ],
   width: "device-width",
   initialScale: 1,

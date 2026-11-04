@@ -12,7 +12,7 @@ import LiveSession from "../components/LiveSession";
 import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
-import ModifySession from "../components/ModifySession";
+import DayOptions, { MissedYesterday } from "../components/DayOptions";
 import CoachPanel from "../components/CoachPanel";
 import AltPicker from "../components/AltPicker";
 import StravaWrite from "../components/StravaWrite";
@@ -87,7 +87,8 @@ export default function SeancePage() {
       )}
 
       {(!logged || showDone) && <>
-      {training && total > 0 && !logged && (
+      {date === today && <MissedYesterday data={data} today={today} />}
+      {training && total > 0 && !logged && !plan.skipped && (
         <div className="launch-row">
           <button className="btn primary" onClick={() => setFocus(true)}>
             <IconFocus size={20} /> Lancer cette séance
@@ -118,7 +119,7 @@ export default function SeancePage() {
         </div>
       )}
 
-      {!logged && <div style={{ marginBottom: 12 }}><ModifySession data={data} date={date} today={today} /></div>}
+      <div className="dayopt-wrap"><DayOptions data={data} date={date} today={today} /></div>
 
       <LiveSession session={plan} checks={checks} />
 
@@ -135,7 +136,7 @@ export default function SeancePage() {
         </div>
       )}
 
-      {training && (
+      {training && !plan.skipped && (
         <div style={{ marginTop: 12 }}>
           {logged ? (
             <>

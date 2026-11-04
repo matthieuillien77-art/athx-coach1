@@ -3,19 +3,31 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlanItem, PlanSession } from "@/lib/program";
-import type { ItemCheck } from "@/lib/types";
+import type { ItemCheck, SetEntry } from "@/lib/types";
 import { IconCheck, IconChevron, IconClose } from "./Icons";
 import { checkSummary, itemKey, LiftForm, setItemCheck } from "./LiveSession";
 import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
-import { isErgo, mmss, restOf, setsOf, workOf } from "@/lib/timing";
+import { chainOf, isErgo, mmss, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
+import { loadStep, plannedLoad, plannedReps, withSet } from "@/lib/sets";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
 import Steps from "./Steps";
 import AddExerciseForm, { addExercise } from "./AddExercise";
 import { loadLive, saveLive } from "@/lib/live";
-import { setTimerOf } from "@/lib/timing";
 
 type Flat = { key: string; section: string; item: PlanItem };
+
+const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const num = (s: string) => { const n = Number(s.replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : undefined; };
+
+/** Exercice à charge : on note chaque série (charge et reps), modifiable à la fin de la série. */
+function isWeighted(item: PlanItem, work: unknown) {
+  if (item.warmup || item.testId || work || item.steps?.length) return false;
+  if (item.liftKey || item.load !== undefined) return true;
+  const d = item.detail.replace(/(?:repos|récup)\w*\s*:?\s*\d+\s*(?:s|sec|min)\b/gi, "");
+  if (/\d+\s*(?:s|sec|min)\b/i.test(d)) return false;
+  return !!item.added || /\bkg\b|[×x]\s*\d|reps/i.test(item.detail);
+}
 
 export default function FocusMode({
   session, checks, onClose, onFinish,
@@ -41,7 +53,16 @@ export default function FocusMode({
   const [form, setForm] = useState(false);
   const [adding, setAdding] = useState(false);
   const [setChrono, setSetChrono] = useState(false);
+  const [chain, setChain] = useState(false);
+  /** charge et reps de la prochaine série, par exercice */
+  const [draft, setDraft] = useState<Record<string, SetEntry>>({});
+  /** série en cours de correction (touchée dans la liste, ou « Corriger » pendant le repos) */
+  const [editSet, setEditSet] = useState<{ key: string; i: number } | null>(null);
+  /** dernière série notée : rappelée pendant le repos, avec « Corriger » */
+  const [lastDone, setLastDone] = useState<{ key: string; i: number } | null>(null);
   const pendingKey = useRef<string | null>(null);
+  // nouvel exercice : chronos repliés
+  useEffect(() => { setSetChrono(false); setChain(false); }, [idx]);
   // petit écran : le repos qui démarre est ramené dans le champ de vision
   useEffect(() => {
     if (restEnd === null) return;
@@ -94,11 +115,23 @@ export default function FocusMode({
   const check = checks[cur.key];
   const done = !!check?.done;
   const sets = setsOf(cur.item);
-  const setN = done ? sets : Math.min(setsDone[cur.key] ?? 0, sets);
+  const setN = done ? sets : Math.min(Math.max(setsDone[cur.key] ?? 0, check?.sets?.length ?? 0), sets);
   const tracked = !!cur.item.liftKey;
+  const work = workOf(cur.item);
+  const chained = chainOf(cur.item);
+  const weighted = isWeighted(cur.item, work);
+  const hasRest = /repos|récup/i.test(cur.item.detail);
+  const doneSets = (check?.sets ?? []).slice(0, Math.max(setN, check?.sets?.length ?? 0));
+  const last = doneSets[doneSets.length - 1];
+  // prochaine série : ce que tu as réglé (garde ses valeurs d'une série à l'autre), sinon la charge de la dernière série et les reps prévues
+  const next: SetEntry = draft[cur.key]
+    ?? (last ? { load: last.load, reps: plannedReps(cur.item) ?? last.reps } : { load: check?.load ?? plannedLoad(cur.item), reps: check?.reps ?? plannedReps(cur.item) });
+  const setNext = (v: SetEntry) => setDraft((d) => ({ ...d, [cur.key]: v }));
 
   const go = (d: number) => {
     setForm(false);
+    setEditSet(null);
+    setLastDone(null);
     setIdx((i) => Math.min(flat.length - 1, Math.max(0, i + d)));
   };
   const startRest = (sec: number) => {
@@ -112,37 +145,47 @@ export default function FocusMode({
   const complete = (value: ItemCheck, rest?: number) => {
     setItemCheck(session.date, cur.key, value);
     setForm(false);
-    // le prochain exo à faire après celui-ci, sinon un exo laissé en route plus haut (ex. après un exo ajouté entre deux séries)
     // exo ajouté entre deux séries : on revient finir les séries de l'exo d'avant
     const back = returnTo.current && returnTo.current !== cur.key ? flat.findIndex((f) => f.key === returnTo.current && !checks[f.key]?.done) : -1;
     returnTo.current = null;
-    let next = back >= 0 ? back : flat.findIndex((f, i) => i > idx && !checks[f.key]?.done && f.key !== cur.key);
-    if (next < 0) next = flat.findIndex((f) => !checks[f.key]?.done && f.key !== cur.key);
-    if (next >= 0) {
-      setIdx(next);
+    let nx = back >= 0 ? back : flat.findIndex((f, i) => i > idx && !checks[f.key]?.done && f.key !== cur.key);
+    if (nx < 0) nx = flat.findIndex((f) => !checks[f.key]?.done && f.key !== cur.key);
+    if (nx >= 0) {
+      setIdx(nx);
       if (rest) startRest(rest);
     }
   };
-  const work = workOf(cur.item);
-  // charge et reps notables sur tout exercice de muscu (hors lifts suivis, notés à la fin)
-  const loadable = !cur.item.liftKey && !cur.item.testId && !cur.item.warmup && !work && !cur.item.steps?.length
-    && !/\d+\s*(?:s|sec|min)\b/i.test(cur.item.detail.replace(/(?:repos|récup)\w*\s*:?\s*\d+\s*(?:s|sec|min)\b/gi, "")) && (!!cur.item.added || cur.item.load !== undefined || /×|\bkg\b|reps/i.test(cur.item.detail));
-  const hasRest = /repos|récup/i.test(cur.item.detail);
 
   function setDone() {
     unlockAudio();
     const n = setN + 1;
+    let value: ItemCheck = { ...(check ?? { done: false }) };
+    if (weighted) {
+      value = withSet(check, n - 1, { ...next });
+      setItemCheck(session.date, cur.key, value);
+      setLastDone({ key: cur.key, i: n - 1 });
+      setEditSet(null);
+    }
     setSetsDone((s) => ({ ...s, [cur.key]: n }));
     if (n < sets) return startRest(restOf(cur.item));
     if (tracked) return setForm(true);
-    complete({ ...(check ?? {}), done: true }, restOf(cur.item));
+    complete({ ...value, done: true }, restOf(cur.item));
   }
 
   function itemDone() {
     unlockAudio();
-    if (tracked) return setForm(true);
-    complete({ ...(check ?? {}), done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
+    if (tracked) {
+      if (weighted && !check?.sets?.length) setItemCheck(session.date, cur.key, withSet(check, 0, { ...next }));
+      return setForm(true);
+    }
+    let value: ItemCheck = { ...(check ?? { done: false }) };
+    if (weighted) { value = withSet(check, 0, { ...next }); setLastDone({ key: cur.key, i: 0 }); setEditSet(null); }
+    complete({ ...value, done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
   }
+
+  const editing = editSet ? { ...editSet, item: flat.find((f) => f.key === editSet.key)?.item, check: checks[editSet.key] } : null;
+  const lastEntry = lastDone ? checks[lastDone.key]?.sets?.[lastDone.i] : undefined;
+  const lastItem = lastDone ? flat.find((f) => f.key === lastDone.key)?.item : undefined;
 
   return (
     <div
@@ -150,7 +193,7 @@ export default function FocusMode({
       role="dialog"
       aria-modal="true"
       aria-label="Mode focus"
-      onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+      onTouchStart={(e) => { touchX.current = (e.target as HTMLElement).closest("input, .stepper") ? null : e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current === null || form) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
@@ -173,38 +216,86 @@ export default function FocusMode({
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
           {!cur.item.fromDetail && <div className="focus-detail">{cur.item.detail}</div>}
-          {cur.item.steps && <Steps steps={cur.item.steps} big timers={!done && !cur.item.circuit} />}
+          {cur.item.steps && !chain && <Steps steps={cur.item.steps} big timers={!done && !cur.item.circuit} />}
           {cur.item.testId && (
             <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>
               Saisir le résultat
             </Link>
           )}
-          {cur.item.load !== undefined && (
-            <div className="focus-load">{cur.item.load.toLocaleString("fr-FR")}<small>kg</small></div>
-          )}
-          {sets > 1 && (
+
+          {/* charge de la prochaine série : modifiable */}
+          {weighted && !done && !form ? (
+            <div className="setpanel">
+              <div className="setpanel-head">
+                <span className="eyebrow">{sets > 1 ? `Série ${Math.min(setN + 1, sets)} / ${sets}` : "Ta série"}</span>
+                {sets > 1 && (
+                  <span className="set-dots" aria-label={`Série ${setN} sur ${sets}`}>
+                    {Array.from({ length: sets }, (_, i) => <i key={i} className={i < setN ? "on" : i === setN ? "cur" : ""} />)}
+                  </span>
+                )}
+              </div>
+              <div className="setpanel-row">
+                <Stepper big label="kg" value={next.load} step={loadStep(next.load)} onChange={(load) => setNext({ ...next, load })} />
+                <Stepper label="reps" value={next.reps} step={1} onChange={(reps) => setNext({ ...next, reps })} />
+              </div>
+              {doneSets.length > 0 && (
+                <div className="setchips" aria-label="Séries faites">
+                  {doneSets.map((s, i) => (
+                    <button key={i} type="button" className={`setchip ${editSet?.key === cur.key && editSet.i === i ? "on" : ""}`}
+                      onClick={() => setEditSet(editSet?.key === cur.key && editSet.i === i ? null : { key: cur.key, i })}>
+                      <small>S{i + 1}</small>{s.load ? fr(s.load) : "–"}{s.reps ? <em>×{s.reps}</em> : null}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : cur.item.load !== undefined ? (
+            <div className="focus-load">{fr(cur.item.load)}<small>kg</small></div>
+          ) : null}
+          {!weighted && sets > 1 && (
             <div className="row" style={{ marginTop: 16, gap: 6 }} aria-label={`Série ${setN} sur ${sets}`}>
               {Array.from({ length: sets }, (_, i) => (
-                <span key={i} className="kind-dot" style={{ width: 14, height: 14, background: i < setN ? "var(--accent-fill)" : "var(--line)" }} />
+                <span key={i} className="kind-dot" style={{ width: 14, height: 14, background: i < setN ? "var(--ok)" : "var(--line)" }} />
               ))}
               <span className="muted" style={{ marginLeft: 6, fontSize: 14 }}>Série {Math.min(setN + 1, sets)} / {sets}</span>
             </div>
           )}
           {done && (
-            <div style={{ marginTop: 14, color: "var(--accent)", fontWeight: 600 }}>
+            <div className="focus-done">
               <IconCheck size={16} /> Fait{checkSummary(check) ? ` : ${checkSummary(check)}` : ""}
             </div>
           )}
 
+          {/* correction d'une série : la dernière faite (pendant le repos) ou celle touchée */}
+          {editing?.item && editing.check?.sets?.[editing.i] && !form && (
+            <SetEdit
+              title={`Série ${editing.i + 1}${editing.key !== cur.key ? ` · ${editing.item.name}` : ""}`}
+              entry={editing.check.sets[editing.i]}
+              onChange={(e) => {
+                setItemCheck(session.date, editing.key, { ...withSet(editing.check, editing.i, e), done: !!editing.check?.done, rpe: editing.check?.rpe });
+                // la série suivante part de la charge corrigée (les reps prévues ne bougent pas)
+                if (editing.key === cur.key && editing.i === doneSets.length - 1) setNext({ ...next, load: e.load });
+              }}
+              onClose={() => setEditSet(null)}
+            />
+          )}
+
           {work && !done && restEnd === null && (
             <div style={{ marginTop: 16 }}>
-              <WorkTimer key={cur.key} work={work}
-                onDone={(timeS) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
+              <WorkTimer key={cur.key} work={work} label={cur.item.name}
+                onDone={(timeS, note) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}), ...(note ? { note } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
             </div>
           )}
-          {loadable && !done && !form && (
-            <QuickLoad key={cur.key} item={cur.item} check={check}
-              onChange={(v) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), ...v, done: !!checks[cur.key]?.done })} />
+          {chained && !done && restEnd === null && (
+            chain ? (
+              <div style={{ marginTop: 16 }}>
+                <WorkTimer key={`${cur.key}-chain`} work={chained} label={cur.item.name}
+                  onDone={() => { setChain(false); complete({ ...(check ?? {}), done: true }, hasRest ? restOf(cur.item) : undefined); }} />
+                <button type="button" className="btn small ghost" style={{ marginTop: 8 }} onClick={() => setChain(false)}>Voir les mouvements</button>
+              </div>
+            ) : (
+              <button type="button" className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }} onClick={() => setChain(true)}>⏱ Tout enchaîner</button>
+            )
           )}
           {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && (
             setChrono ? (
@@ -239,6 +330,14 @@ export default function FocusMode({
               <div className="progress" style={{ marginTop: 10 }}>
                 <span style={{ width: `${Math.max(0, Math.min(100, (remaining / (restLen || 1)) * 100))}%` }} />
               </div>
+              {lastDone && lastEntry && (lastEntry.load || lastEntry.reps) && !(editSet?.key === lastDone.key && editSet.i === lastDone.i) && (
+                <div className="rest-last">
+                  <span>
+                    {lastDone.key !== cur.key && lastItem ? `${lastItem.name} · ` : ""}Série {lastDone.i + 1} notée : <b>{lastEntry.load ? `${fr(lastEntry.load)} kg` : ""}{lastEntry.reps ? ` × ${lastEntry.reps}` : ""}</b>
+                  </span>
+                  <button type="button" className="btn small" onClick={() => setEditSet({ ...lastDone })}>Corriger</button>
+                </div>
+              )}
             </div>
           )}
 
@@ -256,6 +355,7 @@ export default function FocusMode({
               item={cur.item}
               check={check}
               optional={!tracked}
+              sets={sets}
               onSave={(v) => (v ? complete(v, restOf(cur.item)) : setForm(false))}
             />
           )}
@@ -268,11 +368,11 @@ export default function FocusMode({
             ) : done ? (
               <button className="btn block" onClick={() => setItemCheck(session.date, cur.key, null)}>Décocher</button>
             ) : sets > 1 ? (
-              <button className="btn primary block" style={{ minHeight: 64, fontSize: 22 }} onClick={setDone}>
-                Série {setN + 1} faite
+              <button className="btn primary block focus-go" onClick={setDone}>
+                Série {setN + 1} faite{weighted && next.load ? ` · ${fr(next.load)} kg` : ""}
               </button>
             ) : (
-              <button className="btn primary block" style={{ minHeight: 64, fontSize: 22 }} onClick={itemDone}>
+              <button className="btn primary block focus-go" onClick={itemDone}>
                 {tracked ? "Noter ma série" : "Fait"}
               </button>
             )}
@@ -288,20 +388,40 @@ export default function FocusMode({
   );
 }
 
-/** Charge et reps de l'exercice, notées en deux champs (pré-remplis avec le prévu). */
-function QuickLoad({ item, check, onChange }: { item: PlanItem; check?: ItemCheck; onChange: (v: { load?: number; reps?: number }) => void }) {
-  const plannedReps = item.reps ?? (Number(item.detail.match(/\d+\s*×\s*(\d+)/)?.[1] ?? "") || undefined);
-  const plannedLoad = item.load ?? (Number(item.detail.match(/(\d+(?:[.,]\d+)?)\s*kg/)?.[1]?.replace(",", ".") ?? "") || undefined);
-  const [load, setLoad] = useState(String(check?.load ?? plannedLoad ?? ""));
-  const [reps, setReps] = useState(String(check?.reps ?? plannedReps ?? ""));
-  const num = (s: string) => { const n = Number(s.replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : undefined; };
-  const push = (l: string, r: string) => onChange({ load: num(l), reps: num(r) });
+/** − valeur + : la valeur se tape aussi au clavier. */
+function Stepper({ value, step, onChange, label, big }: {
+  value?: number; step: number; onChange: (v: number | undefined) => void; label: string; big?: boolean;
+}) {
+  const [text, setText] = useState(value === undefined ? "" : fr(value));
+  useEffect(() => { setText(value === undefined ? "" : fr(value)); }, [value]);
+  const bump = (d: number) => onChange(Math.max(0, Math.round(((value ?? 0) + d) * 100) / 100) || undefined);
   return (
-    <div className="quickload">
-      <label><input className="input" inputMode="decimal" placeholder="—" value={load}
-        onChange={(e) => setLoad(e.target.value)} onBlur={() => push(load, reps)} /><span>kg</span></label>
-      <label><input className="input" inputMode="numeric" placeholder="—" value={reps}
-        onChange={(e) => setReps(e.target.value)} onBlur={() => push(load, reps)} /><span>reps</span></label>
+    <div className={`stepper ${big ? "big" : ""}`}>
+      <button type="button" aria-label={`${label} −${fr(step)}`} onClick={() => bump(-step)}>−</button>
+      <label>
+        <input inputMode="decimal" value={text} placeholder="–" aria-label={label}
+          onChange={(e) => setText(e.target.value)} onBlur={() => onChange(num(text))}
+          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+        <small>{label}</small>
+      </label>
+      <button type="button" aria-label={`${label} +${fr(step)}`} onClick={() => bump(step)}>+</button>
     </div>
   );
 }
+
+/** Corriger une série déjà faite : charge et reps. */
+function SetEdit({ title, entry, onChange, onClose }: { title: string; entry: SetEntry; onChange: (e: SetEntry) => void; onClose: () => void }) {
+  return (
+    <div className="setedit">
+      <div className="between">
+        <span className="eyebrow">{title} · à corriger ?</span>
+        <button type="button" className="btn small ghost" onClick={onClose}>OK</button>
+      </div>
+      <div className="setpanel-row">
+        <Stepper label="kg" value={entry.load} step={loadStep(entry.load)} onChange={(load) => onChange({ ...entry, load })} />
+        <Stepper label="reps" value={entry.reps} step={1} onChange={(reps) => onChange({ ...entry, reps })} />
+      </div>
+    </div>
+  );
+}
+

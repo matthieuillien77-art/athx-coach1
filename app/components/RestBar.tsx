@@ -22,7 +22,7 @@ export default function RestBar({ seconds, label, onClose }: { seconds: number; 
     <div className={`restbar ${left <= 0 ? "over" : ""}`} role="timer" aria-live="polite">
       <div style={{ minWidth: 0 }}>
         <div className="eyebrow">{left > 0 ? "Repos" : "C'est reparti !"}</div>
-        <div className="caption muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+        <div className="caption muted" style={{ overflowWrap: "anywhere" }}>{label}</div>
       </div>
       <span className="num restbar-num">{left > 0 ? mmss(left) : `+${mmss(-left)}`}</span>
       <div className="row" style={{ gap: 4, flex: "none" }}>
