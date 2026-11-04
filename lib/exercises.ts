@@ -23,6 +23,8 @@ export function makePerf(
 const LIFTING = /(squat|deadlift|soulev|bench|développé couché|strict press|military|push press|jerk|clean|épaulé|snatch|arraché|thruster|good morning|rdl|romanian|sumo|lesté|weighted)/i;
 /** Échauffements, montées en charge, technique légère : ce ne sont pas des perfs. */
 export const WARMUP_NAME = /échauffement|montée en charge|palier|technique|léger|légère|activation|à vide|barre légère|drills?/i;
+/** Variantes d'un même exercice (tempo, pause, déficit…) : pas de record à part. */
+export const VARIANT_NAME = /tempo|pause|descente|\btenu|excentrique|isom[ée]trique|d[ée]ficit|\bbox\b|\bpin\b|élastique|banded|chaînes?|1\s*¼|arrêt|\blent\b/i;
 export const isLifting = (name: string) => LIFTING.test(name) && !WARMUP_NAME.test(name) && !/haltère|db |dumbbell|kettlebell|sandbag|goblet|machine|poulie/i.test(name);
 
 export interface ExerciseStat {
@@ -36,7 +38,7 @@ export interface ExerciseStat {
 export function exerciseStats(data: AppData): ExerciseStat[] {
   const groups = new Map<string, ExercisePerf[]>();
   // haltéro et force à la barre, plus ce que Matthieu ajoute lui-même avec « Ajouter une perf »
-  for (const p of data.exPerfs.filter((x) => (isLifting(x.name) || x.id.startsWith("u-")) && !WARMUP_NAME.test(x.name))) {
+  for (const p of data.exPerfs.filter((x) => (isLifting(x.name) || x.id.startsWith("u-")) && !WARMUP_NAME.test(x.name) && !VARIANT_NAME.test(x.name))) {
     const k = keyOf(p.name);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
@@ -65,8 +67,8 @@ export const EXERCISE_GROUPS: { label: string; items: string[] }[] = [
     "Clean & jerk", "Split jerk", "Push jerk", "Overhead squat", "Snatch balance",
   ]},
   { label: "Force", items: [
-    "Front squat", "Pause squat", "Bench press", "Strict press", "Push press",
-    "Romanian deadlift", "Sumo deadlift", "Deficit deadlift", "Good morning", "Thruster",
+    "Front squat", "Bench press", "Strict press", "Push press",
+    "Romanian deadlift", "Sumo deadlift", "Good morning", "Thruster",
   ]},
   { label: "Lestés", items: ["Tractions lestées", "Dips lestés"] },
 ];
