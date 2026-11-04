@@ -8,7 +8,7 @@ import { IconCheck, IconChevron, IconClose } from "./Icons";
 import { checkSummary, itemKey, LiftForm, setItemCheck } from "./LiveSession";
 import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { chainOf, isErgo, mmss, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
-import { loadStep, plannedLoad, plannedReps, withSet } from "@/lib/sets";
+import { bestSet, loadStep, plannedLoad, plannedReps, withSet } from "@/lib/sets";
 import ErgoPhoto from "./ErgoPhoto";
 import WorkTimer from "./WorkTimer";
 import Steps from "./Steps";
@@ -60,6 +60,13 @@ export default function FocusMode({
   const [editSet, setEditSet] = useState<{ key: string; i: number } | null>(null);
   /** dernière série notée : rappelée pendant le repos, avec « Corriger » */
   const [lastDone, setLastDone] = useState<{ key: string; i: number } | null>(null);
+  /** dernière validation, annulable un moment (série tapée par erreur) */
+  const [undo, setUndo] = useState<{ key: string; set: boolean; setIndex?: number; completed: boolean; label: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 20_000);
+    return () => clearTimeout(t);
+  }, [undo]);
   const pendingKey = useRef<string | null>(null);
   // nouvel exercice : chronos repliés
   useEffect(() => { setSetChrono(false); setChain(false); }, [idx]);
@@ -132,6 +139,7 @@ export default function FocusMode({
     setForm(false);
     setEditSet(null);
     setLastDone(null);
+    setUndo(null);
     setIdx((i) => Math.min(flat.length - 1, Math.max(0, i + d)));
   };
   const startRest = (sec: number) => {
@@ -166,6 +174,7 @@ export default function FocusMode({
       setLastDone({ key: cur.key, i: n - 1 });
       setEditSet(null);
     }
+    setUndo({ key: cur.key, set: true, setIndex: weighted ? n - 1 : undefined, completed: n >= sets && !tracked, label: `Série ${n} validée` });
     setSetsDone((s) => ({ ...s, [cur.key]: n }));
     if (n < sets) return startRest(restOf(cur.item));
     if (tracked) return setForm(true);
@@ -175,12 +184,40 @@ export default function FocusMode({
   function itemDone() {
     unlockAudio();
     if (tracked) {
-      if (weighted && !check?.sets?.length) setItemCheck(session.date, cur.key, withSet(check, 0, { ...next }));
+      if (weighted && !check?.sets?.length) {
+        setItemCheck(session.date, cur.key, withSet(check, 0, { ...next }));
+        setUndo({ key: cur.key, set: true, setIndex: 0, completed: false, label: "Série validée" });
+      }
       return setForm(true);
     }
     let value: ItemCheck = { ...(check ?? { done: false }) };
     if (weighted) { value = withSet(check, 0, { ...next }); setLastDone({ key: cur.key, i: 0 }); setEditSet(null); }
+    setUndo({ key: cur.key, set: weighted, setIndex: weighted ? 0 : undefined, completed: true, label: `${cur.item.name} validé` });
     complete({ ...value, done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
+  }
+
+  /** Annule la dernière validation : la série (ou l'exo) redevient à faire, le repos s'arrête, on revient dessus. */
+  function undoLast() {
+    const u = undo;
+    if (!u) return;
+    const c = checks[u.key];
+    let v: ItemCheck | null = c ? { ...c } : null;
+    if (v && u.setIndex !== undefined && v.sets?.length) {
+      const kept = v.sets.slice(0, u.setIndex);
+      const best = bestSet(kept);
+      v = { ...v, sets: kept, load: best?.load, reps: best?.reps };
+    }
+    if (v && u.completed) { v.done = false; delete v.timeS; delete v.note; }
+    if (v && !v.done && !v.sets?.length) v = null;
+    setItemCheck(session.date, u.key, v);
+    if (u.set) setSetsDone((x) => ({ ...x, [u.key]: Math.max(0, (x[u.key] ?? 1) - 1) }));
+    setRestEnd(null);
+    setLastDone(null);
+    setEditSet(null);
+    setForm(false);
+    const i = flat.findIndex((f) => f.key === u.key);
+    if (i >= 0) setIdx(i);
+    setUndo(null);
   }
 
   const editing = editSet ? { ...editSet, item: flat.find((f) => f.key === editSet.key)?.item, check: checks[editSet.key] } : null;
@@ -283,14 +320,14 @@ export default function FocusMode({
           {work && !done && restEnd === null && (
             <div style={{ marginTop: 16 }}>
               <WorkTimer key={cur.key} work={work} label={cur.item.name}
-                onDone={(timeS, note) => complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}), ...(note ? { note } : {}) }, hasRest ? restOf(cur.item) : undefined)} />
+                onDone={(timeS, note) => { setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} validé` }); complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}), ...(note ? { note } : {}) }, hasRest ? restOf(cur.item) : undefined); }} />
             </div>
           )}
           {chained && !done && restEnd === null && (
             chain ? (
               <div style={{ marginTop: 16 }}>
                 <WorkTimer key={`${cur.key}-chain`} work={chained} label={cur.item.name}
-                  onDone={() => { setChain(false); complete({ ...(check ?? {}), done: true }, hasRest ? restOf(cur.item) : undefined); }} />
+                  onDone={() => { setChain(false); setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} validé` }); complete({ ...(check ?? {}), done: true }, hasRest ? restOf(cur.item) : undefined); }} />
                 <button type="button" className="btn small ghost" style={{ marginTop: 8 }} onClick={() => setChain(false)}>Voir les mouvements</button>
               </div>
             ) : (
@@ -356,17 +393,27 @@ export default function FocusMode({
               check={check}
               optional={!tracked}
               sets={sets}
-              onSave={(v) => (v ? complete(v, restOf(cur.item)) : setForm(false))}
+              onSave={(v) => { if (!v) return setForm(false); setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} validé` }); complete(v, restOf(cur.item)); }}
             />
           )}
         </div>
 
+        {undo && (
+          <div className="undo-line" role="status">
+            <span>{undo.label}</span>
+            <button type="button" onClick={undoLast}>Annuler</button>
+          </div>
+        )}
         {!form && (
           <div className="stack">
             {allDone ? (
               <button className="btn primary block" onClick={onFinish}>Terminer la séance</button>
             ) : done ? (
               <button className="btn block" onClick={() => setItemCheck(session.date, cur.key, null)}>Décocher</button>
+            ) : sets > 1 && setN >= sets ? (
+              <button className="btn primary block focus-go" onClick={() => (tracked ? setForm(true) : complete({ ...(check ?? {}), done: true }, restOf(cur.item)))}>
+                Valider l&apos;exo
+              </button>
             ) : sets > 1 ? (
               <button className="btn primary block focus-go" onClick={setDone}>
                 Série {setN + 1} faite{weighted && next.load ? ` · ${fr(next.load)} kg` : ""}

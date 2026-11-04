@@ -1283,3 +1283,16 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: e
   .setpanel .stepper button { width: 44px; height: 44px; }
   .setpanel .stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; }
 }
+/* kg et reps : même typo, même taille, même couleur ; l'unité sous le chiffre, les deux chiffres sur le même axe */
+.stepper label { flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.stepper input, .stepper.big input { font-size: 52px; color: var(--text); line-height: 1; }
+.stepper small { font-size: 11px; letter-spacing: .12em; }
+@media (min-height: 760px) { .setpanel .stepper input, .setpanel .stepper.big input { font-size: 62px; } }
+@media (max-height: 700px) { .stepper input, .stepper.big input { font-size: 40px; } }
+.setedit .stepper input, .setedit .stepper.big input { font-size: 32px; }
+/* annuler une validation faite par erreur : discret, juste au-dessus du bouton */
+.undo-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; margin-bottom: 4px; font-size: 13px; color: var(--muted); animation: undo-in .2s ease-out; }
+.undo-line span { min-width: 0; text-align: right; }
+.undo-line button { min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@keyframes undo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .undo-line { animation: none; } }
