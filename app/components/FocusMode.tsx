@@ -400,6 +400,7 @@ function Stepper({ value, step, onChange, label, big }: {
       <button type="button" aria-label={`${label} −${fr(step)}`} onClick={() => bump(-step)}>−</button>
       <label>
         <input inputMode="decimal" value={text} placeholder="–" aria-label={label}
+          style={{ width: `${Math.max(2, text.length) + 0.3}ch` }}
           onChange={(e) => setText(e.target.value)} onBlur={() => onChange(num(text))}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
         <small>{label}</small>

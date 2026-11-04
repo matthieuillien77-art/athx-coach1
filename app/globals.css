@@ -1264,3 +1264,22 @@ body::before { content: ""; position: fixed; inset: 0; background: var(--glow); 
 .rm-parts em { font-style: normal; font-size: 11px; color: var(--faint); }
 /* Safari : le contenu ne passe plus sous l'heure et la batterie */
 body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); z-index: 25; pointer-events: none; }
+/* Séries : charge et reps l'une sous l'autre, petits − / +, le chiffre prend la place */
+.setpanel-row { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.stepper { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; padding: 8px 10px; min-height: 72px; }
+.stepper button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 22px; font-weight: 600; display: grid; place-items: center; padding: 0; }
+.stepper label { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; }
+.stepper input { min-width: 2ch; max-width: 100%; font-size: 42px; text-align: center; }
+.stepper.big input { font-size: 58px; }
+.stepper small { font-size: 13px; letter-spacing: .08em; }
+.setedit .setpanel-row { gap: 6px; margin-top: 8px; }
+.setedit .stepper { min-height: 56px; padding: 6px 8px; }
+.setedit .stepper input { font-size: 32px; }
+@media (max-height: 700px) { .stepper.big input { font-size: 46px; } .stepper input { font-size: 34px; } .stepper { min-height: 60px; } }
+@media (min-height: 760px) {
+  .setpanel .stepper { min-height: 92px; }
+  .setpanel .stepper.big input { font-size: 74px; }
+  .setpanel .stepper input { font-size: 54px; }
+  .setpanel .stepper button { width: 44px; height: 44px; }
+  .setpanel .stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+}
