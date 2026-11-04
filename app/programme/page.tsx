@@ -1,5 +1,6 @@
 "use client";
 
+import { nbsp } from "@/lib/text";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, mondayOf, toDate } from "@/lib/dates";
@@ -60,7 +61,7 @@ export default function ProgrammePage() {
                   <h3 className="display" style={{ minWidth: 0 }}>{b.name}</h3>
                   <span className="chev" style={{ marginTop: 4 }}><IconChevron size={20} /></span>
                 </div>
-                <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{b.goal}</p>
+                <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{nbsp(b.goal)}</p>
                 <div className="block-strip" aria-hidden>
                   {list.map((s) => (
                     <i key={s.date} className={`${s.kind === "repos" ? "s-rest" : ""} ${s.date < today ? "s-past" : ""}`}

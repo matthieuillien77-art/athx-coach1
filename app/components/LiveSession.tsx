@@ -6,6 +6,7 @@ import type { PlanItem, PlanSession } from "@/lib/program";
 import { update } from "@/lib/store";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck } from "./Icons";
+import { nbsp } from "@/lib/text";
 import { KIND_LABEL, kindColor } from "./SessionCard";
 import { chainOf, isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { unlockAudio } from "@/lib/sound";
@@ -86,7 +87,7 @@ export default function LiveSession({
           {session.custom && <span className="pill accent">Séance du coach</span>}
         </div>
         <h2 className="display">{session.title}</h2>
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>{session.focus}</p>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>{nbsp(session.focus)}</p>
         {total > 0 && session.kind !== "competition" && (
           <div style={{ marginTop: 14 }}>
             <div className="between" style={{ fontSize: 12, marginBottom: 6 }}>

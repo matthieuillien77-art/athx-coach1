@@ -877,7 +877,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .coach .coach-hist { border-left: 4px solid var(--m); }
 .coach .coach-hist .item-name { color: var(--m); }
 .prog-title { margin-top: 6px; font-size: 40px; }
-.prog-goals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.prog-goals { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 
 /* ── Modifier la séance ───────────────── */
 .modify-btn { margin-top: 10px; border-color: color-mix(in srgb, var(--k-mixte) 45%, var(--line)); background: color-mix(in srgb, var(--k-mixte) 10%, var(--surface)); }
