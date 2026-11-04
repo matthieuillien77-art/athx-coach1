@@ -63,7 +63,7 @@ export default function ReglagesPage() {
     <>
       <TopBar />
       <div className="eyebrow">Profil</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Toi &amp; tes données</h1>
+      <h1 className="display" style={{ marginTop: 6 }}>Mes données</h1>
 
       <ProfileCard data={data} />
 

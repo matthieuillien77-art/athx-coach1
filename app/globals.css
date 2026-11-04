@@ -1246,3 +1246,21 @@ body::before { content: ""; position: fixed; inset: 0; background: var(--glow); 
 /* mode focus : fondu en haut aussi, le titre ne paraît jamais coupé sous la barre de progression */
 .focus-body { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); }
 @media (max-width: 360px) { .day-bullets.n4 li { font-size: 16px; } .day-bullets.n3 li { font-size: 18px; } }
+/* Max théoriques ATHX : 3 tuiles, la progression au tap */
+.rm-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rm-grid.three .rm-tile { padding: 12px 10px; }
+.rm-grid.three .rm-val { font-size: clamp(26px, 8vw, 34px); }
+.rm-grid.three .rm-name { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+.rm-grid + .rm-detail { margin-top: 10px; }
+.rm-prog { margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.rm-prog b { color: var(--text); }
+.rm-detail .chart .series { stroke: var(--lift); }
+.rm-detail .chart .dot { fill: var(--lift); }
+.rm-detail .chart .dot.last, .rm-detail .chart .now-seg { fill: var(--p-now); stroke: var(--p-now); }
+.rm-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.rm-parts span { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--lift) 14%, var(--surface-2)); min-width: 0; }
+.rm-parts small { font-size: 11px; font-weight: 800; color: var(--muted); }
+.rm-parts b { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 22px; line-height: 1.1; }
+.rm-parts em { font-style: normal; font-size: 11px; color: var(--faint); }
+/* Safari : le contenu ne passe plus sous l'heure et la batterie */
+body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); z-index: 25; pointer-events: none; }

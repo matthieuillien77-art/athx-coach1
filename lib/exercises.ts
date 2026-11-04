@@ -21,7 +21,9 @@ export function makePerf(
 
 /** Exercices de force à la barre et d'haltérophilie : les seuls suivis dans Progrès. */
 const LIFTING = /(squat|deadlift|soulev|bench|développé couché|strict press|military|push press|jerk|clean|épaulé|snatch|arraché|thruster|good morning|rdl|romanian|sumo|lesté|weighted)/i;
-export const isLifting = (name: string) => LIFTING.test(name) && !/haltère|db |dumbbell|kettlebell|sandbag|goblet|machine|poulie/i.test(name);
+/** Échauffements, montées en charge, technique légère : ce ne sont pas des perfs. */
+export const WARMUP_NAME = /échauffement|montée en charge|palier|technique|léger|légère|activation|à vide|barre légère|drills?/i;
+export const isLifting = (name: string) => LIFTING.test(name) && !WARMUP_NAME.test(name) && !/haltère|db |dumbbell|kettlebell|sandbag|goblet|machine|poulie/i.test(name);
 
 export interface ExerciseStat {
   name: string;
@@ -34,7 +36,7 @@ export interface ExerciseStat {
 export function exerciseStats(data: AppData): ExerciseStat[] {
   const groups = new Map<string, ExercisePerf[]>();
   // haltéro et force à la barre, plus ce que Matthieu ajoute lui-même avec « Ajouter une perf »
-  for (const p of data.exPerfs.filter((x) => isLifting(x.name) || x.id.startsWith("u-"))) {
+  for (const p of data.exPerfs.filter((x) => (isLifting(x.name) || x.id.startsWith("u-")) && !WARMUP_NAME.test(x.name))) {
     const k = keyOf(p.name);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }

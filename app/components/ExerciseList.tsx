@@ -51,7 +51,7 @@ export default function ExerciseList({ data, today }: { data: AppData; today: st
             <div style={{ minWidth: 0 }}>
               <div className="item-name">{s.name}</div>
               <div className="item-detail">
-                Calculé sur {s.perfs.length} série{s.perfs.length > 1 ? "s" : ""}
+                {s.perfs.length} série{s.perfs.length > 1 ? "s" : ""} notée{s.perfs.length > 1 ? "s" : ""}
               </div>
             </div>
             <div className="row" style={{ gap: 10, flex: "none" }}>

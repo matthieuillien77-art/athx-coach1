@@ -6,12 +6,13 @@ const W = 340;
 
 /** Courbe du max d'entraînement d'un lift, avec l'objectif en pointillés jusqu'à son échéance. */
 export function LiftChart({
-  points, today, current, goal,
+  points, today, current, goal, what = "Max d'entraînement",
 }: {
   points: MaxPoint[];
   today: string;
   current?: number;
   goal?: { target: number; date: string };
+  what?: string;
 }) {
   const H = 150, L = 34, R = 10, T = 14, B = 22;
   const pts = [...points];
@@ -34,7 +35,7 @@ export function LiftChart({
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={`Max d'entraînement : ${last.value} kg${goal ? `, objectif ${goal.target} kg le ${formatShort(goal.date)}` : ""}`}>
+      aria-label={`${what} : ${last.value} kg${goal ? `, objectif ${goal.target} kg le ${formatShort(goal.date)}` : ""}`}>
       {ticks.map((t) => (
         <g key={t}>
           <line className="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />

@@ -9,7 +9,7 @@ import type { PlanSession } from "@/lib/program";
 import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
 import type { ItemCheck, LiftPerf, SessionLog } from "@/lib/types";
-import { makePerf } from "@/lib/exercises";
+import { makePerf, WARMUP_NAME } from "@/lib/exercises";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
 import { IconLaurel } from "./Icons";
@@ -63,10 +63,11 @@ export default function FinishSheet({ session, onClose, prefill }: {
         rpe: x.rpe,
         e1rm: e1rmFromSet(x.load, x.reps, x.rpe),
         source: "seance" as const,
+        note: it.name,
       })));
     // tous les autres exercices notés (charge et/ou reps) : suivis dans « Tous mes exercices »
     const exPerfs = items
-      .filter(({ it, c }) => !it.liftKey && !it.testId && c?.done && (c.load || c.reps))
+      .filter(({ it, c }) => !it.liftKey && !it.testId && !it.warmup && !WARMUP_NAME.test(it.name) && c?.done && (c.load || c.reps))
       .flatMap(({ it, c }) => {
         const list = setsOfCheck(c!);
         return list.length
@@ -111,7 +112,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
     });
     setChanges(result);
     // RM théoriques recalculés : ceux des mouvements de cette séance, avant → après
-    const touched = new Set([...perfs.map((p) => p.key as string), ...exPerfs.map((p) => p.name.toLocaleLowerCase("fr-FR"))]);
+    const touched = new Set<string>([...perfs.map((p) => p.key), ...(exPerfs.some((p) => /strict press|push jerk|split jerk/i.test(p.name)) ? ["s2oh"] : [])]);
     const after = theoreticalRMs(getData(), today).filter((r) => touched.has(r.id));
     setRms(after.map((r) => ({ name: r.name, value: r.est.value, before: before.find((b) => b.id === r.id)?.est.value })));
   }

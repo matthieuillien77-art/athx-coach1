@@ -74,18 +74,13 @@ export default function RunCardio({ data, today }: { data: AppData; today: strin
         <div className="card">
           <div className="between"><span className="item-name">Perfs théoriques</span><span className="chip-state now">Forme actuelle</span></div>
           <div className="medal-grid" style={{ marginTop: 10 }}>
-            {pred.preds.map((p) => {
-              const b = best.find((x) => x.distance === p.distance);
-              const beat = b && p.timeS < b.timeS;
-              return (
-                <button key={p.distance} type="button" className={`medal now ${openPred === p.distance ? "on" : ""}`}
-                  aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
-                  <span className="medal-d">{km(p.distance)}</span>
-                  <span className="num medal-t">{fmtDuration(p.timeS)}</span>
-                  {beat && <span className="medal-tag">record à battre</span>}
-                </button>
-              );
-            })}
+            {pred.preds.map((p) => (
+              <button key={p.distance} type="button" className={`medal now ${openPred === p.distance ? "on" : ""}`}
+                aria-expanded={openPred === p.distance} onClick={() => setOpenPred(openPred === p.distance ? null : p.distance)}>
+                <span className="medal-d">{km(p.distance)}</span>
+                <span className="num medal-t">{fmtDuration(p.timeS)}</span>
+              </button>
+            ))}
           </div>
           {(() => {
             const p = pred.preds.find((x) => x.distance === openPred);
