@@ -62,12 +62,19 @@ export default function FocusMode({
   const [lastDone, setLastDone] = useState<{ key: string; i: number } | null>(null);
   /** dernière validation, annulable un moment (série tapée par erreur) */
   const [undo, setUndo] = useState<{ key: string; set: boolean; setIndex?: number; completed: boolean; label: string } | null>(null);
+  // reste visible pendant le repos, puis 20 s
   useEffect(() => {
-    if (!undo) return;
+    if (!undo || restEnd !== null) return;
     const t = setTimeout(() => setUndo(null), 20_000);
     return () => clearTimeout(t);
-  }, [undo]);
+  }, [undo, restEnd]);
   const pendingKey = useRef<string | null>(null);
+  // « Modifier » : la série à corriger est ramenée à l'écran
+  useEffect(() => {
+    if (!editSet) return;
+    const t = setTimeout(() => document.querySelector(".focus .setedit")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+    return () => clearTimeout(t);
+  }, [editSet]);
   // nouvel exercice : chronos repliés
   useEffect(() => { setSetChrono(false); setChain(false); }, [idx]);
   // petit écran : le repos qui démarre est ramené dans le champ de vision
@@ -221,8 +228,6 @@ export default function FocusMode({
   }
 
   const editing = editSet ? { ...editSet, item: flat.find((f) => f.key === editSet.key)?.item, check: checks[editSet.key] } : null;
-  const lastEntry = lastDone ? checks[lastDone.key]?.sets?.[lastDone.i] : undefined;
-  const lastItem = lastDone ? flat.find((f) => f.key === lastDone.key)?.item : undefined;
 
   return (
     <div
@@ -367,14 +372,6 @@ export default function FocusMode({
               <div className="progress" style={{ marginTop: 10 }}>
                 <span style={{ width: `${Math.max(0, Math.min(100, (remaining / (restLen || 1)) * 100))}%` }} />
               </div>
-              {lastDone && lastEntry && (lastEntry.load || lastEntry.reps) && !(editSet?.key === lastDone.key && editSet.i === lastDone.i) && (
-                <div className="rest-last">
-                  <span>
-                    {lastDone.key !== cur.key && lastItem ? `${lastItem.name} · ` : ""}Série {lastDone.i + 1} notée : <b>{lastEntry.load ? `${fr(lastEntry.load)} kg` : ""}{lastEntry.reps ? ` × ${lastEntry.reps}` : ""}</b>
-                  </span>
-                  <button type="button" className="btn small" onClick={() => setEditSet({ ...lastDone })}>Corriger</button>
-                </div>
-              )}
             </div>
           )}
 
@@ -398,12 +395,17 @@ export default function FocusMode({
           )}
         </div>
 
-        {undo && (
-          <div className="undo-line" role="status">
-            <span>{undo.label}</span>
-            <button type="button" onClick={undoLast}>Annuler</button>
-          </div>
-        )}
+        {undo && (() => {
+          const e = undo.setIndex !== undefined ? checks[undo.key]?.sets?.[undo.setIndex] : undefined;
+          const editingThis = editSet?.key === undo.key && editSet.i === undo.setIndex;
+          return (
+            <div className="undo-line" role="status">
+              <span>{undo.label}{e && (e.load || e.reps) ? ` : ${e.load ? `${fr(e.load)} kg` : ""}${e.reps ? ` × ${e.reps}` : ""}` : ""}</span>
+              {e && !editingThis && <button type="button" onClick={() => setEditSet({ key: undo.key, i: undo.setIndex! })}>Modifier</button>}
+              <button type="button" onClick={undoLast}>Annuler</button>
+            </div>
+          );
+        })()}
         {!form && (
           <div className="stack">
             {allDone ? (

@@ -38,12 +38,8 @@ export default function Splash() {
       <img src="/icons/icon-512.png?v=5" alt="" width={104} height={104} className="splash-mark" />
       <div className="splash-text">
         <div className="splash-name">σθένος</div>
-        <div className="splash-pron"><i>sthénos</i> · nom neutre</div>
+        <div className="splash-pron"><i>sthénos</i></div>
         <p className="splash-def">Force, vigueur : la puissance du corps et la fermeté de l&apos;âme.</p>
-        <p className="splash-ety">
-          Du grec ancien σθένος, « force, puissance ». On le retrouve dans <i>asthénie</i> (a- privatif : « sans force »)
-          et dans <i>callisthénie</i> (καλός, « beau », et σθένος : « la belle force »).
-        </p>
       </div>
     </div>
   );

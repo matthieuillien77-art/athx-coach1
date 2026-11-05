@@ -36,6 +36,8 @@ export default function SeancePage() {
   const [write, setWrite] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
+  const coachParam = useQueryParam("coach");
+  useEffect(() => { if (coachParam === "seance" || coachParam === "question" || coachParam === "idee") setCoach(coachParam); }, [coachParam]);
   // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
   useEffect(() => {
     if (!today) return;
@@ -86,6 +88,15 @@ export default function SeancePage() {
         </>
       )}
 
+      {coach && (
+        <div className="coach-inline">
+          <div className="between" style={{ marginBottom: 8 }}>
+            <span className="eyebrow">Coach</span>
+            <button className="btn small ghost" onClick={() => setCoach(null)} aria-label="Fermer le coach">✕</button>
+          </div>
+          <CoachPanel key={`${coach}-${date}`} embedded initialMode={coach} initialDate={date} />
+        </div>
+      )}
       {(!logged || showDone) && <>
       {date === today && <MissedYesterday data={data} today={today} />}
       {training && total > 0 && !logged && !plan.skipped && (
@@ -101,15 +112,6 @@ export default function SeancePage() {
       {alt && !coach && (
         <AltPicker data={data} date={date} onPicked={() => { setAlt(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           onCoach={() => { setAlt(false); setCoach("idee"); }} />
-      )}
-      {coach && (
-        <div className="coach-inline">
-          <div className="between" style={{ marginBottom: 8 }}>
-            <span className="eyebrow">Coach</span>
-            <button className="btn small ghost" onClick={() => setCoach(null)} aria-label="Fermer le coach">✕</button>
-          </div>
-          <CoachPanel key={`${coach}-${date}`} embedded initialMode={coach} initialDate={date} />
-        </div>
       )}
 
       {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}

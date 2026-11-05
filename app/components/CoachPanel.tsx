@@ -61,7 +61,9 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
   const qDate = embedded ? initialDate ?? null : qDateParam;
   const qPhoto = useQueryParam("photo");
   const qText = useQueryParam("text");
-  const [mode, setMode] = useState<CoachMode>("seance");
+  const [mode, setMode] = useState<CoachMode>(embedded ? "seance" : "idee");
+  // page Coach : « Ma séance » se fait dans l'onglet Séance ; ici, idée et question
+  const modes = embedded ? MODES : MODES.filter((x) => x.id !== "seance");
   const [date, setDate] = useState("");
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -74,7 +76,7 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
     fetch("/api/coach").then((r) => (r.ok ? r.json() : { configured: false }))
       .then((j) => setConfigured(Boolean(j.configured))).catch(() => setConfigured(false));
   }, []);
-  useEffect(() => { if (qMode && MODES.some((m) => m.id === qMode)) setMode(qMode); }, [qMode]);
+  useEffect(() => { if (qMode && modes.some((m) => m.id === qMode)) setMode(qMode); }, [qMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // depuis « Modifier la séance » : la demande est déjà écrite, il reste à compléter
   useEffect(() => {
     if (!qText) return;
@@ -144,14 +146,14 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
       {!embedded && <h1 className="display" style={{ marginTop: 6 }}>Parle au coach</h1>}
 
       <div className="seg" style={{ marginTop: 16 }} role="tablist">
-        {MODES.map((x) => (
+        {modes.map((x) => (
           <button key={x.id} className={mode === x.id ? "on" : ""} style={{ ["--m" as string]: MODE_COLOR[x.id] }} onClick={() => { setMode(x.id); setCurrent(null); }}>
             {x.label}
           </button>
         ))}
       </div>
 
-      <CoachCheck configured={configured} />
+      {configured === false && <div className="notice err" style={{ marginBottom: 12 }}>Coach indisponible pour le moment.</div>}
 
       <div className="card stack coach-form">
         {mode !== "question" && !embedded && (
@@ -187,56 +189,6 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
 
       {current && <EntryView entry={current} fresh />}
 
-      {data.coach.length > 0 && (
-        <>
-          <h2 className="display section-title">Historique</h2>
-          <div className="stack">
-            {data.coach.filter((e) => e.id !== current?.id).slice(0, 15).map((e) => (
-              <details key={e.id} className="card coach-hist" style={{ ["--m" as string]: MODE_COLOR[e.mode as keyof typeof MODE_COLOR] ?? "var(--accent)" }}>
-                <summary style={{ cursor: "pointer", listStyle: "none" }}>
-                  <div className="between">
-                    <span className="item-name">{MODES.find((x) => x.id === e.mode)?.label}</span>
-                    <span className="faint" style={{ fontSize: 12 }}>{formatShort(e.date)}</span>
-                  </div>
-                  <div className="item-detail fade-2">{e.input}</div>
-                </summary>
-                <EntryView entry={e} />
-              </details>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Bandeau d'état du coach + test réel de la clé (appel minuscule à l'API). */
-function CoachCheck({ configured }: { configured: boolean | null }) {
-  const [state, setState] = useState<"idle" | "busy" | "ok" | "err">("idle");
-  const [msg, setMsg] = useState("");
-  async function check() {
-    setState("busy"); setMsg("");
-    try {
-      const r = await fetch("/api/coach?check=1", { cache: "no-store" });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { setState("ok"); setMsg(`Coach branché et opérationnel (modèle ${j.model}).`); }
-      else { setState("err"); setMsg(r.status === 401 && j.error === "non autorisé" ? "Session expirée : reconnecte-toi." : j.error ?? `Erreur ${r.status}`); }
-    } catch {
-      setState("err"); setMsg("Pas de réseau.");
-    }
-  }
-  return (
-    <div className={`notice ${configured === false || state === "err" ? "err" : state === "ok" ? "ok" : ""}`} style={{ marginBottom: 12 }}>
-      <div className="between" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span style={{ minWidth: 0, flex: "1 1 180px" }}>
-          {configured === false
-            ? "Clé ANTHROPIC_API_KEY absente sur le serveur : ajoute-la dans Vercel puis redéploie."
-            : msg || (configured ? "Clé détectée. Teste-la pour être sûr qu'elle marche." : "Vérification du coach…")}
-        </span>
-        <button type="button" className="btn small" onClick={check} disabled={state === "busy"}>
-          {state === "busy" ? "Test…" : "Tester le coach"}
-        </button>
-      </div>
     </div>
   );
 }

@@ -282,8 +282,8 @@ function MotivationLine({ today }: { today: string }) {
 /** Raccourcis vers tout le reste de l'app. */
 function Hub() {
   const tiles = [
-    { href: "/coach?mode=seance", label: "Dicter", Icon: IconCoach, k: "force" },
-    { href: "/coach?mode=seance&photo=1", label: "Photo", Icon: IconCamera, k: "mixte" },
+    { href: "/seance?coach=seance", label: "Dicter", Icon: IconCoach, k: "force" },
+    { href: "/seance?coach=seance&photo=1", label: "Photo", Icon: IconCamera, k: "mixte" },
     { href: "/coach?mode=idee", label: "Idée", Icon: IconSpark, k: "test" },
     { href: "/journal", label: "Journal", Icon: IconJournal, k: "competition" },
     { href: "/tests", label: "Tests", Icon: IconBarbell, k: "repos" },

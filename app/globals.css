@@ -1296,3 +1296,5 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: e
 .undo-line button { min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @keyframes undo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .undo-line { animation: none; } }
+.undo-line { min-height: 44px; margin-bottom: 0; }
+.undo-line button { min-height: 44px; }
