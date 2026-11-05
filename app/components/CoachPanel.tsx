@@ -153,7 +153,7 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
         ))}
       </div>
 
-      {configured === false && <div className="notice err" style={{ marginBottom: 12 }}>Coach indisponible pour le moment.</div>}
+      {configured === false && <div className="notice err" style={{ marginTop: 12 }}>Coach indisponible pour le moment.</div>}
 
       <div className="card stack coach-form">
         {mode !== "question" && !embedded && (

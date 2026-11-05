@@ -10,7 +10,7 @@ import type { AppData } from "./types";
 
 export interface VolumeWeek { monday: string; kg: number; days: number }
 
-function dayTonnage(data: AppData, date: string): number {
+export function dayTonnage(data: AppData, date: string): number {
   const checks = data.checks[date] ?? {};
   const withLoad = Object.entries(checks).filter(([, c]) => c.done && c.load && c.reps);
   if (withLoad.length) {

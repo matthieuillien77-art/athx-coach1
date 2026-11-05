@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
 import { sessionFor } from "@/lib/program";
 import { workOf } from "@/lib/timing";
+import { dayTonnage } from "@/lib/volume";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconBarbell, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
@@ -119,6 +120,7 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
               ))}
             </ul>
           )}
+          <DoneStats data={data} date={date} logged={logged} plan={plan} />
         </>
       ) : (
         <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`} draggable={false}>
@@ -133,6 +135,34 @@ function DayPanel({ data, today, off, onToday }: { data: Data; today: string; of
         </Link>
       )}
     </article>
+  );
+}
+
+const frN = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
+
+/** Séance faite : trois chiffres de la séance (durée, volume ou distance, ressenti ou cardio, exos). */
+function DoneStats({ data, date, logged, plan }: { data: Data; date: string; logged: Data["sessions"][number]; plan: ReturnType<typeof sessionFor> }) {
+  const st = logged.stravaId ? data.sessions.find((x) => x.strava?.id === logged.stravaId)?.strava : undefined;
+  const out: { v: string; l: string }[] = [];
+  const mins = logged.durationMin ?? (st ? Math.round(st.movingTimeS / 60) : undefined);
+  if (mins) out.push({ v: mins >= 60 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, "0")}` : `${mins} min`, l: "durée" });
+  const km = st && st.distanceM > 500 ? st.distanceM / 1000 : 0;
+  const ton = dayTonnage(data, date);
+  if (km && (logged.kind === "endurance" || logged.kind === "foot" || !ton)) out.push({ v: `${frN(km)} km`, l: "distance" });
+  else if (ton > 0) out.push({ v: ton >= 1000 ? `${frN(ton / 1000)} t` : `${Math.round(ton)} kg`, l: "soulevés" });
+  if (logged.rpe) out.push({ v: `${logged.rpe}/10`, l: "ressenti" });
+  if (out.length < 3 && st?.avgHr) out.push({ v: `${Math.round(st.avgHr)}`, l: "bpm moy." });
+  const checks = data.checks[date] ?? {};
+  const keys = plan.sections.flatMap((sec, si) => sec.items.map((it, ii) => it.key ?? `${si}-${ii}`));
+  const done = keys.filter((k) => checks[k]?.done).length;
+  if (out.length < 3 && done > 0) out.push({ v: `${done}/${keys.length}`, l: "exos" });
+  if (!out.length) return null;
+  return (
+    <div className="done-fill">
+      <div className={`done-stats n${Math.min(3, out.length)}`}>
+        {out.slice(0, 3).map((x) => <div key={x.l}><b>{x.v}</b><small>{x.l}</small></div>)}
+      </div>
+    </div>
   );
 }
 

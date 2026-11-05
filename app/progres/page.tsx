@@ -99,15 +99,15 @@ export default function ProgresPage() {
             <span className="p-goal-c"><i style={{ background: "var(--p-goal)" }} />Objectif</span>
           </div>
 
+          <h2 className="display section-title">RM théoriques</h2>
+          <RmSection data={data} today={today} />
+
           <h2 className="display section-title">Tes lifts ATHX</h2>
           <div className="stack">
             {LIFTS.map((l) => (
               <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
             ))}
           </div>
-
-          <h2 className="display section-title">RM théoriques</h2>
-          <RmSection data={data} today={today} />
 
           <h2 className="display section-title">Records haltéro &amp; force</h2>
           <ExerciseList data={data} today={today} />
