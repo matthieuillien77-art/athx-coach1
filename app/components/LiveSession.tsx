@@ -102,7 +102,7 @@ export default function LiveSession({
         )}
       </div>
 
-      {session.kind !== "competition" && session.kind !== "test" && <div style={{ padding: "0 2px" }}><DayModePicker session={session} /></div>}
+      {session.kind !== "competition" && session.kind !== "test" && <div className="mode-wrap"><DayModePicker session={session} /></div>}
       {!expanded && (
         <button type="button" className="session-reveal" onClick={() => setShown(true)}>
           <ul className="session-outline">

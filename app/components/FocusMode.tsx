@@ -365,7 +365,7 @@ export default function FocusMode({
               <button type="button" className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }} onClick={() => setChain(true)}>⏱ Tout enchaîner</button>
             )
           )}
-          {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && (
+          {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && !ask && (
             setChrono ? (
               <div style={{ marginTop: 16 }}>
                 <WorkTimer key={`${cur.key}-${setN}`} work={setTimerOf(cur.item)!} title="Chrono de série"

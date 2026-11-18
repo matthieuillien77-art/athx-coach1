@@ -1320,6 +1320,7 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: e
 .day-bullets.two { align-content: center; row-gap: 16px; }
 
 /* ── Coach : option du jour, séries prévues, RPE ─────────────────── */
+.mode-wrap:has(.mode-box) { padding: 0 16px 14px; border-bottom: 1px solid var(--line); }
 .mode-box { margin-top: 14px; }
 .mode-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .mode-opt {
@@ -1335,7 +1336,7 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: e
   position: absolute; top: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap;
   font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--gold); color: #fff;
 }
-.mode-notes-toggle { margin-top: 8px; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.mode-notes-toggle { margin-top: 8px; min-height: 40px; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .mode-notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 .mode-notes li { margin-top: 4px; }
 .mode-notes b { color: var(--text); }
@@ -1351,5 +1352,6 @@ body::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: e
 .rx-extra { margin-top: 4px; font-size: 12px; color: var(--gold); }
 .rpe-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .rpe-pick .chip b { font-size: 22px; }
+.rpe-pick .chip small { font-size: 11px; }
 .rpe-pick .chip.aim:not(.on) { border-color: var(--gold); }
 .rpe-ask { margin-top: 16px; padding: 14px; border-radius: 14px; border: 1px solid var(--accent); }
