@@ -7,7 +7,7 @@ export interface SeanceResult {
   type: Kind;
   duree_min: number;
   rpe: number;
-  exercices: { nom: string; realise: string }[];
+  exercices: { nom: string; realise: string; series?: { charge: number; reps: number; rpe: number }[] }[];
   adequation: {
     score: number; // 0-100
     verdict: "conforme" | "proche" | "ecart";
@@ -105,8 +105,20 @@ export const SCHEMAS = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["nom", "realise"],
-          properties: { nom: { type: "string" }, realise: { type: "string" } },
+          required: ["nom", "realise", "series"],
+          properties: {
+            nom: { type: "string" },
+            realise: { type: "string" },
+            series: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["charge", "reps", "rpe"],
+                properties: { charge: { type: "number" }, reps: { type: "integer" }, rpe: { type: "number" } },
+              },
+            },
+          },
         },
       },
       adequation: {

@@ -91,7 +91,8 @@ function trim(it: PlanItem): PlanItem {
   let detail = it.detail.replace(/^(\d+)\s*×/, (m, n) => (Number(n) >= 3 ? `${Number(n) - 1} ×` : m));
   detail = detail.replace(/^(\d+)\s*min\b/, (m, n) => (Number(n) > 20 ? `${Math.max(20, Math.round((Number(n) * 0.6) / 5) * 5)} min` : m));
   const sets = it.sets && it.sets >= 3 ? it.sets - 1 : it.sets;
-  return { ...it, detail, sets, key: undefined, steps: undefined, circuit: undefined, fromDetail: undefined };
+  const rx = it.rx && it.rx.sets >= 3 ? { ...it.rx, sets: it.rx.sets - 1 } : it.rx;
+  return { ...it, detail, sets, rx, setPlan: undefined, key: undefined, steps: undefined, circuit: undefined, fromDetail: undefined };
 }
 
 const clean = (it: PlanItem): PlanItem => ({ ...it, key: undefined, steps: undefined, circuit: undefined, fromDetail: undefined });
@@ -162,3 +163,8 @@ export function missedYesterday(data: AppData, today: string): PlanSession | nul
 
 /** Hier est dans la même semaine que aujourd'hui (on ne décale pas d'une semaine sur l'autre). */
 export const sameWeek = (a: string, b: string) => addDays(a, 1 - weekday(a)) === addDays(b, 1 - weekday(b));
+
+/** Option de la séance du jour : allégée, prévue ou en forme (les charges se recalculent tout de suite). */
+export function setDayMode(date: string, mode: "leger" | "prevu" | "fort") {
+  update((d) => ({ ...d, dayMode: { ...(d.dayMode ?? {}), [date]: { mode, at: Date.now() } } }));
+}

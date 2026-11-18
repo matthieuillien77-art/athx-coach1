@@ -7,7 +7,11 @@ import type { IdeeResult, QuestionResult, SeanceResult } from "@/lib/coach-schem
 import { formatLong, formatShort } from "@/lib/dates";
 import { sessionFor } from "@/lib/program";
 import { uid, update, useData } from "@/lib/store";
-import type { CoachEntry, CoachMode, SessionLog } from "@/lib/types";
+import type { CoachEntry, CoachMode, ExercisePerf, LiftPerf, SessionLog } from "@/lib/types";
+import { liftKeyOf } from "@/lib/coach-rx";
+import { estimateSet } from "@/lib/estimate";
+import { makePerf } from "@/lib/exercises";
+import { applyPerfs } from "@/lib/progress";
 import { useQueryParam, useToday } from "@/lib/useToday";
 import DictationButton from "./DictationButton";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
@@ -215,27 +219,49 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-/** Enregistre la séance racontée au coach dans le journal (elle apparaît sur l'accueil). */
+/** Enregistre la séance racontée au coach dans le journal (elle apparaît sur l'accueil), avec ses séries :
+ * elles comptent dans les RM, les courbes et les charges des séances suivantes. Une séance en plus de celle
+ * du programme (même jour) s'ajoute à côté au lieu de la remplacer. */
 function saveCoachSeance(entry: CoachEntry) {
   const r = entry.output as SeanceResult;
   update((d) => {
-    const prev = d.sessions.find((s) => s.date === entry.date && s.source === "plan");
+    const prev = d.sessions.find((s) => s.date === entry.date && s.source === "plan" && s.id !== `coach-${entry.id}`);
+    const extra = !!prev && !prev.id.startsWith("coach-");
     const log: SessionLog = {
       id: `coach-${entry.id}`,
       date: entry.date,
       title: r.titre,
       kind: r.type,
-      source: "plan",
+      source: extra ? "manual" : "plan",
       durationMin: r.duree_min,
       rpe: r.rpe,
       notes: entry.input,
       items: r.exercices.map((x) => ({ name: x.nom, done: x.realise })),
       coach: { score: r.adequation.score, verdict: r.adequation.verdict, resume: r.adequation.resume },
-      stravaId: prev?.stravaId,
+      stravaId: extra ? undefined : prev?.stravaId,
     };
+    const perfs: LiftPerf[] = [];
+    const exPerfs: ExercisePerf[] = [];
+    r.exercices.forEach((x, i) => (x.series ?? []).forEach((st, j) => {
+      if (!(st.charge > 0) || !(st.reps > 0)) return;
+      const rpe = st.rpe >= 6 ? st.rpe : undefined;
+      const key = liftKeyOf(x.nom);
+      if (key) {
+        const p: LiftPerf = { id: `co-${entry.id}-${i}-${j}`, date: entry.date, key, load: st.charge, reps: st.reps, rpe, e1rm: 0, source: "ia", note: x.nom };
+        p.e1rm = Math.round(estimateSet(p, entry.date).e1rm * 10) / 10;
+        perfs.push(p);
+      } else exPerfs.push(makePerf(x.nom, entry.date, st.charge, st.reps, rpe, "manuel", `co-${entry.id}-${i}-${j}`));
+    }));
+    const mine = (id: string) => id.startsWith(`co-${entry.id}-`);
+    const base = { ...d, perfs: d.perfs.filter((p) => !mine(p.id)), exPerfs: d.exPerfs.filter((p) => !mine(p.id)) };
+    const { maxes, maxHistory } = applyPerfs(base, perfs, entry.date);
     return {
-      ...d,
-      sessions: [...d.sessions.filter((s) => !(s.date === log.date && s.source === "plan") && s.id !== log.id), log]
+      ...base,
+      maxes,
+      maxHistory,
+      perfs: [...base.perfs, ...perfs],
+      exPerfs: [...base.exPerfs, ...exPerfs],
+      sessions: [...d.sessions.filter((s) => (extra ? true : !(s.date === log.date && s.source === "plan")) && s.id !== log.id), log]
         .sort((a, b) => b.date.localeCompare(a.date)),
     };
   });

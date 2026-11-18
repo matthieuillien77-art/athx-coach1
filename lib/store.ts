@@ -103,10 +103,34 @@ function fixOct26(d: AppData): AppData {
   };
 }
 
+/**
+ * 18/11 : le max d'entraînement baissait après les séances de volume à RPE modéré (le squat était passé
+ * sous 175 kg alors que Matthieu progresse). Une fois : chaque max revient à sa plus haute valeur depuis
+ * le dernier test de ce lift, et le squat à 175 kg minimum.
+ */
+function fixMaxesNov18(d: AppData): AppData {
+  const ID = "fix-2026-11-18-maxes";
+  if (d.seeds?.includes(ID)) return d;
+  const day = "2026-11-18";
+  const maxes = { ...d.maxes };
+  const maxHistory = [...d.maxHistory];
+  for (const key of ["s2oh", "squat", "deadlift"] as const) {
+    const lastTest = d.perfs.filter((p) => p.key === key && p.source === "test").map((p) => p.date).sort().pop() ?? "";
+    const peak = Math.max(0, ...d.maxHistory.filter((h) => h.key === key && h.date >= lastTest).map((h) => h.value));
+    const floor = key === "squat" ? 175 : 0;
+    const want = Math.max(peak, floor);
+    if (want && (maxes[key] ?? 0) < want) {
+      maxes[key] = want;
+      maxHistory.push({ date: day, key, value: want });
+    }
+  }
+  return { ...d, maxes, maxHistory, seeds: [...(d.seeds ?? []), ID] };
+}
+
 function merge(raw: Partial<AppData>): AppData {
   const settings = migrateSettings(raw.settings);
   configurePlan(settings);
-  return fixOct26(applySeeds({
+  return fixMaxesNov18(fixOct26(applySeeds({
     ...DEFAULT_DATA,
     ...raw,
     maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
@@ -122,7 +146,7 @@ function merge(raw: Partial<AppData>): AppData {
     ambitions: raw.ambitions ?? "",
     exPerfs: raw.exPerfs ?? [],
     profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
-  }));
+  })));
 }
 
 function load() {

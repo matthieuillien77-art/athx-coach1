@@ -26,14 +26,15 @@ function toPerf(key: MaxKey, date: string, load: number, reps: number, rpe: numb
   return p;
 }
 
-/** Ajoute des séries puis recale le max sur l'estimation (sans jamais descendre de plus de 5 % d'un coup). */
+/** Ajoute des séries puis remonte le max si l'estimation le dépasse. */
 function addPerfsAndRecalibrate(key: MaxKey, perfs: LiftPerf[], today: string): { from?: number; to?: number } {
   update((d) => ({ ...d, perfs: [...d.perfs, ...perfs] }));
   const d = getData();
   const est = estimateMax(d.perfs, key, today);
   const cur = d.maxes[key];
   if (!est) return {};
-  const to = cur ? Math.max(est.value, Math.round(cur * 0.95 * 2) / 2) : est.value;
+  // le max ne baisse jamais tout seul (seul un test, ou « Caler mes charges », le fait)
+  const to = cur ? Math.max(est.value, cur) : est.value;
   if (to !== cur) setTrainingMax(key, to, today);
   return { from: cur, to };
 }

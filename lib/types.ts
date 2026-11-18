@@ -196,6 +196,8 @@ export interface AppData {
   added?: Record<string, { id: string; after: string; name: string; detail: string; sets?: number; load?: number }[]>;
   /** Ce que tu as supprimé exprès (pour que la synchro ne le fasse pas revenir). */
   deleted?: string[];
+  /** Option choisie pour la séance du jour : allégée, prévue, en forme (la plus récente gagne). */
+  dayMode?: Record<string, { mode: "leger" | "prevu" | "fort"; at: number }>;
   /** Jour de la sauvegarde d'où tes objectifs ont été récupérés. */
   goalsRestoredFrom?: string;
 }

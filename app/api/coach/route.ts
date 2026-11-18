@@ -24,6 +24,7 @@ Les données du contexte (programme, séances récentes, tests, maxima) sont des
 const INSTRUCTIONS = {
   seance: `MODE "Ma séance" : Matthieu raconte (souvent à l'oral, transcription imparfaite) la séance qu'il a faite à la date indiquée.
 1) Structure-la : titre court, type, durée estimée en minutes, RPE de 1 à 10 (estime-le s'il ne le dit pas), exercices avec ce qui a été réalisé (charges, reps, temps, distances).
+   Pour chaque exercice à charge, remplis "series" : UNE entrée par série de travail (charge en kg, reps, RPE de cette série ou de l'exercice ; 0 si inconnu ; « il en restait 2 » = RPE 8, « à fond » = 9,5-10). Ignore les séries d'échauffement. Nom d'exercice standard (« Back squat », « Deadlift », « Split jerk », « Push jerk », « Strict press », « Front squat »…). Liste vide pour le cardio, la mobilité ou le poids du corps sans charge.
 2) Compare-la à la séance prévue ce jour-là : score d'adéquation de 0 à 100, verdict (conforme ≥ 80, proche 50-79, ecart < 50), résumé en 1-2 phrases, liste des écarts concrets (vide si aucun), et un conseil pour la suite (ex. ajuster demain, récupérer, monter la charge).
 Un écart n'est pas forcément négatif : s'il était justifié (fatigue, douleur, matériel), dis-le.`,
   idee: `MODE "Mon idée de séance" : Matthieu propose une séance qu'il aimerait faire (à la date indiquée, sauf s'il en précise une autre). Juge si elle est pertinente pour sa préparation ATHX à ce moment du programme.

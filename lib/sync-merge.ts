@@ -67,6 +67,7 @@ export function unite(newer: AppData, older: AppData): AppData {
     overrides: { ...older.overrides, ...newer.overrides },
     skipped: latest(newer.skipped, older.skipped),
     swaps: latest(newer.swaps, older.swaps),
+    dayMode: latest(newer.dayMode, older.dayMode),
     profile: { ...older.profile, ...newer.profile, weightLog },
     stravaDismissed: [...new Set([...(newer.stravaDismissed ?? []), ...(older.stravaDismissed ?? [])])],
     seeds: [...new Set([...(newer.seeds ?? []), ...(older.seeds ?? [])])],
@@ -84,5 +85,6 @@ export function fingerprint(d: AppData): string {
     d.tests.length, d.perfs.length, d.coach.length, Object.keys(d.checks).length, Object.keys(d.overrides).length,
     (d.deleted ?? []).length, (d.seeds ?? []).length, (d.stravaDismissed ?? []).length,
     Object.values(d.skipped ?? {}).map((x) => x.at).join("."), Object.values(d.swaps ?? {}).map((x) => x.at).join("."),
+    Object.values(d.dayMode ?? {}).map((x) => x.at).join("."),
   ].join("|");
 }

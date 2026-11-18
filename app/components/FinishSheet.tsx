@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { theoreticalRMs } from "@/lib/rm";
-import { bestSet } from "@/lib/sets";
 import type { PlanSession } from "@/lib/program";
-import { applyPerfs, e1rmFromSet, LIFTS, type MaxChange } from "@/lib/progress";
+import { applyPerfs, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
-import type { ItemCheck, LiftPerf, SessionLog } from "@/lib/types";
-import { makePerf, WARMUP_NAME } from "@/lib/exercises";
+import type { SessionLog } from "@/lib/types";
+import { dayPerfs, syncDay } from "@/lib/day-perfs";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
 import { IconLaurel } from "./Icons";
@@ -45,35 +44,8 @@ export default function FinishSheet({ session, onClose, prefill }: {
   function save() {
     const today = todayISO();
     const before = theoreticalRMs(getData(), today);
-    // chaque série notée compte (le RPE va à la meilleure série) ; sinon la meilleure série seule
-    const setsOfCheck = (c: ItemCheck) => {
-      const list = (c.sets ?? []).filter((x) => x.load && x.reps) as { load: number; reps: number }[];
-      if (!list.length) return c.load && c.reps ? [{ load: c.load, reps: c.reps, rpe: c.rpe }] : [];
-      const best = bestSet(list);
-      return list.map((x) => ({ ...x, rpe: x === best ? c.rpe : undefined }));
-    };
-    const perfs: LiftPerf[] = items
-      .filter(({ it, c }) => it.liftKey && c?.done)
-      .flatMap(({ it, c }) => setsOfCheck(c!).map((x) => ({
-        id: uid(),
-        date: session.date,
-        key: it.liftKey!,
-        load: x.load,
-        reps: x.reps,
-        rpe: x.rpe,
-        e1rm: e1rmFromSet(x.load, x.reps, x.rpe),
-        source: "seance" as const,
-        note: it.name,
-      })));
-    // tous les autres exercices notés (charge et/ou reps) : suivis dans « Tous mes exercices »
-    const exPerfs = items
-      .filter(({ it, c }) => !it.liftKey && !it.testId && !it.warmup && !WARMUP_NAME.test(it.name) && c?.done && (c.load || c.reps))
-      .flatMap(({ it, c }) => {
-        const list = setsOfCheck(c!);
-        return list.length
-          ? list.map((x) => makePerf(it.name, session.date, x.load, x.reps, x.rpe, "seance", uid()))
-          : [makePerf(it.name, session.date, c!.load, c!.reps, c!.rpe, "seance", uid())];
-      });
+    // perfs du jour (déjà enregistrées au fil des séries) : on les recalcule une dernière fois
+    const { perfs, exPerfs } = dayPerfs(getData(), session.date);
     const log: SessionLog = {
       id: existing?.id ?? uid(),
       date: session.date,
@@ -94,19 +66,15 @@ export default function FinishSheet({ session, onClose, prefill }: {
     };
     let result: MaxChange[] = [];
     update((d) => {
-      // on remplace les perfs déjà enregistrées pour ce jour (si on revalide la séance)
-      const others = d.perfs.filter((p) => !(p.date === session.date && p.source === "seance"));
-      const already = others.length !== d.perfs.length; // séance déjà validée : on n'ajuste pas deux fois
-      const { maxes, maxHistory, changes } = already
+      // séance déjà validée une fois : on n'ajuste pas le max deux fois
+      const { maxes, maxHistory, changes } = existing
         ? { maxes: d.maxes, maxHistory: d.maxHistory, changes: [] as MaxChange[] }
         : applyPerfs(d, perfs, session.date);
       result = changes;
       return {
-        ...d,
+        ...syncDay(d, session.date),
         maxes,
         maxHistory,
-        perfs: [...others, ...perfs],
-        exPerfs: [...d.exPerfs.filter((p) => !(p.date === session.date && p.source === "seance")), ...exPerfs],
         sessions: [...d.sessions.filter((s) => s.id !== log.id), log].sort((a, b) => b.date.localeCompare(a.date)),
       };
     });

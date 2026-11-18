@@ -14,6 +14,7 @@ import WorkTimer from "./WorkTimer";
 import Steps from "./Steps";
 import AddExerciseForm, { addExercise } from "./AddExercise";
 import { loadLive, saveLive } from "@/lib/live";
+import { RpeAsk, SetPlanChips } from "./CoachRx";
 
 type Flat = { key: string; section: string; item: PlanItem };
 
@@ -51,6 +52,8 @@ export default function FocusMode({
   useEffect(() => { saveLive({ date: session.date, idx, restEnd, restLen, setsDone }); }, [session.date, idx, restEnd, restLen, setsDone]);
   const [now, setNow] = useState(() => Date.now());
   const [form, setForm] = useState(false);
+  /** fin d'exercice : on demande le RPE (valeur de l'exo en attente) */
+  const [ask, setAsk] = useState<{ key: string; value: ItemCheck } | null>(null);
   const [adding, setAdding] = useState(false);
   const [setChrono, setSetChrono] = useState(false);
   const [chain, setChain] = useState(false);
@@ -138,12 +141,19 @@ export default function FocusMode({
   const doneSets = (check?.sets ?? []).slice(0, Math.max(setN, check?.sets?.length ?? 0));
   const last = doneSets[doneSets.length - 1];
   // prochaine série : ce que tu as réglé (garde ses valeurs d'une série à l'autre), sinon la charge de la dernière série et les reps prévues
+  // avec un plan série par série (charges qui montent, option du jour) : la série prévue ; si tu as monté
+  // la charge à la main sur la série d'avant, on garde ton écart sur les suivantes
+  const planned = cur.item.setPlan?.[Math.min(setN, (cur.item.setPlan?.length ?? 1) - 1)];
+  const prevPlanned = setN > 0 ? cur.item.setPlan?.[setN - 1] : undefined;
+  const bump = last?.load && prevPlanned?.load ? last.load - prevPlanned.load : 0;
   const next: SetEntry = draft[cur.key]
-    ?? (last ? { load: last.load, reps: plannedReps(cur.item) ?? last.reps } : { load: check?.load ?? plannedLoad(cur.item), reps: check?.reps ?? plannedReps(cur.item) });
+    ?? (planned ? { load: planned.load !== undefined ? planned.load + (bump > 0 ? bump : 0) : last?.load, reps: planned.reps }
+      : last ? { load: last.load, reps: plannedReps(cur.item) ?? last.reps } : { load: check?.load ?? plannedLoad(cur.item), reps: check?.reps ?? plannedReps(cur.item) });
   const setNext = (v: SetEntry) => setDraft((d) => ({ ...d, [cur.key]: v }));
 
   const go = (d: number) => {
     setForm(false);
+    setAsk(null);
     setEditSet(null);
     setLastDone(null);
     setUndo(null);
@@ -184,6 +194,7 @@ export default function FocusMode({
     setUndo({ key: cur.key, set: true, setIndex: weighted ? n - 1 : undefined, completed: n >= sets && !tracked, label: `Série ${n} validée` });
     setSetsDone((s) => ({ ...s, [cur.key]: n }));
     if (n < sets) return startRest(restOf(cur.item));
+    if (weighted) return setAsk({ key: cur.key, value });
     if (tracked) return setForm(true);
     complete({ ...value, done: true }, restOf(cur.item));
   }
@@ -192,13 +203,21 @@ export default function FocusMode({
     unlockAudio();
     if (tracked) {
       if (weighted && !check?.sets?.length) {
-        setItemCheck(session.date, cur.key, withSet(check, 0, { ...next }));
+        const v = withSet(check, 0, { ...next });
+        setItemCheck(session.date, cur.key, v);
         setUndo({ key: cur.key, set: true, setIndex: 0, completed: false, label: "Série validée" });
+        return setAsk({ key: cur.key, value: v });
       }
       return setForm(true);
     }
     let value: ItemCheck = { ...(check ?? { done: false }) };
-    if (weighted) { value = withSet(check, 0, { ...next }); setLastDone({ key: cur.key, i: 0 }); setEditSet(null); }
+    if (weighted) {
+      value = withSet(check, 0, { ...next });
+      setItemCheck(session.date, cur.key, value);
+      setLastDone({ key: cur.key, i: 0 }); setEditSet(null);
+      setUndo({ key: cur.key, set: true, setIndex: 0, completed: false, label: `${cur.item.name} : série validée` });
+      return setAsk({ key: cur.key, value });
+    }
     setUndo({ key: cur.key, set: weighted, setIndex: weighted ? 0 : undefined, completed: true, label: `${cur.item.name} validé` });
     complete({ ...value, done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
   }
@@ -222,6 +241,7 @@ export default function FocusMode({
     setLastDone(null);
     setEditSet(null);
     setForm(false);
+    setAsk(null);
     const i = flat.findIndex((f) => f.key === u.key);
     if (i >= 0) setIdx(i);
     setUndo(null);
@@ -266,7 +286,7 @@ export default function FocusMode({
           )}
 
           {/* charge de la prochaine série : modifiable */}
-          {weighted && !done && !form ? (
+          {weighted && !done && !form && !ask ? (
             <div className="setpanel">
               <div className="setpanel-head">
                 <span className="eyebrow">{sets > 1 ? `Série ${Math.min(setN + 1, sets)} / ${sets}` : "Ta série"}</span>
@@ -280,6 +300,12 @@ export default function FocusMode({
                 <Stepper big label="kg" value={next.load} step={loadStep(next.load)} onChange={(load) => setNext({ ...next, load })} />
                 <Stepper label="reps" value={next.reps} step={1} onChange={(reps) => setNext({ ...next, reps })} />
               </div>
+              {cur.item.setPlan && <SetPlanChips plan={cur.item.setPlan} done={setN} />}
+              {planned?.load && next.load !== undefined && next.load !== planned.load && (
+                <div className="caption muted" style={{ marginTop: 4 }}>Prévu : {fr(planned.load)} kg × {planned.reps}</div>
+              )}
+              {cur.item.coachNote && setN === 0 && <div className="coach-note">Coach · {cur.item.coachNote}</div>}
+              {cur.item.extra && setN >= sets - 1 && <div className="rx-extra">En forme : {cur.item.extra}</div>}
               {doneSets.length > 0 && (
                 <div className="setchips" aria-label="Séries faites">
                   {doneSets.map((s, i) => (
@@ -384,6 +410,12 @@ export default function FocusMode({
               }} />
           )}
 
+          {ask && ask.key === cur.key && !form && (
+            <RpeAsk item={cur.item}
+              onPick={(rpe) => { const v = { ...(checks[cur.key] ?? ask.value), done: true, rpe }; setAsk(null); setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} validé · RPE ${fr(rpe)}` }); complete(v, restOf(cur.item)); }}
+              onSkip={() => { const v = { ...(checks[cur.key] ?? ask.value), done: true }; setAsk(null); complete(v, restOf(cur.item)); }} />
+          )}
+
           {form && (
             <LiftForm
               item={cur.item}
@@ -406,14 +438,14 @@ export default function FocusMode({
             </div>
           );
         })()}
-        {!form && (
+        {!form && !ask && (
           <div className="stack">
             {allDone ? (
               <button className="btn primary block" onClick={onFinish}>Terminer la séance</button>
             ) : done ? (
               <button className="btn block" onClick={() => setItemCheck(session.date, cur.key, null)}>Décocher</button>
             ) : sets > 1 && setN >= sets ? (
-              <button className="btn primary block focus-go" onClick={() => (tracked ? setForm(true) : complete({ ...(check ?? {}), done: true }, restOf(cur.item)))}>
+              <button className="btn primary block focus-go" onClick={() => (weighted ? setAsk({ key: cur.key, value: { ...(check ?? { done: false }) } }) : tracked ? setForm(true) : complete({ ...(check ?? {}), done: true }, restOf(cur.item)))}>
                 Valider l&apos;exo
               </button>
             ) : sets > 1 ? (

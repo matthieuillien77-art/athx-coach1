@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 import type { PlanItem, PlanSession } from "@/lib/program";
 import { update } from "@/lib/store";
+import { syncDay } from "@/lib/day-perfs";
 import type { ItemCheck } from "@/lib/types";
 import { IconCheck } from "./Icons";
 import { nbsp } from "@/lib/text";
@@ -16,6 +17,7 @@ import AddExerciseForm, { addExercise, removeExercise } from "./AddExercise";
 import { bestSet, plannedLoad, plannedReps, setsSummary } from "@/lib/sets";
 import RestBar from "./RestBar";
 import WorkTimer from "./WorkTimer";
+import { DayModePicker, RpePicker, SetPlanChips } from "./CoachRx";
 
 export const itemKey = (si: number, ii: number) => `${si}-${ii}`;
 
@@ -39,7 +41,8 @@ export function setItemCheck(date: string, key: string, value: ItemCheck | null)
     const day = { ...(d.checks[date] ?? {}) };
     if (value) day[key] = value;
     else delete day[key];
-    return { ...d, checks: { ...d.checks, [date]: day } };
+    // perfs du jour mises à jour à chaque série : RM, courbes et charges suivantes toujours à jour
+    return syncDay({ ...d, checks: { ...d.checks, [date]: day } }, date);
   });
 }
 
@@ -99,6 +102,7 @@ export default function LiveSession({
         )}
       </div>
 
+      {session.kind !== "competition" && session.kind !== "test" && <div style={{ padding: "0 2px" }}><DayModePicker session={session} /></div>}
       {!expanded && (
         <button type="button" className="session-reveal" onClick={() => setShown(true)}>
           <ul className="session-outline">
@@ -206,6 +210,9 @@ function Row({
               {item.name}
             </div>
             {!item.fromDetail && <div className="item-detail">{item.detail}</div>}
+            {item.setPlan && !done && <SetPlanChips plan={item.setPlan} done={check?.sets?.length} />}
+            {item.extra && !done && <div className="rx-extra">En forme : {item.extra}</div>}
+            {item.coachNote && !done && <div className="coach-note">Coach · {item.coachNote}</div>}
             {done && checkSummary(check) && (
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}
@@ -258,7 +265,9 @@ export function LiftForm({ item, check, onSave, optional, sets: planned }: {
   const fmtN = (n?: number) => (n === undefined ? "" : String(n).replace(".", ","));
   const init = check?.sets?.length
     ? check.sets
-    : Array.from({ length: Math.max(1, planned ?? 1) }, () => ({ load: check?.load ?? pl, reps: check?.reps ?? pr }));
+    : item.setPlan?.length
+      ? item.setPlan.map((x) => ({ load: x.load, reps: x.reps }))
+      : Array.from({ length: Math.max(1, planned ?? 1) }, () => ({ load: check?.load ?? pl, reps: check?.reps ?? pr }));
   const [rows, setRows] = useState(init.map((r) => ({ load: fmtN(r.load), reps: fmtN(r.reps) })));
   const [rpe, setRpe] = useState<number | undefined>(check?.rpe);
   const num = (s: string) => {
@@ -303,18 +312,15 @@ export function LiftForm({ item, check, onSave, optional, sets: planned }: {
         </div>
       )}
       <div className="field" style={{ marginTop: 10 }}>
-        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>RPE{multi ? " de la série la plus dure" : ""}</span>
-        <div className="chips">
-          {[6, 7, 8, 9, 10].map((v) => (
-            <button key={v} className={`chip ${rpe === v ? "on" : ""}`} onClick={() => setRpe(rpe === v ? undefined : v)} type="button">
-              <b>{v}</b>
-            </button>
-          ))}
-        </div>
+        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>
+          RPE{multi ? " de la série la plus dure" : ""}{item.rpeTarget ? ` · visé ${item.rpeTarget >= 10 ? "10" : `${String(item.rpeTarget).replace(".", ",")}–${String(Math.min(10, item.rpeTarget + 1)).replace(".", ",")}`}` : ""}
+        </span>
+        <RpePicker value={rpe} target={item.rpeTarget} onPick={(v) => setRpe(rpe === v ? undefined : v)} />
       </div>
-      <button className="btn primary block" style={{ marginTop: 12 }} onClick={save}>
-        Valider
+      <button className="btn primary block" style={{ marginTop: 12 }} onClick={save} disabled={!rpe}>
+        {rpe ? "Valider" : "Choisis ton RPE"}
       </button>
+      {!rpe && <button type="button" className="btn small ghost block" style={{ marginTop: 6 }} onClick={save}>Valider sans RPE</button>}
     </div>
   );
 }

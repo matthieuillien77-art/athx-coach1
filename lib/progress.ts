@@ -1,5 +1,6 @@
 import { addDays, diffDays, mondayOf } from "./dates";
 import type { AppData, LiftPerf, MaxKey, MaxPoint } from "./types";
+import { estimateSet } from "./estimate";
 
 export const LIFTS: { key: MaxKey; name: string; short: string }[] = [
   { key: "s2oh", name: "Shoulder to overhead", short: "S2OH" },
@@ -29,27 +30,28 @@ export interface MaxChange {
 
 /**
  * Ajuste le max d'entraînement à partir des perfs d'une séance.
- * - Meilleure série du jour au-dessus du max : on monte de la moitié de l'écart (prudent).
- * - Nettement en dessous (−5 % ou plus) : on descend d'un quart de l'écart (fatigue, jour sans).
- * - Entre les deux : on ne touche à rien.
+ * - Meilleure série du jour (RPE ≥ 7, table RPE) au-dessus du max : on monte de la moitié de l'écart.
+ * - En dessous : on ne touche à rien. Une séance de volume à RPE modéré sous-estime toujours le 1RM,
+ *   et un jour sans ne veut pas dire que tu as perdu de la force : seul un test fait baisser le max.
+ *   (Les charges du jour suivant s'adaptent quand même au RPE, voir coach-rx.)
  */
 export function applyPerfs(data: AppData, perfs: LiftPerf[], date: string) {
   const maxes = { ...data.maxes };
   const history: MaxPoint[] = [...data.maxHistory];
   const changes: MaxChange[] = [];
   for (const { key } of LIFTS) {
-    const best = perfs.filter((p) => p.key === key && p.rpe !== undefined && p.rpe >= 7)
-      .sort((a, b) => b.e1rm - a.e1rm)[0];
+    const best = perfs.filter((p) => p.key === key && p.rpe !== undefined && p.rpe >= 7 && p.reps <= 10)
+      .map((p) => ({ p, e: Math.round(estimateSet(p, date).e1rm * 2) / 2 }))
+      .sort((a, b) => b.e - a.e)[0];
     if (!best) continue;
     const cur = maxes[key];
     let next = cur;
-    if (!cur) next = best.e1rm;
-    else if (best.e1rm > cur) next = round05(cur + 0.5 * (best.e1rm - cur));
-    else if (best.e1rm < cur * 0.95) next = round05(cur - 0.25 * (cur - best.e1rm));
+    if (!cur) next = best.e;
+    else if (best.e > cur) next = round05(cur + 0.5 * (best.e - cur));
     if (next !== undefined && next !== cur) {
       maxes[key] = next;
       history.push({ date, key, value: next });
-      changes.push({ key, from: cur ?? 0, to: next, e1rm: best.e1rm });
+      changes.push({ key, from: cur ?? 0, to: next, e1rm: best.e });
     }
   }
   return { maxes, maxHistory: history, changes };

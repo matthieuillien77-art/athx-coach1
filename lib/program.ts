@@ -3,6 +3,7 @@ import { pctLoad } from "./calc";
 import { priorityLift } from "./progress";
 import { fmtPace, hrZonesBpm, runPaces } from "./run-profile";
 import type { AppData, MaxKey, SessionKind } from "./types";
+import { buildSets, fmtRpe, loadsLabel, readiness, refMax, targetRpe, warmupLadder, type DayMode, type Rx, type SetRx } from "./coach-rx";
 
 // ─────────────────────────────────────────────────────────────
 // Périodisation : compétition test (Bruxelles, Paris ou aucune) puis Madrid (objectif)
@@ -169,6 +170,18 @@ export interface PlanItem {
   fromDetail?: boolean;
   /** Circuit chronométré : les étapes s'enchaînent tour après tour (ex. gainage). */
   circuit?: { rounds: number; work: number; rest: number };
+  /** Prescription (% d'un max, séries × reps) : charges calculées série par série selon l'option du jour. */
+  rx?: Rx;
+  /** Charge et reps de chaque série (calculées). */
+  setPlan?: SetRx[];
+  /** Montée en charge de l'exercice suivant (recalculée sur sa 1re série). */
+  warmFor?: boolean;
+  /** Ce que le coach a lu dans tes dernières perfs sur ce mouvement. */
+  coachNote?: string;
+  /** Option « en forme » : série en plus si ça passe. */
+  extra?: string;
+  /** RPE visé en fin d'exercice. */
+  rpeTarget?: number;
 }
 
 export interface PlanStep { name: string; detail: string; cue?: string }
@@ -266,6 +279,11 @@ export interface PlanSession {
   swappedWith?: string;
   /** séance sautée exprès : ce qui était prévu et pourquoi */
   skipped?: { reason: string; title: string };
+  /** option du jour (allégée / prévue / en forme) et celle que le coach conseille */
+  mode?: DayMode;
+  suggest?: DayMode;
+  /** nombre d'exercices dont les charges sont calculées */
+  rxCount?: number;
 }
 
 type Ctx = {
@@ -310,19 +328,24 @@ function restFor(reps: number | undefined): string {
 const fmtKg = (n: number) => `${n.toLocaleString("fr-FR")} kg`;
 const frPct = (n: number) => `${n.toLocaleString("fr-FR")} %`;
 
+/** Exercices qui ont leur propre max estimé (sinon : % du lift ATHX parent). */
+const OWN = /^(strict press|front squat|push press|romanian deadlift|soulevé de terre roumain|squat pause)/i;
+
 function lift(ctx: Ctx, name: string, key: MaxKey, pct: number, scheme: string, factor = 1): PlanItem {
   const load = pctLoad(ctx.data.maxes, key, pct, factor);
   const pctLabel = factor === 1 ? frPct(pct) : `${frPct(pct)} (réf. ${Math.round(factor * 100)} % du max)`;
   const m = scheme.match(/^(\d+)\s*×\s*(\d+)/);
-  const tracked = factor === 1 && !name.startsWith("Front");
+  const tracked = factor === 1 && !OWN.test(name) && !/technique|séries bonus/i.test(name);
   const rest = restFor(m ? Number(m[2]) : undefined);
+  const own = factor !== 1 || OWN.test(name) ? name.match(OWN)?.[1] ?? name : undefined;
   return {
     name,
     detail: load ? `${scheme} · ${pctLabel} · ${rest}` : `${scheme} · ${pctLabel} · ${rest} — renseigne ton max dans Progrès`,
     load,
-    liftKey: tracked ? key : undefined,
+    liftKey: tracked || /séries bonus/i.test(name) ? key : undefined,
     sets: m ? Number(m[1]) : undefined,
     reps: m ? Number(m[2]) : key === "deadlift" && scheme.includes("3 reps") ? 3 : undefined,
+    rx: m ? { key, own, factor: factor === 1 ? undefined : factor, pct, sets: Number(m[1]), reps: Number(m[2]), rest } : undefined,
   };
 }
 
@@ -340,6 +363,7 @@ function warmup(ctx: Ctx, name: string, key: MaxKey, workPct: number, factor = 1
     detail: `barre × 8 · ${parts.join(" · ")} · repos 1 min`,
     sets: 1,
     warmup: true,
+    warmFor: true,
   };
 }
 
@@ -367,8 +391,8 @@ const LADDER: Record<1 | 2 | 3, { ramp: [number, number, string][]; tries: [numb
 };
 
 /** Une séance entière pour UN seul max : échauffement, montée en charge, tentatives, retour au calme. */
-function maxTestSession(ctx: Ctx, key: MaxKey, why: string): PlanSession {
-  const t = MAX_TESTS[key];
+function maxTestSession(ctx: Ctx, key: MaxKey, why: string, opt?: Partial<TestKind>): PlanSession {
+  const t = { ...MAX_TESTS[key], ...opt };
   const kg = (pct: number) => pctLoad(ctx.data.maxes, key, pct);
   const label = (pct: number) => (kg(pct) ? fmtKg(kg(pct)!) : `${frPct(pct)} du max estimé`);
   const lad = LADDER[t.reps];
@@ -378,6 +402,7 @@ function maxTestSession(ctx: Ctx, key: MaxKey, why: string): PlanSession {
         { name: "Rameur ou SkiErg facile", detail: "5 min" },
         { name: "Épaules : dislocations, rotations, thoracique", detail: "5 min" },
         { name: "Barre à vide : press, push press, jerk", detail: "2 × 5 de chaque, repos 1 min" },
+        ...(/split/i.test(t.lift) ? [{ name: "Split jerk technique", detail: "3 × 3 barre légère : dip, drive, pied avant à plat, réception verrouillée" }] : []),
       ]
     : key === "squat"
       ? [
@@ -693,24 +718,53 @@ export function lastFootLoad(data: AppData, date: string): { ratio: number; effo
 }
 
 // ── Blocs généraux ───────────────────────────────────────────
+// Variation d'une semaine à l'autre : dans un même bloc, le schéma du lift principal tourne
+// (séries × reps, intensité qui va avec) et les exercices secondaires changent chaque semaine.
+
+/** Schéma du squat / deadlift en accumulation, selon la semaine du bloc : [séries × reps, écart de %]. */
+const ACC_SQUAT: [string, number][] = [["4 × 6", 0], ["5 × 5", 2.5], ["3 × 8", -5], ["6 × 4", 2.5]];
+const ACC_DEAD: [string, number][] = [["4 × 5", 0], ["5 × 3", 5], ["3 × 6", -2.5], ["4 × 4", 2.5]];
+
+function mainScheme(ctx: Ctx, p: { pct: number; scheme: string }, table: [string, number][]): { pct: number; scheme: string } {
+  if (ctx.deload || ctx.block.type !== "accumulation") return p;
+  const [scheme, d] = table[(ctx.week - 1) % table.length];
+  return { scheme, pct: p.pct + d };
+}
+
+/** Exercice secondaire du mardi : tourne chaque semaine. */
+function lowerSecondary(ctx: Ctx): PlanItem {
+  const db = ctx.data.settings.dbKg, sb = ctx.data.settings.sandbagKg;
+  const n = weekNo(ctx);
+  if (ctx.deload) return { name: "Fentes marchées haltères", detail: `2 × 10/jambe · ${db} kg · repos 90 s` };
+  if (ctx.block.type === "accumulation") {
+    const list: (() => PlanItem)[] = [
+      () => lift(ctx, "Front squat", "squat", 72.5, "3 × 5", 0.85),
+      () => ({ name: "Bulgarian split squat haltères", detail: `3 × 8/jambe · ${db} kg · repos 90 s` }),
+      () => lift(ctx, "Squat pause 2 s", "squat", 62.5, "3 × 4"),
+      () => ({ name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${db} kg · repos 90 s` }),
+      () => ({ name: "Step-ups sandbag", detail: `3 × 10/jambe · ${sb} kg · repos 90 s` }),
+    ];
+    return list[n % list.length]();
+  }
+  return n % 2 === 0 ? lift(ctx, "Front squat", "squat", 80, "3 × 3", 0.85) : lift(ctx, "Squat pause 2 s", "squat", 72.5, "3 × 2");
+}
+
 function lowerBody(ctx: Ctx): PlanSession {
-  const p = strengthParams(ctx);
+  const p = mainScheme(ctx, strengthParams(ctx), ACC_SQUAT);
   const ff = lastFootLoad(ctx.data, ctx.date);
   const sb = ctx.data.settings.sandbagKg;
   const sbScheme = ctx.deload ? "2 × 12" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   return {
     date: ctx.date, kind: "force", title: "Force bas du corps", durationMin: 70,
     focus: ff && ff.ratio >= 1.3
-      ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : garde la charge du squat mais enlève une série, et échauffe les ischios plus longtemps.`
-      : `Squat ${p.heavy}. Sandbag en séries longues pour le Metcon X.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}) : séance normale.` : ""}`,
+      ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : prends l'option allégée si les jambes sont lourdes, et échauffe les ischios plus longtemps.`
+      : `Squat ${p.scheme} cette semaine. Choisis ton option du jour : les charges se calent série par série.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}).` : ""}`,
     sections: [
       { title: "Force", items: [
         warmup(ctx, "Back squat", "squat", p.pct),
         lift(ctx, "Back squat", "squat", p.pct, p.scheme),
         ...bonus(ctx, "squat", "Back squat"),
-        ctx.block.type === "accumulation" || ctx.deload
-          ? { name: "Fentes marchées haltères", detail: `3 × 10/jambe · ${ctx.data.settings.dbKg} kg · repos 90 s` }
-          : lift(ctx, "Front squat", "squat", Math.max(p.pct - 15, 60), "3 × 3"),
+        lowerSecondary(ctx),
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
@@ -755,21 +809,52 @@ function intervals(ctx: Ctx): PlanSession {
   };
 }
 
+/** Développé de la semaine (tourne) : strict press, push press, strict press lourd, Z press. */
+function pressOfWeek(ctx: Ctx, p: { pct: number }): PlanItem {
+  const n = weekNo(ctx);
+  const base = Math.max(p.pct - 5, 60);
+  if (ctx.deload) return lift(ctx, "Strict press", "s2oh", 62.5, "3 × 6", 0.75);
+  const list: (() => PlanItem)[] = [
+    () => lift(ctx, "Strict press", "s2oh", base, "4 × 6", 0.75),
+    () => lift(ctx, "Push press", "s2oh", base + 5, "4 × 4", 0.9),
+    () => lift(ctx, "Strict press", "s2oh", Math.min(base + 7.5, 85), "5 × 4", 0.75),
+    () => ({ name: "Z press haltères", detail: `3 × 8 · assis au sol, jambes tendues · ${ctx.data.settings.dbKg} kg · repos 90 s` }),
+  ];
+  return list[n % list.length]();
+}
+
+/** Tirage de la semaine (tourne). */
+function pullOfWeek(ctx: Ctx): PlanItem {
+  const list: PlanItem[] = [
+    { name: "Tractions lestées ou strictes", detail: "4 × 5-8 · repos 2 min" },
+    { name: "Rowing barre Pendlay", detail: "4 × 6 · dos à plat, barre repart du sol · repos 2 min" },
+    { name: "Tractions strictes + rowing haltère", detail: "3 × max − 1 puis 3 × 10/côté · repos 90 s" },
+  ];
+  return list[weekNo(ctx) % list.length];
+}
+
 function upperBody(ctx: Ctx): PlanSession {
   const p = strengthParams(ctx);
   const db = ctx.data.settings.dbKg;
-  const benchScheme = ctx.deload ? "2 × 15" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
+  const acc = ctx.block.type === "accumulation";
+  // le split jerk entre au programme : en accumulation il alterne avec le push jerk comme mouvement principal,
+  // et l'autre style est travaillé juste derrière ; ensuite, c'est le split jerk qui porte le lourd
+  const split = !acc || weekNo(ctx) % 2 === 0;
+  const main = split ? "Split jerk" : "Push jerk";
+  const second = split ? "Push jerk" : "Split jerk";
+  const benchScheme = ctx.deload ? "2 × 15" : acc ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   return {
-    date: ctx.date, kind: "force", title: "Force haut du corps + zone 2", durationMin: 95,
-    focus: "Le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile de la semaine.",
+    date: ctx.date, kind: "force", title: `${main} + force haut du corps`, durationMin: 95,
+    focus: `${main} en principal cette semaine${acc && !ctx.deload ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile.`,
     sections: [
-      { title: "Technique", items: [{ name: "Drills jerk", detail: "8 min : dip & drive, réception" }] },
+      { title: "Technique", items: [{ name: "Drills split jerk", detail: "8 min barre à vide : dip & drive, réception en fente (pied avant à plat, genou arrière souple), jerk balance" }] },
       { title: "Force", items: [
-        warmup(ctx, ctx.block.type === "accumulation" ? "Push jerk" : "Split jerk", "s2oh", p.pct),
-        lift(ctx, ctx.block.type === "accumulation" ? "Push jerk" : "Split jerk", "s2oh", p.pct, ctx.block.type === "accumulation" ? "5 × 3" : p.scheme),
-        ...bonus(ctx, "s2oh", "Push jerk"),
-        lift(ctx, "Strict press", "s2oh", Math.max(p.pct - 5, 60), "3 × 6", 0.75),
-        { name: "Tractions lestées ou strictes", detail: "4 × 5-8 · repos 2 min" },
+        warmup(ctx, main, "s2oh", acc ? p.pct : p.pct),
+        lift(ctx, main, "s2oh", p.pct, acc ? "5 × 3" : p.scheme),
+        ...(acc && !ctx.deload ? [lift(ctx, second, "s2oh", Math.max(p.pct - 7.5, 60), split ? "3 × 3" : "4 × 2")] : []),
+        ...bonus(ctx, "s2oh", main),
+        pressOfWeek(ctx, p),
+        pullOfWeek(ctx),
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [
@@ -805,8 +890,20 @@ function zone2(ctx: Ctx): PlanSession {
 }
 
 
+/** Accessoire chaîne postérieure de la semaine (tourne). */
+function posteriorAccessory(ctx: Ctx): PlanItem {
+  if (ctx.deload) return { name: "Hip thrust", detail: "2 × 10 · repos 90 s" };
+  const list: (() => PlanItem)[] = [
+    () => ({ name: "Hip thrust", detail: "3 × 10 · repos 90 s" }),
+    () => lift(ctx, "Soulevé de terre roumain", "deadlift", 60, "3 × 8"),
+    () => ({ name: "Good morning barre", detail: "3 × 8 · léger, dos neutre, amplitude contrôlée · repos 90 s" }),
+    () => ({ name: "Kettlebell swings lourds", detail: "4 × 15 · repos 60 s" }),
+  ];
+  return list[weekNo(ctx) % list.length]();
+}
+
 function posterior(ctx: Ctx): PlanSession {
-  const p = strengthParams(ctx);
+  const p = mainScheme(ctx, strengthParams(ctx), ACC_DEAD);
   const deadlift: PlanItem = ctx.block.type === "specifique"
     ? lift(ctx, "Deadlift format compétition", "deadlift", 85, "2 fenêtres de 1 min, 3 reps en singles rapides")
     : lift(ctx, "Deadlift", "deadlift", p.pct, p.scheme);
@@ -816,13 +913,13 @@ function posterior(ctx: Ctx): PlanSession {
   const metcon = wodItem(bench ?? pick(METCONS_X, n), kit(ctx));
   return {
     date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70,
-    focus: "Deadlift puis metcon à allure compétition.",
+    focus: `Deadlift ${ctx.block.type === "specifique" ? "format compétition" : p.scheme} puis metcon à allure compétition.`,
     sections: [
       { title: "Force", items: [
         warmup(ctx, "Deadlift", "deadlift", ctx.block.type === "specifique" ? 85 : p.pct),
         deadlift,
         ...bonus(ctx, "deadlift", "Deadlift"),
-        { name: "Hip thrust", detail: `${ctx.deload ? "2 × 10" : "3 × 10"} · repos 90 s` },
+        posteriorAccessory(ctx),
       ]},
       { title: bench ? "Benchmark" : "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "EMOM 10 min à 60 %", steps: [
         { name: "DB ground to overhead", detail: `8 · ${ctx.data.settings.dbKg} kg`, cue: "minutes impaires" },
@@ -1051,7 +1148,52 @@ export function sessionFor(data: AppData, date: string): PlanSession {
   s ??= baseSessionFor(data, date);
   const sk = data.skipped?.[date];
   if (sk && !sk.off && !s.postponed) s = skippedSession(s, sk.reason);
-  return withAdded(data, s);
+  return withRx(data, withAdded(data, s));
+}
+
+/**
+ * Charges série par série : option du jour × dernières perfs (RPE) sur chaque mouvement.
+ * La montée en charge qui précède un lift se recale sur sa première série.
+ */
+function withRx(data: AppData, s: PlanSession): PlanSession {
+  const chosen: DayMode = data.dayMode?.[s.date]?.mode ?? "prevu";
+  const mode: DayMode = s.deload && chosen === "fort" ? "prevu" : chosen;
+  const votes: DayMode[] = [];
+  let count = 0;
+  const sections = s.sections.map((sec) => {
+    const items = sec.items.map((it) => ({ ...it }));
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.rx || it.warmup) continue;
+      const ref = refMax(data, it.rx, s.date);
+      if (!ref) continue;
+      count++;
+      const r = readiness(data, it.rx, it.name, s.date, ref.kg);
+      if (r.suggest) votes.push(r.suggest);
+      const { sets, pcts, extra } = buildSets(it.rx, ref.kg, r.adj, mode);
+      const lo = Math.min(...pcts), hi = Math.max(...pcts);
+      const pctTxt = lo === hi ? frPct(lo) : `${frPct(lo)} → ${frPct(hi)}`;
+      const target = targetRpe(hi, it.rx.reps, sets.length);
+      const adjTxt = r.adj ? ` (${r.adj > 0 ? "+" : "−"}${Math.abs(r.adj).toLocaleString("fr-FR")} kg d'après ta dernière séance)` : "";
+      it.setPlan = sets;
+      it.sets = sets.length;
+      it.reps = it.rx.reps;
+      it.load = Math.max(...sets.map((x) => x.load ?? 0)) || undefined;
+      it.rpeTarget = target;
+      it.coachNote = r.note;
+      it.extra = extra;
+      it.detail = `${sets.length} × ${it.rx.reps} · ${loadsLabel(sets)} · ${pctTxt}${ref.own ? " de ton max" : ""} · RPE visé ${fmtRpe(target)} · ${it.rx.rest}${adjTxt}`;
+      const w = items[i - 1];
+      if (w?.warmFor && sets[0].load) {
+        const ladder = warmupLadder(sets[0].load, lo);
+        w.detail = `barre × 8 · ${ladder.map((x) => `${x.load.toLocaleString("fr-FR")} kg × ${x.reps}`).join(" · ")} · repos 1 min`;
+      }
+    }
+    return { ...sec, items };
+  });
+  if (!count) return s;
+  const suggest: DayMode | undefined = votes.includes("leger") ? "leger" : votes.includes("fort") ? "fort" : undefined;
+  return { ...s, sections, mode: chosen, suggest, rxCount: count };
 }
 
 /** Séance sautée exprès : le jour devient un jour calme, la suite du programme ne bouge pas. */
@@ -1132,6 +1274,19 @@ function withAdded(data: AppData, s: PlanSession): PlanSession {
   return { ...s, sections };
 }
 
+/**
+ * Tests de 1RM ajoutés au programme (demande du 18/11) : squat et soulevé de terre sur une rep pour avoir
+ * une vraie base de charges, puis le split jerk une fois qu'il est rodé (3 semaines de travail).
+ */
+export const SCHEDULED_TESTS: Record<string, { key: MaxKey; lift: string; testId: string; why: string }> = {
+  "2026-11-20": { key: "squat", lift: "Back squat", testId: "squat_1rm",
+    why: "Une vraie base pour toutes tes charges de squat : 3 jours après le squat de mardi, jambes fraîches." },
+  "2026-11-27": { key: "deadlift", lift: "Deadlift", testId: "deadlift_1rm",
+    why: "Une semaine après le squat : on cale le soulevé de terre sur un vrai 1RM. Le dos doit être frais, pas de deadlift lourd d'ici là." },
+  "2026-12-10": { key: "s2oh", lift: "Split jerk", testId: "split_jerk_1rm",
+    why: "Trois semaines de split jerk dans les jambes : on mesure ton 1RM en split, qui deviendra la référence de ton S2OH." },
+};
+
 export function plannedSessionFor(data: AppData, date: string): PlanSession {
   const comp = competitionFor(data, date);
   const block = blockFor(date);
@@ -1165,7 +1320,9 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
   const week = weekInBlock(block, date);
   const ctx: Ctx = { data, block, week, deload: block.deloadWeeks.includes(week), wd, date };
   let s: PlanSession;
-  if (block.type === "tests") s = testsSession(ctx);
+  const sched = SCHEDULED_TESTS[date];
+  if (sched) s = maxTestSession(ctx, sched.key, sched.why, { reps: 1, lift: sched.lift, testId: sched.testId });
+  else if (block.type === "tests") s = testsSession(ctx);
   else if (block.type === "affutage") s = taper(ctx);
   else if (block.type === "recuperation") s = recovery(ctx);
   else {
