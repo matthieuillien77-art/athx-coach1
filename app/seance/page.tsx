@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatLong } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
@@ -60,11 +61,10 @@ export default function SeancePage() {
   return (
     <>
       <TopBar />
-      <div className="eyebrow">{date === today ? "Séance du jour" : "Séance"}</div>
-      <h1 className="display" style={{ marginTop: 6 }}>{formatLong(date)}</h1>
+      <h1 className="display" style={{ marginTop: 20 }}>{formatLong(date)}</h1>
       {plan.block && (
-        <p className="muted" style={{ margin: "6px 0 16px", fontSize: 14 }}>
-          {plan.block.name} · semaine {plan.week}/{blockWeeks(plan.block)}
+        <p className="muted" style={{ margin: "8px 0 20px" }}>
+          {plan.block.name}, semaine {plan.week} sur {blockWeeks(plan.block)}{date === today ? ", aujourd'hui" : ""}
         </p>
       )}
       {!plan.block && <div style={{ height: 16 }} />}
@@ -102,10 +102,10 @@ export default function SeancePage() {
       {training && total > 0 && !logged && !plan.skipped && (
         <div className="launch-row">
           <button className="btn primary" onClick={() => setFocus(true)}>
-            <IconFocus size={20} /> Lancer cette séance
+            <IconFocus size={20} /> Lancer la séance
           </button>
-          <button className={`btn ${alt ? "on" : ""}`} onClick={() => { setAlt((v) => !v); setCoach(null); }}>
-            Lancer une autre
+          <button className="btn link" aria-expanded={alt} onClick={() => { setAlt((v) => !v); setCoach(null); }}>
+            {alt ? "Garder la séance prévue" : "Faire une autre séance à la place"}
           </button>
         </div>
       )}
@@ -160,18 +160,14 @@ export default function SeancePage() {
               Terminer la séance
             </button>
           )}
-          <div className="grid2" style={{ marginTop: 8 }}>
-            <button className="btn small" onClick={() => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Dicter au coach</button>
-            <button className="btn small" onClick={() => setSheet(true)}>Saisie détaillée</button>
-          </div>
-          <button className="btn ghost block small" style={{ marginTop: 8 }} onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-            Une question au coach
-          </button>
-          {!logged && (
-            <button className="btn ghost block small strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)}>
-              Écrire sur Strava
-            </button>
-          )}
+          <h2 className="display after-title">Pendant ou après la séance</h2>
+          <ul className="row-list">
+            <li><button onClick={() => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Dicter ta séance au coach<span>à la voix</span></button></li>
+            <li><Link href={`/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}`}>Ajouter une photo<span>écran du rameur, tableau</span></Link></li>
+            <li><button onClick={() => setSheet(true)}>Saisir les séries à la main</button></li>
+            <li><button onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Poser une question au coach</button></li>
+            {!logged && <li><button onClick={() => setWrite(true)}>Écrire sur Strava</button></li>}
+          </ul>
         </div>
       )}
       </>}

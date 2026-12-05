@@ -110,7 +110,7 @@ export default function LiveSession({
               <li key={si}><span>{sec.title}</span><span className="faint">{sec.items.length} exo{sec.items.length > 1 ? "s" : ""}</span></li>
             ))}
           </ul>
-          <span className="session-reveal-go">Découvrir la séance <span aria-hidden>▾</span></span>
+          <span className="session-reveal-go">Voir les exercices <span aria-hidden>▾</span></span>
         </button>
       )}
       {expanded && !started && (

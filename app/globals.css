@@ -1521,3 +1521,56 @@ html.lenis, html.lenis body { height: auto; }
   border-radius: 0; padding: 10px 0; width: 100%; justify-content: flex-start; min-height: 56px;
 }
 .strava-btn:hover .strava-txt b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Séance (carnet) ─────────────────────────────────────────────── */
+.launch-row { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 20px; }
+.launch-row .btn.primary { width: 100%; min-height: 54px; }
+.launch-row .btn.on { border: 0; background: none; color: var(--accent); }
+.missed { background: transparent !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 0 !important; margin: 0 0 20px !important; }
+.missed-actions { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.missed-actions .btn { border: 0; background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 600; }
+.missed-actions .btn.on { text-decoration: underline; text-underline-offset: 4px; }
+.session-head, .session .session-head { background: none !important; }
+.session-reveal { padding: 8px 0 12px; }
+.session-reveal-go { background: transparent !important; border: 1px solid var(--line) !important; color: var(--accent) !important; border-radius: 10px; font-weight: 600; }
+.after-title { margin-top: 40px; margin-bottom: 4px; }
+.row-list { list-style: none; margin: 0; padding: 0; }
+.row-list li { border-top: 1px solid var(--line); }
+.row-list li:last-child { border-bottom: 1px solid var(--line); }
+.row-list a, .row-list button {
+  display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0;
+  background: none; border: 0; color: var(--text); font: inherit; font-weight: 550; text-align: left; cursor: pointer;
+}
+.row-list a:hover, .row-list button:hover { color: var(--accent); }
+.row-list span { color: var(--faint); font-weight: 400; font-size: 14px; }
+.coach-inline { padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+
+/* ── Coach ───────────────────────────────────────────────────────── */
+.coach-form { border-top: 0; padding-top: 8px; }
+
+/* ── Progrès : plus de tuiles teintées ; des colonnes séparées par un filet ── */
+.p-tabs { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.p-tab { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 14px 12px 14px 0 !important; opacity: .7; }
+.p-tab + .p-tab { border-left: 1px solid var(--line) !important; padding-left: 14px !important; }
+.p-tab.on { opacity: 1; box-shadow: inset 0 -3px 0 var(--accent) !important; }
+.p-tab .eyebrow { color: var(--muted); }
+.p-tab.on .eyebrow { color: var(--text); font-weight: 600; }
+.rm-grid { gap: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.rm-tile { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none; padding: 12px 10px 12px 0 !important; }
+.rm-tile + .rm-tile { border-left: 1px solid var(--line) !important; padding-left: 12px !important; }
+.rm-tile.on { box-shadow: inset 0 -3px 0 var(--accent) !important; }
+.rm-name { color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.rm-detail, .rm-recap, .rm-table span { background: none; border-radius: 0; }
+.lift-card { background: none !important; border-left: 0 !important; }
+.lift-card .goalbar b { background: var(--accent); }
+/* Plus de petit libellé au-dessus des titres de page (les liens « ‹ Progrès » restent) */
+.eyebrow:not(.back):has(+ h1.display), .eyebrow:not(.back):has(+ * > h1.display) { display: none; }
+.rm-name { text-transform: none; }
+
+/* ── Mode focus : le chrono en grand, sans boîte teintée (direction B, couleurs A) ── */
+.wtimer, .wtimer.work, .wtimer.rest, .wtimer.pre, .wtimer.done { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0 6px; }
+.focus .wtimer-num { font-size: clamp(88px, 30vw, 132px); line-height: .9; font-stretch: 62%; font-weight: 780; color: var(--accent); letter-spacing: -0.01em; }
+.wtimer.rest .wtimer-num { color: var(--ocean-text); }
+.wtimer.pre .wtimer-num { color: var(--gold); }
+.focus .btn.primary { background: var(--accent-fill); }
+.focus-name { font-stretch: 80%; font-weight: 720; letter-spacing: -0.015em; }

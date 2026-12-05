@@ -53,7 +53,7 @@ export default function DayOptions({ data, date, today }: { data: AppData; date:
     <>
       {banner}
       <div className="dayopt-row">
-        <button className={`btn small ${panel === "modify" ? "on" : ""}`} aria-expanded={panel === "modify"} onClick={() => setPanel(panel === "modify" ? null : "modify")}>✎ Modifier</button>
+        <button className={`btn small ${panel === "modify" ? "on" : ""}`} aria-expanded={panel === "modify"} onClick={() => setPanel(panel === "modify" ? null : "modify")}>Modifier la séance</button>
         <button className={`btn small ${panel === "skip" ? "on" : ""}`} aria-expanded={panel === "skip"} onClick={() => setPanel(panel === "skip" ? null : "skip")}>Reporter ou sauter</button>
       </div>
       {panel === "modify" && <ModifyPanel date={date} title={plan.title} durationMin={plan.durationMin} onClose={() => setPanel(null)} />}
@@ -198,7 +198,7 @@ export function MissedYesterday({ data, today }: { data: AppData; today: string 
   return (
     <div className="missed" style={{ ["--k" as string]: kindColor(s.kind) }}>
       <div className="missed-head">
-        <span className="eyebrow">Hier · pas notée</span>
+        <span className="eyebrow">Séance d&apos;hier, pas notée</span>
         <b>{s.title}</b>
       </div>
       <div className="missed-actions">
