@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>σθένος · Proposition A, le carnet</title>
+<meta name="theme-color" content="#f4f7fc">
+<link rel="icon" href="vendor/icon-192.png">
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+/* Proposition A : « le carnet ».
+   Clair et calme, piloté par la typographie. Un seul moment fort : le compte à rebours de Paris
+   et la règle de la saison. Pas de cartes : des lignes, de l'air, des filets là où il y a un tableau. */
+:root {
+  --sapphire: #0042ac;
+  --ocean: #00d3fb;
+  --jade: #83fd80;
+  --navy: #04122b;
+
+  --bg: #f4f7fc;
+  --paper: #ffffff;
+  --ink: #0a1631;
+  --ink-2: #34466e;
+  --ink-3: #55688f;
+  --rule: #d3ddef;
+  --ocean-text: #00739a;
+  --warn: #8a6100;
+  --focus: #0042ac;
+
+  --display: "Archivo Variable", "Inter Variable", system-ui, sans-serif;
+  --body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --logo: "Noto Serif Display Variable", Georgia, serif;
+
+  --nav-h: 64px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #050d1f; --paper: #0b1a36; --ink: #eef4ff; --ink-2: #b8c8e6; --ink-3: #8fa3c9;
+    --rule: #1f3768; --ocean-text: #00d3fb; --warn: #e0b54a; --focus: #00d3fb;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 1rem/1.55 var(--body);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--paper); padding: .75rem 1rem; z-index: 50; }
+.skip:focus { top: 1rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.page { max-width: 36rem; margin: 0 auto; padding: 0 1.25rem calc(var(--nav-h) + 3rem + env(safe-area-inset-bottom)); }
+
+/* En-tête : le logo tel quel, rien d'autre que l'accès au profil */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0 0; }
+.brand { display: flex; align-items: center; gap: .625rem; text-decoration: none; }
+.brand img { width: 34px; height: 34px; border-radius: 9px; }
+.brand span { font: 600 1.5rem/1 var(--logo); letter-spacing: .01em; }
+.icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer;
+}
+
+/* Typo */
+h1, h2, h3 { font-family: var(--display); color: var(--ink); margin: 0; font-weight: 640; }
+h1 { font-size: clamp(2.375rem, 9vw, 3.25rem); line-height: 1.02; letter-spacing: -.025em; font-stretch: 92%; }
+h2 { font-size: 1.375rem; line-height: 1.2; letter-spacing: -.01em; }
+.num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+/* Aujourd'hui */
+.today { padding-top: 2.75rem; }
+.today .when { margin: 0 0 .5rem; color: var(--ink-2); font-size: 1rem; }
+.today .work { margin: 1.25rem 0 0; font-size: 1.1875rem; line-height: 1.5; max-width: 30ch; }
+.today .why { margin: .75rem 0 0; color: var(--ink-2); max-width: 40ch; }
+.facts { display: grid; grid-template-columns: auto auto 1fr; gap: 0 1.75rem; margin: 1.75rem 0 0; }
+.facts div { display: flex; flex-direction: column-reverse; }
+.facts dt { color: var(--ink-3); font-size: .875rem; }
+.facts dd { margin: 0; font: 600 1.25rem/1.3 var(--display); font-variant-numeric: tabular-nums; }
+.todo { font: 500 .9375rem/1.3 var(--body) !important; color: var(--warn); }
+
+.actions { margin-top: 2rem; display: grid; gap: .5rem; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 52px; padding: 0 1.25rem; border-radius: 10px; border: 0; cursor: pointer;
+  font: 600 1.0625rem/1 var(--body); text-decoration: none;
+  transition: background-color .15s ease, transform .1s ease;
+}
+.btn:active { transform: scale(.985); }
+.btn-primary { background: var(--sapphire); color: #fff; }
+.btn-primary:hover { background: #00368e; }
+.btn-quiet { background: transparent; color: var(--sapphire); padding: 0 .25rem; justify-content: flex-start; min-height: 44px; font-weight: 550; }
+@media (prefers-color-scheme: dark) { .btn-quiet { color: var(--ocean); } }
+.btn-quiet:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Séance d'hier non notée : une phrase, trois réponses */
+.pending { margin-top: 2.5rem; padding: 1rem 0 0; border-top: 1px solid var(--rule); }
+.pending p { margin: 0; }
+.pending .choices { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .25rem; }
+
+/* La semaine : un vrai tableau, ligne par jour */
+.week { margin-top: 4.5rem; }
+.week h2 { margin-bottom: .75rem; }
+.days { list-style: none; margin: 0; padding: 0; }
+.days li { border-top: 1px solid var(--rule); }
+.days li:last-child { border-bottom: 1px solid var(--rule); }
+.days a {
+  display: grid; grid-template-columns: 3.25rem 1fr auto; align-items: baseline; gap: .75rem;
+  padding: .875rem 0; text-decoration: none; min-height: 52px;
+}
+.days a:hover .t { text-decoration: underline; text-underline-offset: 3px; }
+.days .d { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.days .t { font-weight: 500; }
+.days .t small { display: block; color: var(--ink-3); font-size: .875rem; font-weight: 400; }
+.days .m { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.days .kind { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: .5rem; vertical-align: .15em; background: var(--k); }
+.days .is-today .d, .days .is-today .t { color: var(--sapphire); }
+@media (prefers-color-scheme: dark) { .days .is-today .d, .days .is-today .t { color: var(--ocean); } }
+.days .is-today .d { font-weight: 600; }
+
+/* Le moment fort : Paris dans 71 jours, et où tu en es dans la saison */
+.season { margin-top: 5.5rem; }
+.count { display: flex; align-items: flex-end; gap: .875rem; }
+.count .big {
+  font: 760 clamp(7rem, 34vw, 10.5rem)/.78 var(--display); font-stretch: 68%;
+  letter-spacing: -.035em; color: var(--sapphire); font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) { .count .big { color: var(--ocean); } }
+.count p { margin: 0 0 .25rem; font-size: 1.125rem; line-height: 1.35; }
+.count p strong { font-family: var(--display); font-weight: 640; font-size: 1.375rem; display: block; }
+.ruler { margin-top: 2.25rem; position: relative; }
+.ruler svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ruler .seg { fill: var(--rule); }
+.ruler .seg.done { fill: var(--sapphire); }
+@media (prefers-color-scheme: dark) { .ruler .seg.done { fill: var(--ocean); } }
+.ruler .comp { fill: var(--ink); }
+.ruler .lab { font: 500 12.5px var(--body); fill: var(--ink-2); }
+.ruler .lab.strong { fill: var(--ink); font-weight: 600; }
+.ruler .now line { stroke: var(--ink); stroke-width: 1.5; }
+.season .note { margin: 1.75rem 0 0; color: var(--ink-2); max-width: 38ch; }
+
+/* Strava, en une phrase */
+.strava { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.strava p { margin: 0; color: var(--ink-2); }
+
+/* Le verset reste, en bas, sans prendre la place de la séance */
+.verse { margin: 4rem 0 0; color: var(--ink-2); font-style: italic; max-width: 34ch; }
+.verse cite { display: block; margin-top: .5rem; font-style: normal; font-size: .875rem; color: var(--ink-3); }
+
+/* Écran séance */
+.s-head { padding-top: 2.75rem; }
+.s-head .when { margin: 0 0 .5rem; color: var(--ink-2); }
+.rounds { list-style: none; margin: 2.25rem 0 0; padding: 0; counter-reset: r; }
+.rounds > li { padding: 1.25rem 0; border-top: 1px solid var(--rule); }
+.rounds > li:last-child { border-bottom: 1px solid var(--rule); }
+.rounds h3 { font-size: 1.125rem; display: flex; justify-content: space-between; align-items: baseline; }
+.rounds h3 span { font: 400 .9375rem var(--body); color: var(--ink-3); }
+.steps { list-style: none; margin: .625rem 0 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: .875rem; min-height: 48px; }
+.check {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink-3);
+  background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--navy);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.check svg { opacity: 0; transition: opacity .15s ease; }
+.check[aria-pressed="true"] { background: var(--jade); border-color: var(--jade); }
+.check[aria-pressed="true"] svg { opacity: 1; }
+.steps .rest { color: var(--ink-3); padding-left: calc(28px + .875rem); min-height: 36px; }
+.more { margin-top: 3rem; }
+.more h2 { font-size: 1.125rem; margin-bottom: .25rem; }
+.more ul { list-style: none; margin: 0 0 2rem; padding: 0; }
+.more a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-top: 1px solid var(--rule); text-decoration: none; }
+.more li:last-child a { border-bottom: 1px solid var(--rule); }
+.more a span { color: var(--ink-3); font-size: .9375rem; }
+.sticky-go {
+  position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .75rem);
+  margin-top: 2rem; z-index: 5;
+}
+.sticky-go .btn { width: 100%; box-shadow: 0 6px 20px rgba(0, 40, 110, .18); }
+
+/* Navigation : cinq entrées égales, l'actif en saphir, pas de bulle flottante */
+.nav {
+  position: fixed; inset: auto 0 0 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom);
+}
+.nav ul { list-style: none; margin: 0 auto; padding: 0; max-width: 36rem; display: grid; grid-template-columns: repeat(5, 1fr); }
+.nav a {
+  height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  text-decoration: none; color: var(--ink-3); font-size: .75rem; font-weight: 500;
+}
+.nav a[aria-current="page"] { color: var(--sapphire); font-weight: 650; }
+@media (prefers-color-scheme: dark) { .nav a[aria-current="page"] { color: var(--ocean); } }
+
+[hidden] { display: none !important; }
+.stub { padding-top: 3rem; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+
+<div class="page">
+  <header class="top">
+    <a class="brand" href="#accueil" aria-label="σθένος, accueil">
+      <img src="vendor/icon-192.png" alt="" width="34" height="34">
+      <span aria-hidden="true">σθένος</span>
+    </a>
+    <a class="icon-btn" href="#profil" aria-label="Profil et réglages">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </a>
+  </header>
+
+  <main id="main">
+    <!-- ACCUEIL -->
+    <div data-view="accueil">
+      <section class="today" aria-labelledby="t-today">
+        <p class="when">Samedi 5 décembre, aujourd'hui</p>
+        <h1 id="t-today">Brick course + ski</h1>
+        <p class="work">Trois tours : 1 km à ton allure 3 km, puis 1000 m de SkiErg. Trois minutes de récup entre les tours.</p>
+        <p class="why">Le but : skier proprement avec le cardio déjà haut, comme à la sortie d'un run en compétition.</p>
+        <dl class="facts">
+          <div><dt>durée</dt><dd>75 min</dd></div>
+          <div><dt>accumulation</dt><dd>sem. 3 / 5</dd></div>
+          <div><dt>ton allure 3 km</dt><dd class="todo">[À COMPLÉTER]</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="btn btn-primary" href="#seance">Lancer la séance</a>
+          <a class="btn btn-quiet" href="#seance">Voir les trois tours en détail</a>
+        </div>
+        <div class="pending" role="group" aria-labelledby="t-pending">
+          <p id="t-pending">Hier, <strong>Force postérieure + metcon</strong> n'a pas été notée.</p>
+          <div class="choices">
+            <button class="btn btn-quiet" type="button">Je l'ai faite</button>
+            <button class="btn btn-quiet" type="button">Je ne l'ai pas faite</button>
+            <button class="btn btn-quiet" type="button">La faire aujourd'hui</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="week" aria-labelledby="t-week">
+        <h2 id="t-week">Les sept prochains jours</h2>
+        <ol class="days">
+          <li class="is-today"><a href="#seance"><span class="d">sam 5</span><span class="t"><i class="kind" style="--k:#2f80ed" aria-hidden="true"></i>Brick course + ski</span><span class="m">75 min</span></a></li>
+          <li><a href="#seance"><span class="d">dim 6</span><span class="t"><i class="kind" style="--k:#2ec4b6" aria-hidden="true"></i>Récupération active<small>marche ou vélo, mobilité</small></span><span class="m">35 min</span></a></li>
+          <li><a href="#seance"><span class="d">lun 7</span><span class="t"><i class="kind" style="--k:#ec5fa8" aria-hidden="true"></i>Foot à 7<small>2 × 30 min</small></span><span class="m">75 min</span></a></li>
+          <li><a href="#seance"><span class="d">mar 8</span><span class="t"><i class="kind" style="--k:#e5533d" aria-hidden="true"></i>Force bas du corps<small>back squat 6 × 4 à 80 %</small></span><span class="m">70 min</span></a></li>
+          <li><a href="#seance"><span class="d">mer 9</span><span class="t"><i class="kind" style="--k:#2f80ed" aria-hidden="true"></i>Endurance intervalles<small>6 × 1 km au seuil</small></span><span class="m">60 min</span></a></li>
+          <li><a href="#seance"><span class="d">jeu 10</span><span class="t"><i class="kind" style="--k:#9b51e0" aria-hidden="true"></i>Test split jerk 1RM</span><span class="m">60 min</span></a></li>
+          <li><a href="#seance"><span class="d">ven 11</span><span class="t"><i class="kind" style="--k:#f2994a" aria-hidden="true"></i>Force postérieure + metcon<small>deadlift 4 × 4 à 145 kg</small></span><span class="m">70 min</span></a></li>
+        </ol>
+      </section>
+
+      <section class="season" aria-labelledby="t-season">
+        <h2 id="t-season" class="vh">Où tu en es dans la saison</h2>
+        <div class="count">
+          <span class="big" aria-hidden="true">71</span>
+          <p><strong>jours avant Paris duo</strong>le dimanche 14 février</p>
+        </div>
+        <p class="vh">Il reste 71 jours avant Paris duo, le 14 février, et 154 jours avant Madrid, le 8 mai.</p>
+        <div class="ruler" aria-hidden="true">
+          <svg id="ruler" viewBox="0 0 400 74" preserveAspectRatio="none"></svg>
+        </div>
+        <p class="note">Tu as fait 23 % de la saison. L'accumulation se termine le 20 décembre ; l'intensification commence le lendemain, avec la force entre 82,5 et 92,5 %. Madrid est dans 154 jours.</p>
+      </section>
+
+      <section class="strava" aria-labelledby="t-strava">
+        <h2 id="t-strava" class="vh">Strava</h2>
+        <p>Strava n'est pas connecté : tes sorties de course et tes matchs ne remontent pas dans le journal.</p>
+        <a class="btn btn-quiet" href="#reglages">Connecter Strava</a>
+      </section>
+
+      <blockquote class="verse">
+        « Ceux qui se confient en l'Éternel renouvellent leur force. Ils prennent le vol comme les aigles ; ils courent, et ne se lassent point. »
+        <cite>Ésaïe 40:31, Louis Segond 1910</cite>
+      </blockquote>
+    </div>
+
+    <!-- SÉANCE -->
+    <div data-view="seance" hidden>
+      <section class="s-head" aria-labelledby="t-s">
+        <p class="when">Samedi 5 décembre, 75 min</p>
+        <h1 id="t-s">Brick course + ski</h1>
+        <p class="work" style="margin:1rem 0 0;max-width:34ch">Coche chaque morceau quand il est fait. Le chrono démarre avec « Lancer la séance ».</p>
+      </section>
+      <ol class="rounds" id="rounds"></ol>
+      <div class="sticky-go"><button class="btn btn-primary" type="button">Lancer la séance</button></div>
+      <div class="more">
+        <h2>Après la séance</h2>
+        <ul>
+          <li><a href="#coach">Dicter ta séance au coach <span>à la voix</span></a></li>
+          <li><a href="#journal">Saisir les temps à la main <span>tour par tour</span></a></li>
+          <li><a href="#strava">Envoyer sur Strava</a></li>
+        </ul>
+        <h2>Changer le programme</h2>
+        <ul>
+          <li><a href="#reporter">Reporter à demain <span>dimanche devient le brick</span></a></li>
+          <li><a href="#autre">Faire une autre séance</a></li>
+          <li><a href="#coach">Poser une question au coach</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div data-view="autre" hidden><p class="stub">Cet écran n'est pas maquetté dans cette proposition. Les écrans Accueil et Séance montrent la direction.</p></div>
+  </main>
+</div>
+
+<nav class="nav" aria-label="Navigation principale">
+  <ul>
+    <li><a href="#accueil" data-tab="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a></li>
+    <li><a href="#programme" data-tab="programme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Programme</a></li>
+    <li><a href="#seance" data-tab="seance"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11M4 9v6M20 9v6M2 11v2M22 11v2"/></svg>Séance</a></li>
+    <li><a href="#progres" data-tab="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progrès</a></li>
+    <li><a href="#journal" data-tab="journal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Journal</a></li>
+  </ul>
+</nav>
+
+<script src="vendor/gsap.min.js"></script>
+<script>
+/* Données réelles du programme (lib/program.ts), saison du 19 oct. 2026 au 9 mai 2027. */
+const BLOCKS = [
+  ["Reprise", 28], ["Accumulation", 35], ["Intensification", 35], ["Spécifique", 14], ["Affûtage", 7, "Paris"],
+  ["Récup", 14], ["Accumulation 2", 28], ["Intensification", 21], ["Spécifique", 14], ["Affûtage", 7, "Madrid"],
+];
+const TOTAL = BLOCKS.reduce((s, b) => s + b[1], 0); // 203 jours
+const TODAY = 47;                                     // 5 décembre = jour 47 → 23 %
+
+function drawRuler() {
+  const svg = document.getElementById("ruler"), W = 400, gap = 2;
+  const ns = "http://www.w3.org/2000/svg";
+  const el = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  let x = 0, day = 0;
+  BLOCKS.forEach(([name, d, comp]) => {
+    const w = (d / TOTAL) * W;
+    const doneW = Math.max(0, Math.min(d, TODAY - day)) / d * (w - gap);
+    svg.append(el("rect", { class: "seg", x, y: 26, width: w - gap, height: 10, rx: 1 }));
+    if (doneW > 0) svg.append(el("rect", { class: "seg done", x, y: 26, width: doneW, height: 10, rx: 1, "data-fill": doneW }));
+    if (comp) {
+      const cx = x + w - gap;
+      svg.append(el("rect", { class: "comp", x: cx - 1, y: 18, width: 2, height: 26 }));
+      const t = el("text", { class: "lab strong", x: cx, y: 60, "text-anchor": "end" });
+      t.textContent = comp === "Paris" ? "Paris, 14 févr." : "Madrid, 8 mai";
+      svg.append(t);
+    }
+    x += w; day += d;
+  });
+  const nx = (TODAY / TOTAL) * W;
+  const g = el("g", { class: "now" });
+  g.append(el("line", { x1: nx, x2: nx, y1: 12, y2: 44 }));
+  const t = el("text", { class: "lab", x: nx, y: 8, "text-anchor": "middle" });
+  t.textContent = "aujourd'hui";
+  g.append(t);
+  svg.append(g);
+  const s = el("text", { class: "lab", x: 0, y: 60 }); s.textContent = "19 oct."; svg.append(s);
+  return { fills: svg.querySelectorAll(".seg.done"), now: g };
+}
+
+const ruler = drawRuler();
+
+/* Le seul mouvement de la page : la règle se remplit jusqu'à aujourd'hui quand elle entre à l'écran. */
+const mm = gsap.matchMedia();
+mm.add("(prefers-reduced-motion: no-preference)", () => {
+  ruler.fills.forEach((r) => gsap.set(r, { attr: { width: 0 } }));
+  gsap.set(ruler.now, { autoAlpha: 0 });
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+    ruler.fills.forEach((r) => tl.to(r, { attr: { width: +r.dataset.fill }, duration: 0.45 }, ">-0.05"));
+    tl.to(ruler.now, { autoAlpha: 1, duration: 0.3 });
+  }, { threshold: 0.6 });
+  io.observe(document.getElementById("ruler"));
+  return () => io.disconnect();
+});
+
+/* Écran séance : trois tours, une vraie séquence */
+const rounds = document.getElementById("rounds");
+const tick = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+for (let i = 1; i <= 3; i++) {
+  rounds.insertAdjacentHTML("beforeend", `
+    <li><h3>Tour ${i}</h3>
+      <ul class="steps">
+        <li><button class="check" type="button" aria-pressed="false" aria-label="Tour ${i}, course faite">${tick}</button>1 km de course à allure 3 km</li>
+        <li><button class="check" type="button" aria-pressed="false" aria-label="Tour ${i}, SkiErg fait">${tick}</button>1000 m de SkiErg</li>
+        ${i < 3 ? '<li class="rest">puis 3 min de récup</li>' : ""}
+      </ul></li>`);
+}
+rounds.addEventListener("click", (e) => {
+  const b = e.target.closest(".check"); if (!b) return;
+  b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+});
+
+/* Navigation entre les deux écrans maquettés */
+function show() {
+  const h = location.hash.slice(1) || "accueil";
+  const v = ["accueil", "seance"].includes(h) ? h : (["programme", "progres", "journal"].includes(h) ? "autre" : null);
+  if (!v) return;
+  document.querySelectorAll("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== v));
+  document.querySelectorAll("[data-tab]").forEach((a) => { if (a.dataset.tab === h) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", show);
+show();
+</script>
+</body>
+</html>

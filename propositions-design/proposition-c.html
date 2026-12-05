@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>σθένος · Proposition C, le relief de la saison</title>
+<meta name="theme-color" content="#f6f8fc">
+<link rel="icon" href="vendor/icon-192.png">
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+/* Proposition C : « le relief ».
+   La saison entière dessinée en 3D : un relief dont la hauteur suit le volume prévu par chaque bloc,
+   saphir pour ce qui est fait, bleu pâle pour ce qui vient. On le survole en faisant défiler l'accueil,
+   jusqu'à aujourd'hui. Le reste est éditorial : la serif du logo pour les titres, beaucoup d'air. */
+:root {
+  --sapphire: #0042ac;
+  --ocean: #00d3fb;
+  --jade: #83fd80;
+  --navy: #04122b;
+
+  --bg: #f6f8fc;
+  --ink: #0a1631;
+  --ink-2: #34466e;
+  --ink-3: #55688f;
+  --rule: #d3ddef;
+
+  --serif: "Noto Serif Display Variable", Georgia, serif;
+  --display: "Archivo Variable", "Inter Variable", system-ui, sans-serif;
+  --body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --nav-h: 64px;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--sapphire); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: #fff; padding: .75rem 1rem; z-index: 50; }
+.skip:focus { top: 1rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+.wrap { max-width: 36rem; margin: 0 auto; padding: 0 1.25rem; }
+
+.top { position: absolute; inset: 0 0 auto 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; padding: .875rem 1.25rem; max-width: 36rem; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: .625rem; text-decoration: none; }
+.brand img { width: 32px; height: 32px; border-radius: 8px; }
+.brand span { font: 600 1.375rem/1 var(--serif); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); background: rgba(255,255,255,.7); text-decoration: none; }
+
+/* Le relief : une scène collante sur 180 % d'écran ; le défilement déplace la caméra jusqu'à aujourd'hui */
+.relief { position: relative; height: 185svh; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.scene { position: absolute; left: 0; right: 0; top: 40%; bottom: 0; }
+.scene canvas, .scene svg.fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tags { position: absolute; inset: 0; pointer-events: none; }
+.tag { position: absolute; transform: translate(-50%, -100%); font: 600 .8125rem/1.2 var(--body); color: var(--ink); white-space: nowrap; padding-bottom: 6px; }
+.tag.now { color: var(--navy); background: var(--jade); padding: .25rem .5rem; border-radius: 4px; transform: translate(-50%, calc(-100% - 8px)); }
+.hero-copy { position: absolute; left: 0; right: 0; top: 5.25rem; z-index: 3; }
+.hero-copy .when { margin: 0; color: var(--ink-2); }
+.hero-copy h1 { font: 600 clamp(2.125rem, 9vw, 3rem)/1.06 var(--serif); letter-spacing: -.01em; margin: .5rem 0 0; max-width: 15ch; }
+.hero-copy .key { margin: 1rem 0 0; color: var(--ink-2); max-width: 32ch; font-size: .9375rem; }
+.hero-end { position: absolute; left: 0; right: 0; top: 6rem; z-index: 3; opacity: 0; visibility: hidden; }
+.hero-end p { margin: 0; font: 600 1.75rem/1.2 var(--serif); max-width: 16ch; }
+.hero-end span { display: block; margin-top: .5rem; font: 400 .9375rem/1.5 var(--body); color: var(--ink-2); max-width: 32ch; }
+.scroll-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--nav-h) + 1.25rem + env(safe-area-inset-bottom)); z-index: 3; color: var(--ink-3); font-size: .875rem; }
+
+/* Aujourd'hui */
+main > section { position: relative; z-index: 2; background: var(--bg); }
+.today { padding: 3.5rem 0 0; }
+.today h2 { font: 600 2rem/1.1 var(--serif); margin: 0; }
+.today .lead { margin: .75rem 0 0; color: var(--ink-2); max-width: 36ch; }
+.formula { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 1.25rem; margin: 2.25rem 0 0; }
+.formula .x { font: 700 5rem/.8 var(--display); font-stretch: 70%; color: var(--sapphire); font-variant-numeric: tabular-nums; }
+.formula ul { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--sapphire); }
+.formula li { font-size: 1.125rem; line-height: 1.5; }
+.formula li.r { color: var(--ink-3); font-size: .9375rem; margin-top: .25rem; }
+.meta { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 1.75rem 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .9375rem; }
+.meta b { color: var(--ink); font-weight: 600; }
+.todo { color: #8a6100; font-weight: 600; }
+.btns { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-top: 2rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 1.5rem; border-radius: 999px; border: 0; cursor: pointer; text-decoration: none; font: 600 1.0625rem/1 var(--body); transition: background-color .15s ease, transform .1s ease; }
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--sapphire); color: #fff; }
+.btn-primary:hover { background: #00368e; }
+.link { color: var(--sapphire); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 4px; }
+.link:hover { text-decoration-thickness: 2px; }
+
+.yesterday { margin-top: 3rem; padding: 1.25rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.yesterday p { margin: 0; }
+.yesterday .btns { margin-top: .5rem; gap: 0 1.25rem; }
+
+.next { padding: 4.5rem 0 0; }
+.next h2, .s-more h2 { font: 600 1.5rem/1.2 var(--serif); margin: 0 0 1rem; }
+.next dl { margin: 0; }
+.next div { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; padding: .875rem 0; border-top: 1px solid var(--rule); }
+.next dt { color: var(--ink-3); font-size: .9375rem; }
+.next dd { margin: 0; }
+.next dd span { display: block; color: var(--ink-3); font-size: .9375rem; }
+.next .all { margin-top: .5rem; }
+
+.strava { padding: 3.5rem 0 0; color: var(--ink-2); }
+.strava p { margin: 0; }
+.verse { padding: 4.5rem 0 calc(var(--nav-h) + 4rem); }
+.verse blockquote { margin: 0; font: italic 500 1.375rem/1.45 var(--serif); color: var(--ink); max-width: 26ch; }
+.verse cite { display: block; margin-top: .75rem; font: normal 400 .875rem var(--body); color: var(--ink-3); }
+
+/* Écran séance */
+.s-head { padding: 5.5rem 0 0; }
+.s-head p { margin: 0; color: var(--ink-2); }
+.s-head h1 { font: 600 2.5rem/1.05 var(--serif); margin: .5rem 0 0; }
+.tours { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+.tours > li { display: grid; grid-template-columns: 3rem 1fr; gap: 0 1rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+.tours > li:last-child { border-bottom: 1px solid var(--rule); }
+.tours .n { font: 700 2.5rem/1 var(--display); font-stretch: 70%; color: var(--sapphire); }
+.tours label { display: flex; align-items: center; gap: .75rem; min-height: 44px; cursor: pointer; }
+.tours input { width: 22px; height: 22px; accent-color: var(--sapphire); margin: 0; }
+.tours .r { color: var(--ink-3); font-size: .9375rem; min-height: 32px; display: flex; align-items: center; }
+.s-go { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .75rem); margin-top: 2rem; z-index: 5; }
+.s-go .btn { width: 100%; box-shadow: 0 8px 24px rgba(0, 66, 172, .22); }
+.s-more { padding: 3rem 0 calc(var(--nav-h) + 3rem); }
+.s-more ul { list-style: none; margin: 0; padding: 0; }
+.s-more li { border-top: 1px solid var(--rule); }
+.s-more li:last-child { border-bottom: 1px solid var(--rule); }
+.s-more a { display: flex; align-items: center; min-height: 52px; text-decoration: none; }
+.s-more a:hover { color: var(--sapphire); }
+
+.nav { position: fixed; inset: auto 0 0 0; z-index: 20; background: rgba(246, 248, 252, .93); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+.nav ul { list-style: none; margin: 0 auto; padding: 0; max-width: 36rem; display: grid; grid-template-columns: repeat(5, 1fr); }
+.nav a { height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: var(--ink-3); font-size: .75rem; font-weight: 500; }
+.nav a[aria-current="page"] { color: var(--sapphire); font-weight: 650; }
+.stub { padding: 6rem 1.25rem; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .relief { height: auto; }
+  .stage { position: relative; height: 78svh; }
+  .scroll-hint { display: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <a class="brand" href="#accueil" aria-label="σθένος, accueil"><img src="vendor/icon-192.png" alt="" width="32" height="32"><span aria-hidden="true">σθένος</span></a>
+  <a class="icon-btn" href="#profil" aria-label="Profil et réglages"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
+</header>
+
+<main id="main">
+  <!-- ACCUEIL -->
+  <div data-view="accueil">
+    <div class="relief" id="relief">
+      <div class="stage" id="stage">
+        <div class="hero-copy wrap">
+          <p class="when">Samedi 5 décembre</p>
+          <h1>Semaine 3 d'accumulation. Paris duo dans 71 jours.</h1>
+          <p class="key">Le relief suit le volume prévu bloc par bloc, du 19 octobre à Madrid. C'est un schéma du programme, pas une mesure.</p>
+        </div>
+        <div class="scene" id="scene">
+        <div class="tags" id="tags" aria-hidden="true">
+          <span class="tag now" data-at="47">Aujourd'hui</span>
+          <span class="tag" data-at="119">Paris, 14 févr.</span>
+          <span class="tag" data-at="202">Madrid, 8 mai</span>
+        </div>
+        </div>
+        <div class="hero-end wrap" aria-hidden="true"><p>Tu as fait 23 % de la saison.</p><span>L'accumulation se termine le 20 décembre. Ensuite, cinq semaines d'intensification : plus lourd, moins long.</span></div>
+        <p class="scroll-hint wrap" aria-hidden="true">Fais défiler pour descendre jusqu'à aujourd'hui</p>
+      </div>
+    </div>
+
+    <section class="today" aria-labelledby="t-today">
+      <div class="wrap">
+        <h2 id="t-today">Brick course + ski</h2>
+        <p class="lead">Aujourd'hui, tu apprends à skier avec le cardio déjà haut, comme à la sortie d'un run en compétition.</p>
+        <div class="formula">
+          <span class="x" aria-label="3 tours de">3×</span>
+          <ul>
+            <li>1 km à allure 3 km</li>
+            <li>1000 m de SkiErg</li>
+            <li class="r">3 min de récup entre les tours</li>
+          </ul>
+        </div>
+        <ul class="meta">
+          <li><b>75 min</b> au total</li>
+          <li>allure 3 km : <span class="todo">[À COMPLÉTER]</span></li>
+        </ul>
+        <div class="btns">
+          <a class="btn btn-primary" href="#seance">Lancer la séance</a>
+          <a class="link" href="#reporter">Reporter à demain</a>
+        </div>
+        <div class="yesterday" role="group" aria-labelledby="t-y">
+          <p id="t-y">Hier, <b>Force postérieure + metcon</b> n'a pas été notée.</p>
+          <div class="btns">
+            <button class="link" type="button" style="background:none;border:0;padding:0;font-size:1rem;cursor:pointer">Je l'ai faite</button>
+            <button class="link" type="button" style="background:none;border:0;padding:0;font-size:1rem;cursor:pointer">Pas faite</button>
+            <button class="link" type="button" style="background:none;border:0;padding:0;font-size:1rem;cursor:pointer">La faire aujourd'hui</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="next" aria-labelledby="t-next">
+      <div class="wrap">
+        <h2 id="t-next">Les trois jours suivants</h2>
+        <dl>
+          <div><dt>Dimanche</dt><dd>Récupération active<span>marche ou vélo très facile, mobilité, 35 min</span></dd></div>
+          <div><dt>Lundi</dt><dd>Foot à 7<span>2 × 30 min, ta séance d'intensité</span></dd></div>
+          <div><dt>Mardi</dt><dd>Force bas du corps<span>back squat 6 × 4 à 80 %, chipper sandbag, 70 min</span></dd></div>
+        </dl>
+        <a class="link all" href="#programme">Voir tout le programme</a>
+      </div>
+    </section>
+
+    <section class="strava" aria-labelledby="t-strava">
+      <div class="wrap">
+        <h2 id="t-strava" class="vh">Strava</h2>
+        <p>Strava n'est pas connecté, tes courses et tes matchs ne remontent pas dans le journal.</p>
+        <a class="link" href="#reglages">Connecter Strava</a>
+      </div>
+    </section>
+
+    <section class="verse" aria-label="Verset du jour">
+      <div class="wrap">
+        <blockquote>« Ils courent, et ne se lassent point, ils marchent, et ne se fatiguent point. »<cite>Ésaïe 40:31, Louis Segond 1910</cite></blockquote>
+      </div>
+    </section>
+  </div>
+
+  <!-- SÉANCE -->
+  <div data-view="seance" hidden>
+    <div class="wrap">
+      <div class="s-head"><p>Samedi 5 décembre, 75 min</p><h1>Brick course + ski</h1></div>
+      <ol class="tours">
+        <li><span class="n" aria-hidden="true">1</span><div><label><input type="checkbox"> 1 km à allure 3 km</label><label><input type="checkbox"> 1000 m de SkiErg</label><p class="r">puis 3 min de récup</p></div></li>
+        <li><span class="n" aria-hidden="true">2</span><div><label><input type="checkbox"> 1 km à allure 3 km</label><label><input type="checkbox"> 1000 m de SkiErg</label><p class="r">puis 3 min de récup</p></div></li>
+        <li><span class="n" aria-hidden="true">3</span><div><label><input type="checkbox"> 1 km à allure 3 km</label><label><input type="checkbox"> 1000 m de SkiErg</label></div></li>
+      </ol>
+      <div class="s-go"><button class="btn btn-primary" type="button">Lancer la séance</button></div>
+      <div class="s-more">
+        <h2>Après</h2>
+        <ul>
+          <li><a href="#coach">Dicter ta séance au coach</a></li>
+          <li><a href="#journal">Saisir les temps à la main</a></li>
+          <li><a href="#strava">Envoyer sur Strava</a></li>
+          <li><a href="#autre">Faire une autre séance à la place</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div data-view="autre" hidden><p class="stub wrap">Cet écran n'est pas maquetté dans cette proposition. Les écrans Accueil et Séance montrent la direction.</p></div>
+</main>
+
+<nav class="nav" aria-label="Navigation principale">
+  <ul>
+    <li><a href="#accueil" data-tab="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a></li>
+    <li><a href="#programme" data-tab="programme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Programme</a></li>
+    <li><a href="#seance" data-tab="seance"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11M4 9v6M20 9v6M2 11v2M22 11v2"/></svg>Séance</a></li>
+    <li><a href="#progres" data-tab="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progrès</a></li>
+    <li><a href="#journal" data-tab="journal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Journal</a></li>
+  </ul>
+</nav>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/three-relief.min.js"></script>
+<script>
+/* ---- Données : les blocs de lib/program.ts, en jours, et un volume relatif tiré de leur objectif ----
+   accumulation = volume haut ; intensification = volume moyen ; affûtage = volume divisé par deux ; récup = bas.
+   C'est un schéma lisible, pas une charge mesurée. */
+const BLOCKS = [
+  { d: 28, v: 0.50 },               // Reprise et tests
+  { d: 35, v: 0.92, deloadLast: 7 },// Accumulation (semaine 5 allégée)
+  { d: 35, v: 0.74, deloadLast: 7 },// Intensification
+  { d: 14, v: 0.80 },               // Spécifique Paris duo
+  { d: 7,  v: 0.42 },               // Affûtage, compétition le 14 févr.
+  { d: 14, v: 0.22 },               // Récupération
+  { d: 28, v: 0.90 },               // Accumulation 2
+  { d: 21, v: 0.76 },               // Intensification Madrid
+  { d: 14, v: 0.80 },               // Spécifique Madrid
+  { d: 7,  v: 0.42 },               // Affûtage, compétition le 8 mai
+];
+const TOTAL = BLOCKS.reduce((s, b) => s + b.d, 0), TODAY = 47;
+const daily = [];
+BLOCKS.forEach((b) => { for (let i = 0; i < b.d; i++) daily.push(b.deloadLast && i >= b.d - b.deloadLast ? b.v * 0.62 : b.v); });
+// lissage : moyenne glissante sur 9 jours, pour un relief et non des marches
+const vol = daily.map((_, i) => { let s = 0, n = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j >= 0 && j < daily.length) { s += daily[j]; n++; } } return s / n; });
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = document.getElementById("scene");
+const tags = [...document.querySelectorAll("#tags .tag")];
+
+/* Défilement fluide */
+let lenis = null;
+if (!reduce && window.Lenis) {
+  lenis = new Lenis({ duration: 1.1 });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+gsap.registerPlugin(ScrollTrigger);
+
+function webglOK() { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } }
+
+if (webglOK() && window.THREE) {
+  const W = 20, D = 2.6, H = 3.2;           // largeur = la saison, profondeur, hauteur max
+  const xOf = (day) => (day / (TOTAL - 1) - 0.5) * W;
+  const hOf = (day) => vol[Math.max(0, Math.min(vol.length - 1, Math.round(day)))] * H;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  stage.prepend(renderer.domElement);
+  renderer.domElement.setAttribute("aria-hidden", "true");
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xf6f8fc, 14, 30);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+
+  // le relief : une grille dont chaque colonne prend la hauteur du jour, bombée en travers
+  const SX = TOTAL - 1, SZ = 24;
+  const geo = new THREE.PlaneGeometry(W, D, SX, SZ);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = [];
+  const past = new THREE.Color(0x0042ac), future = new THREE.Color(0xc3d2ee), edge = new THREE.Color(0x00a9d6);
+  for (let i = 0; i < pos.count; i++) {
+    const ix = i % (SX + 1), iz = Math.floor(i / (SX + 1));
+    const t = iz / SZ, bump = Math.pow(Math.sin(Math.PI * t), 1.6);
+    pos.setY(i, hOf(ix) * bump);
+    const c = (ix <= TODAY ? past : future).clone();
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const ridge = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05, flatShading: false }));
+  scene.add(ridge);
+
+  // la ligne de crête, fine, en marine
+  const crest = new THREE.BufferGeometry().setFromPoints(vol.map((_, d) => new THREE.Vector3(xOf(d), hOf(d) + 0.01, 0)));
+  scene.add(new THREE.Line(crest, new THREE.LineBasicMaterial({ color: 0x04122b, transparent: true, opacity: 0.55 })));
+
+  // jalons : aujourd'hui (jade), Paris et Madrid (marine)
+  const pin = (day, color, h) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, h, 8), new THREE.MeshBasicMaterial({ color }));
+    m.position.set(xOf(day), hOf(day) + h / 2, 0); scene.add(m);
+    return new THREE.Vector3(xOf(day), hOf(day) + h, 0);
+  };
+  const anchors = [pin(TODAY, 0x2bb84a, 0.9), pin(119, 0x04122b, 0.75), pin(202, 0x04122b, 0.75)];
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshBasicMaterial({ color: 0x83fd80 }));
+  ball.position.copy(anchors[0]); scene.add(ball);
+
+  // sol discret
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ color: 0xe6edf8 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c7e3, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-6, 9, 7); scene.add(sun);
+
+  // caméra : de la vue d'ensemble (toute la saison) au gros plan sur aujourd'hui
+  const from = { px: xOf(0) - 6, py: 6.5, pz: 8.5, tx: xOf(105), ty: 0.6, tz: 0 };
+  const to   = { px: xOf(TODAY) - 1.6, py: 3.6, pz: 6.4, tx: xOf(TODAY) + 0.9, ty: 1.2, tz: 0 };
+  const cam = { p: 0 };
+  const look = new THREE.Vector3();
+  function place() {
+    const k = cam.p, L = (a, b) => a + (b - a) * k;
+    camera.position.set(L(from.px, to.px), L(from.py, to.py), L(from.pz, to.pz));
+    look.set(L(from.tx, to.tx), L(from.ty, to.ty), L(from.tz, to.tz));
+    camera.lookAt(look);
+  }
+  function size() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w < 600 ? 46 : 36;   // plus large sur téléphone pour garder toute la saison
+    camera.updateProjectionMatrix();
+  }
+  const v = new THREE.Vector3();
+  function render() {
+    place(); renderer.render(scene, camera);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    tags.forEach((el, i) => {
+      v.copy(anchors[i]).project(camera);
+      const vis = v.z < 1 && v.x > -1.1 && v.x < 1.1;
+      el.style.opacity = vis ? 1 : 0;
+      el.style.left = ((v.x + 1) / 2) * w + "px";
+      el.style.top = ((1 - v.y) / 2) * h + "px";
+    });
+  }
+  size(); render();
+  addEventListener("resize", () => { size(); render(); ScrollTrigger.refresh(); });
+
+  // Le seul moment de la page : la descente vers aujourd'hui, pilotée par le défilement.
+  // Pas d'animation automatique ; en mouvement réduit, la caméra reste à mi-chemin, fixe.
+  if (reduce) { cam.p = 0.55; render(); }
+  else {
+    gsap.to(cam, {
+      p: 1, ease: "none", onUpdate: render,
+      scrollTrigger: { trigger: "#relief", start: "top top", end: "bottom bottom", scrub: 0.6 },
+    });
+    gsap.to(".hero-copy, .scroll-hint", {
+      autoAlpha: 0, y: -24, ease: "none",
+      scrollTrigger: { trigger: "#relief", start: "top top", end: "40% top", scrub: true },
+    });
+    gsap.to(".hero-end", {
+      autoAlpha: 1, ease: "none",
+      scrollTrigger: { trigger: "#relief", start: "55% top", end: "80% top", scrub: true },
+    });
+  }
+} else {
+  // Sans WebGL : le même profil en SVG, à plat
+  const ns = "http://www.w3.org/2000/svg", w = 400, h = 160;
+  const pts = vol.map((y, d) => `${(d / (TOTAL - 1)) * w},${h - y * 120}`).join(" ");
+  stage.insertAdjacentHTML("afterbegin", `<svg class="fallback" viewBox="0 -60 ${w} ${h + 60}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <polygon points="0,${h} ${pts} ${w},${h}" fill="#c3d2ee"/>
+    <polygon points="0,${h} ${vol.slice(0, TODAY + 1).map((y, d) => `${(d / (TOTAL - 1)) * w},${h - y * 120}`).join(" ")} ${(TODAY / (TOTAL - 1)) * w},${h}" fill="#0042ac"/></svg>`);
+  document.getElementById("tags").hidden = true;
+}
+
+/* Navigation entre les écrans maquettés */
+function show() {
+  const hh = location.hash.slice(1) || "accueil";
+  const view = ["accueil", "seance"].includes(hh) ? hh : (["programme", "progres", "journal"].includes(hh) ? "autre" : null);
+  if (!view) return;
+  document.querySelectorAll("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== view));
+  document.querySelectorAll("[data-tab]").forEach((a) => { if (a.dataset.tab === hh) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  lenis ? lenis.scrollTo(0, { immediate: true }) : scrollTo(0, 0);
+  ScrollTrigger.refresh();
+}
+addEventListener("hashchange", show);
+show();
+</script>
+</body>
+</html>

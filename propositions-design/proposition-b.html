@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>σθένος · Proposition B, le chrono</title>
+<meta name="theme-color" content="#050d1f">
+<link rel="icon" href="vendor/icon-192.png">
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+/* Proposition B : « le chrono ».
+   Sombre, nuit marine. Pensée pour la salle : chiffres très étroits et très gros, lisibles à deux mètres.
+   Le moment fort : la séance du jour sur un aplat saphir, dont la frise des tours se remplit au chargement.
+   Le jade ne sert qu'à deux choses : lancer et valider. */
+:root {
+  --sapphire: #0042ac;
+  --ocean: #00d3fb;
+  --jade: #83fd80;
+  --navy: #04122b;
+  --night: #050d1f;
+
+  --bg: var(--night);
+  --raise: #0b1a36;
+  --ink: #eef4ff;
+  --ink-2: #b4c5e6;
+  --ink-3: #8196c0;
+  --rule: #1c3260;
+
+  --display: "Archivo Variable", "Inter Variable", system-ui, sans-serif;
+  --body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --logo: "Noto Serif Display Variable", Georgia, serif;
+  --nav-h: 64px;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ocean); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--ink); color: var(--night); padding: .75rem 1rem; z-index: 50; }
+.skip:focus { top: 1rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 36rem; margin: 0 auto; padding: 0 1.25rem; }
+main { padding-bottom: calc(var(--nav-h) + 2.5rem + env(safe-area-inset-bottom)); }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: .875rem; padding-bottom: .875rem; }
+.brand { display: flex; align-items: center; gap: .625rem; text-decoration: none; }
+.brand img { width: 32px; height: 32px; border-radius: 8px; }
+.brand span { font: 600 1.375rem/1 var(--logo); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); text-decoration: none; }
+.icon-btn:hover { background: var(--raise); color: var(--ink); }
+
+h1, h2, h3 { font-family: var(--display); margin: 0; }
+.cond { font-family: var(--display); font-stretch: 62%; font-weight: 780; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: .85; }
+
+/* Le moment fort : aplat saphir bord à bord */
+.today { background: var(--sapphire); color: #fff; padding: 1.75rem 0 1.5rem; }
+.today .when { margin: 0; color: #cfe0ff; font-size: .9375rem; }
+.today h1 { font-stretch: 75%; font-weight: 760; font-size: clamp(2.75rem, 13vw, 4rem); line-height: .95; letter-spacing: -.015em; margin-top: .375rem; }
+.today .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-top: 1.25rem; }
+.today .row p { margin: 0; max-width: 22ch; color: #e3ecff; font-size: .9375rem; line-height: 1.45; }
+.today .mins { font-size: 4.75rem; color: #fff; text-align: right; }
+.today .mins small { display: block; font: 500 .8125rem/1.2 var(--body); color: #cfe0ff; letter-spacing: 0; margin-top: .375rem; }
+
+.frieze { margin: 1.5rem 0 0; }
+.frieze ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 3px; height: 40px; }
+.frieze ol li { position: relative; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.14); }
+.frieze ol li i { position: absolute; inset: 0; transform-origin: left; display: block; }
+.frieze .run { flex: 4; } .frieze .run i { background: #fff; }
+.frieze .ski { flex: 4; } .frieze .ski i { background: var(--ocean); }
+.frieze .rest { flex: 2.2; } .frieze .rest i { background: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 2px, transparent 2px 6px); }
+.legend { display: flex; gap: 1.25rem; margin: .625rem 0 0; padding: 0; list-style: none; font-size: .8125rem; color: #cfe0ff; }
+.legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .4rem; vertical-align: -.05em; background: var(--c); }
+
+.go { display: flex; gap: .5rem; margin-top: 1.5rem; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 54px; padding: 0 1.25rem;
+  border-radius: 12px; border: 0; cursor: pointer; text-decoration: none; font: 650 1.0625rem/1 var(--body);
+  transition: transform .1s ease, background-color .15s ease, filter .15s ease;
+}
+.btn:active { transform: scale(.98); }
+.btn-go { background: var(--jade); color: var(--navy); flex: 1; }
+.btn-go:hover { filter: brightness(1.06); }
+.btn-line { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+.btn-line:hover { box-shadow: inset 0 0 0 1.5px #fff; }
+.today :focus-visible { outline-color: #fff; }
+
+/* Hier non notée : une bande, pas une carte */
+.pending { border-bottom: 1px solid var(--rule); padding: 1rem 0; }
+.pending p { margin: 0; color: var(--ink-2); }
+.pending p strong { color: var(--ink); font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.chip { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 .9375rem var(--body); cursor: pointer; }
+.chip:hover { border-color: var(--ink-3); }
+
+/* La semaine : sept colonnes, la hauteur dit la durée, la couleur le type */
+.week { padding-top: 3rem; }
+.week h2, .targets h2, .maxes h2 { font-size: 1.25rem; font-weight: 640; font-stretch: 90%; }
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.bars button {
+  width: 100%; height: 132px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 8px;
+  background: transparent; border: 0; padding: 0; color: var(--ink-3); cursor: pointer; font: 500 .8125rem/1.1 var(--body);
+}
+.bars .bar { height: calc(var(--h) * 1px); border-radius: 4px 4px 2px 2px; background: var(--k); opacity: .55; transition: opacity .15s ease; }
+.bars .lbl { text-align: center; }
+.bars .lbl b { display: block; font: 700 1.125rem/1 var(--display); font-stretch: 75%; color: var(--ink-2); margin-top: 2px; }
+.bars button[aria-pressed="true"] .bar { opacity: 1; }
+.bars button[aria-pressed="true"] .lbl, .bars button[aria-pressed="true"] .lbl b { color: var(--ink); }
+.bars button:hover .bar { opacity: .85; }
+.picked { min-height: 5.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.picked h3 { font-size: 1.25rem; font-weight: 640; }
+.picked p { margin: .25rem 0 0; color: var(--ink-2); }
+
+/* Objectifs : deux chiffres, rien d'autre */
+.targets { padding-top: 3.5rem; }
+.targets dl { display: grid; grid-template-columns: 1fr 1fr; margin: 1rem 0 0; }
+.targets div { padding-right: 1rem; }
+.targets div + div { padding-left: 1.25rem; border-left: 1px solid var(--rule); }
+.targets dd { margin: 0; font-size: 4rem; color: var(--ocean); }
+.targets dd small { font: 600 1.25rem var(--display); font-stretch: 75%; color: var(--ink-2); margin-left: .25rem; }
+.targets dt { color: var(--ink-2); font-size: .9375rem; margin-top: .5rem; }
+.targets dt b { color: var(--ink); font-weight: 600; display: block; }
+
+.maxes { padding-top: 3.5rem; }
+.maxes table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-variant-numeric: tabular-nums; }
+.maxes th { text-align: left; font-weight: 500; color: var(--ink-2); padding: .75rem 0; border-top: 1px solid var(--rule); }
+.maxes td { text-align: right; padding: .75rem 0; border-top: 1px solid var(--rule); font: 700 1.5rem/1 var(--display); font-stretch: 75%; }
+.maxes td small { font: 500 .875rem var(--body); color: var(--ink-3); margin-left: .25rem; }
+.maxes .note { color: var(--ink-3); font-size: .875rem; margin: .5rem 0 0; }
+
+.strava { margin-top: 3rem; padding: 1rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.strava p { margin: 0; color: var(--ink-2); font-size: .9375rem; }
+.link { color: var(--ocean); font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Écran séance : le mode focus, lisible de loin */
+.focus { padding-top: 1.5rem; }
+.focus .where { display: flex; justify-content: space-between; color: var(--ink-2); font-size: .9375rem; }
+.focus .step { margin-top: 2.5rem; }
+.focus .step h1 { font-size: clamp(2.5rem, 12vw, 3.5rem); font-stretch: 75%; font-weight: 760; line-height: .95; }
+.focus .step p { margin: .5rem 0 0; color: var(--ink-2); }
+.clock { font-size: clamp(6.5rem, 34vw, 9rem); color: var(--ocean); margin-top: 2rem; }
+.clock-lbl { color: var(--ink-3); font-size: .875rem; margin-top: .5rem; }
+.focus .go { margin-top: 2.25rem; }
+.focus .btn-line { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule); }
+.trail { list-style: none; margin: 3rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.trail li { display: flex; align-items: center; gap: .75rem; min-height: 48px; border-bottom: 1px solid var(--rule); color: var(--ink-3); }
+.trail li .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+.trail li.done { color: var(--ink-2); }
+.trail li.done .dot { background: var(--jade); border-color: var(--jade); }
+.trail li.now { color: var(--ink); font-weight: 600; }
+.trail li.now .dot { border-color: var(--ocean); background: var(--ocean); }
+.after { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.nav { position: fixed; inset: auto 0 0 0; z-index: 20; background: rgba(5, 13, 31, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+.nav ul { list-style: none; margin: 0 auto; padding: 0; max-width: 36rem; display: grid; grid-template-columns: repeat(5, 1fr); }
+.nav a { height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: var(--ink-3); font-size: .75rem; font-weight: 500; position: relative; }
+.nav a[aria-current="page"] { color: var(--ink); }
+.nav a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; background: var(--jade); border-radius: 0 0 2px 2px; }
+
+[hidden] { display: none !important; }
+.stub { padding-top: 3rem; color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="wrap top">
+  <a class="brand" href="#accueil" aria-label="σθένος, accueil"><img src="vendor/icon-192.png" alt="" width="32" height="32"><span aria-hidden="true">σθένος</span></a>
+  <a class="icon-btn" href="#profil" aria-label="Profil et réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
+</header>
+
+<main id="main">
+  <!-- ACCUEIL -->
+  <div data-view="accueil">
+    <section class="today" aria-labelledby="t-today">
+      <div class="wrap">
+        <p class="when">Aujourd'hui, samedi 5 décembre</p>
+        <h1 id="t-today">Brick course + ski</h1>
+        <div class="row">
+          <p>Trois tours de 1 km à allure 3 km enchaîné avec 1000 m de SkiErg. Le ski se fait cardio haut, comme en course.</p>
+          <div class="mins cond" aria-label="75 minutes">75<small>minutes</small></div>
+        </div>
+        <figure class="frieze">
+          <ol aria-label="Déroulé : trois tours course puis SkiErg, trois minutes de récup entre les tours">
+            <li class="run"><i></i></li><li class="ski"><i></i></li><li class="rest"><i></i></li>
+            <li class="run"><i></i></li><li class="ski"><i></i></li><li class="rest"><i></i></li>
+            <li class="run"><i></i></li><li class="ski"><i></i></li>
+          </ol>
+          <ul class="legend" aria-hidden="true">
+            <li style="--c:#fff">1 km course</li><li style="--c:var(--ocean)">1000 m SkiErg</li><li style="--c:rgba(255,255,255,.4)">3 min récup</li>
+          </ul>
+        </figure>
+        <div class="go">
+          <a class="btn btn-go" href="#seance">Lancer la séance</a>
+          <a class="btn btn-line" href="#reporter">Reporter</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="pending" role="group" aria-labelledby="t-pending">
+        <p id="t-pending">Hier : <strong>Force postérieure + metcon</strong>, pas notée.</p>
+        <div class="choices">
+          <button class="chip" type="button">Je l'ai faite</button>
+          <button class="chip" type="button">Pas faite</button>
+          <button class="chip" type="button">La faire aujourd'hui</button>
+        </div>
+      </div>
+
+      <section class="week" aria-labelledby="t-week">
+        <h2 id="t-week">Ta semaine</h2>
+        <ol class="bars" id="bars"></ol>
+        <div class="picked" id="picked" aria-live="polite"></div>
+      </section>
+
+      <section class="targets" aria-labelledby="t-targets">
+        <h2 id="t-targets">Compétitions</h2>
+        <dl>
+          <div><dd class="cond">71<small>j</small></dd><dt><b>Paris duo</b>dimanche 14 février</dt></div>
+          <div><dd class="cond">154<small>j</small></dd><dt><b>Madrid</b>samedi 8 mai</dt></div>
+        </dl>
+      </section>
+
+      <section class="maxes" aria-labelledby="t-maxes">
+        <h2 id="t-maxes">Tes maxima de référence</h2>
+        <table>
+          <tr><th scope="row">Back squat</th><td>178<small>kg</small></td></tr>
+          <tr><th scope="row">Deadlift</th><td>190<small>kg</small></td></tr>
+          <tr><th scope="row">S2OH</th><td>84<small>kg</small></td></tr>
+        </table>
+        <p class="note">RM théoriques. Ils servent à calculer toutes les charges du programme ; le split jerk sera testé jeudi.</p>
+      </section>
+
+      <div class="strava">
+        <p>Strava n'est pas connecté.</p>
+        <a class="link" href="#reglages">Connecter Strava</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SÉANCE (mode focus) -->
+  <div data-view="seance" hidden>
+    <div class="wrap focus">
+      <div class="where"><span id="where">Tour 1 sur 3</span><span>Brick course + ski</span></div>
+      <div class="step">
+        <h1 id="step-name">1 km de course</h1>
+        <p id="step-hint">À ton allure 3 km : [À COMPLÉTER] au km.</p>
+      </div>
+      <div class="clock cond" id="clock" role="timer" aria-live="off">00:00</div>
+      <p class="clock-lbl" id="clock-lbl">Chrono à l'arrêt</p>
+      <div class="go">
+        <button class="btn btn-go" type="button" id="next">Démarrer le chrono</button>
+        <button class="btn btn-line" type="button" id="pause" hidden>Pause</button>
+      </div>
+      <ol class="trail" id="trail" aria-label="Déroulé de la séance"></ol>
+      <div class="after">
+        <a class="chip" href="#coach" style="display:inline-flex;align-items:center;text-decoration:none">Dicter au coach</a>
+        <a class="chip" href="#journal" style="display:inline-flex;align-items:center;text-decoration:none">Saisir les temps à la main</a>
+        <a class="chip" href="#strava" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer sur Strava</a>
+      </div>
+    </div>
+  </div>
+
+  <div data-view="autre" hidden><p class="wrap stub">Cet écran n'est pas maquetté dans cette proposition. Les écrans Accueil et Séance montrent la direction.</p></div>
+</main>
+
+<nav class="nav" aria-label="Navigation principale">
+  <ul>
+    <li><a href="#accueil" data-tab="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a></li>
+    <li><a href="#programme" data-tab="programme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Programme</a></li>
+    <li><a href="#seance" data-tab="seance"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11M4 9v6M20 9v6M2 11v2M22 11v2"/></svg>Séance</a></li>
+    <li><a href="#progres" data-tab="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progrès</a></li>
+    <li><a href="#journal" data-tab="journal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Journal</a></li>
+  </ul>
+</nav>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Défilement fluide (Lenis) relié au ticker GSAP ; coupé si l'utilisateur réduit les animations. */
+if (!reduce && window.Lenis) {
+  const lenis = new Lenis({ duration: 1.05 });
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  window.__lenis = lenis;
+}
+
+/* Le moment fort : la frise des trois tours se remplit, morceau par morceau, une seule fois. */
+const mm = gsap.matchMedia();
+mm.add("(prefers-reduced-motion: no-preference)", () => {
+  const parts = gsap.utils.toArray(".frieze li i");
+  gsap.set(parts, { scaleX: 0 });
+  gsap.timeline({ delay: 0.25 })
+    .to(parts, { scaleX: 1, duration: 0.32, ease: "power1.inOut", stagger: 0.16 });
+});
+
+/* La semaine (données de lib/program.ts) */
+const WEEK = [
+  ["S", 5, "Brick course + ski", 75, "#2f80ed", "3 × (1 km allure 3 km + 1000 m SkiErg), 3 min de récup."],
+  ["D", 6, "Récupération active", 35, "#2ec4b6", "20 min de marche ou de vélo très facile, 10 min de mobilité, 5 min pour relâcher."],
+  ["L", 7, "Foot à 7", 75, "#ec5fa8", "2 × 30 min. Ta séance d'intensité du lundi : sprints répétés, changements de direction."],
+  ["M", 8, "Force bas du corps", 70, "#e5533d", "Back squat 6 × 4 à 80 %, squat pause 3 × 4, puis chipper sandbag en 10 min max."],
+  ["M", 9, "Endurance intervalles", 60, "#2f80ed", "6 × 1 km au seuil, 90 s de trot entre chaque, puis 8 min de SkiErg technique."],
+  ["J", 10, "Test split jerk 1RM", 60, "#9b51e0", "Six paliers jusqu'à 92,5 %, puis trois essais. Le meilleur devient la référence de ton S2OH."],
+  ["V", 11, "Force postérieure + metcon", 70, "#f2994a", "Deadlift 4 × 4 à 145 kg, swings lourds, puis 21-15-9 + carry en 12 min max."],
+];
+const JOURS = { S: "Samedi", D: "Dimanche", L: "Lundi", M: "", J: "Jeudi", V: "Vendredi" };
+const bars = document.getElementById("bars"), picked = document.getElementById("picked");
+WEEK.forEach(([l, d, t, m, k], i) => {
+  bars.insertAdjacentHTML("beforeend", `<li><button type="button" aria-pressed="${i === 0}" data-i="${i}" aria-label="${t}, ${d} décembre, ${m} min">
+    <span class="bar" style="--h:${Math.round(m * 1.2)};--k:${k}"></span><span class="lbl">${l}<b>${d}</b></span></button></li>`);
+});
+function pick(i) {
+  const [l, d, t, m, , txt] = WEEK[i];
+  const day = l === "M" ? (d === 8 ? "Mardi" : "Mercredi") : JOURS[l];
+  picked.innerHTML = `<h3>${t}</h3><p>${i === 0 ? "Aujourd'hui" : day + " " + d}, ${m} min. ${txt}</p>`;
+  bars.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.i === i));
+}
+bars.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
+pick(0);
+
+/* Mode focus : un chrono qui tourne vraiment, une étape à la fois */
+const STEPS = [];
+for (let r = 1; r <= 3; r++) {
+  STEPS.push({ r, name: "1 km de course", hint: "À ton allure 3 km : [À COMPLÉTER] au km.", btn: "Course faite, passer au SkiErg" });
+  STEPS.push({ r, name: "1000 m de SkiErg", hint: "Enchaîne tout de suite après la course, sans pause.", btn: r < 3 ? "SkiErg fait, lancer la récup" : "Terminer la séance" });
+  if (r < 3) STEPS.push({ r, name: "Récup 3 min", hint: "Marche, respire. Le tour suivant démarre à la fin du décompte.", btn: "Passer au tour " + (r + 1), rest: 180 });
+}
+let idx = -1, t0 = 0, elapsed = 0, running = false, raf = 0;
+const $ = (id) => document.getElementById(id);
+const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function renderTrail() {
+  $("trail").innerHTML = STEPS.map((s, i) => `<li class="${i < idx ? "done" : i === Math.max(idx, 0) ? "now" : ""}"><span class="dot" aria-hidden="true"></span>${s.rest ? "Récup 3 min" : `Tour ${s.r}, ${s.name}`}</li>`).join("");
+}
+function tick() {
+  const s = (elapsed + (running ? (performance.now() - t0) / 1000 : 0));
+  const st = STEPS[Math.max(idx, 0)];
+  $("clock").textContent = st.rest ? fmt(Math.max(0, st.rest - s)) : fmt(s);
+  if (running) raf = requestAnimationFrame(tick);
+}
+function go(i) {
+  idx = i; const s = STEPS[i];
+  $("where").textContent = `Tour ${s.r} sur 3`;
+  $("step-name").textContent = s.name; $("step-hint").textContent = s.hint;
+  $("next").textContent = s.btn; $("pause").hidden = false;
+  elapsed = 0; t0 = performance.now(); running = true;
+  $("clock-lbl").textContent = s.rest ? "Récup restante" : "Temps de l'étape";
+  cancelAnimationFrame(raf); tick(); renderTrail();
+}
+$("next").addEventListener("click", () => { if (idx < STEPS.length - 1) go(idx + 1); else { running = false; $("next").textContent = "Séance terminée"; $("clock-lbl").textContent = "Séance enregistrée. Note ton ressenti dans le journal."; } });
+$("pause").addEventListener("click", (e) => {
+  if (running) { elapsed += (performance.now() - t0) / 1000; running = false; e.target.textContent = "Reprendre"; }
+  else { t0 = performance.now(); running = true; e.target.textContent = "Pause"; tick(); }
+});
+renderTrail();
+
+function show() {
+  const h = location.hash.slice(1) || "accueil";
+  const v = ["accueil", "seance"].includes(h) ? h : (["programme", "progres", "journal"].includes(h) ? "autre" : null);
+  if (!v) return;
+  document.querySelectorAll("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== v));
+  document.querySelectorAll("[data-tab]").forEach((a) => { if (a.dataset.tab === h) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  window.__lenis ? window.__lenis.scrollTo(0, { immediate: true }) : scrollTo(0, 0);
+}
+addEventListener("hashchange", show);
+show();
+</script>
+</body>
+</html>
