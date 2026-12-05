@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from "./useEscape";
 import { useState } from "react";
 import { update } from "@/lib/store";
 import { importStrava } from "@/lib/strava-client";
@@ -62,6 +63,7 @@ export default function StravaWrite({ date, log, plan, checks, onClose }: {
   checks?: Record<string, { done?: boolean }>;
   onClose: () => void;
 }) {
+  useEscape(onClose);
   const kind = log?.kind ?? plan?.kind ?? "force";
   const dur = log?.durationMin ?? plan?.durationMin ?? 60;
   const now = new Date();
@@ -108,7 +110,7 @@ export default function StravaWrite({ date, log, plan, checks, onClose }: {
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Écrire sur Strava">
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Écrire sur Strava">
         {typeof state === "object" && "id" in state ? (
           <div className="stack">
             <h3 className="display">Publiée sur Strava</h3>

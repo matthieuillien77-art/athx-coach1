@@ -144,7 +144,7 @@ function TestCard({ def, data, today, open, onToggle }: {
           </div>
           <div style={{ textAlign: "right" }}>
             <div className="load" style={{ color: top ? "var(--accent)" : "var(--faint)" }}>
-              {top ? formatValue(top.value, def.unit) : "–"}
+              {top ? formatValue(top.value, def.unit) : null}
             </div>
             {delta !== 0 && (
               <div style={{ fontSize: 12, fontWeight: 600, color: improved ? "var(--accent)" : "var(--danger)" }}>

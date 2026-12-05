@@ -1574,3 +1574,38 @@ html.lenis, html.lenis body { height: auto; }
 .wtimer.pre .wtimer-num { color: var(--gold); }
 .focus .btn.primary { background: var(--accent-fill); }
 .focus-name { font-stretch: 80%; font-weight: 720; letter-spacing: -0.015em; }
+
+/* Contrôle final (web-design-guidelines) et retrait d'un élément décoratif par page */
+a, button, summary, [role="button"] { touch-action: manipulation; }
+.sheet { overscroll-behavior: contain; }
+.input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.num, .load, .big, .rm-tile, .wtimer-num { font-variant-numeric: tabular-nums; }
+
+/* Coach : un seul accent, le saphir. Plus de dégradé derrière le formulaire, plus de boutons teintés. */
+.coach .seg { background: var(--surface-2); }
+.coach .seg button:not(.on) { color: var(--muted); }
+.coach .seg button.on { background: var(--accent-fill); color: var(--accent-ink); box-shadow: none; }
+.coach .coach-form { background: transparent; border-top: 0; padding-left: 0; padding-right: 0; }
+.coach .coach-form .field > span:first-child { color: var(--muted); font-weight: 500; }
+.coach .coach-form .input:focus { border-color: var(--accent); outline: none; }
+.coach .coach-form .input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.coach .coach-tools .btn,
+.coach .coach-tools > :nth-child(2) .btn,
+.coach .coach-tools > .btn:nth-child(2) { background: var(--surface); border-color: var(--line); color: var(--text); }
+
+/* Journal : écrire sur Strava devient une ligne de texte, pas un deuxième bouton orange */
+.btn.strava-write { display: inline-flex; width: auto; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Réglages : jours de pesée sur une ligne, en police de texte */
+.chips.week7 { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.chips.week7 .chip { min-height: 44px; padding: 0; }
+.chips.week7 .chip b { font-family: var(--body); font-stretch: 100%; font-weight: 600; font-size: 14px; }
+
+/* Séance : type et durée en simple ligne de texte, sans pastilles encadrées */
+.session-head .pill { border: 0; background: none; padding: 0; min-height: 0; font-size: 14px; color: var(--muted); }
+.session-head .pill + .pill::before { content: "·"; margin-right: 8px; color: var(--faint); }
+.session-head .pill.accent { color: var(--accent); }
+.after-title { margin-bottom: 12px; }
+
+/* Accueil : les étapes de la séance du jour sans carrés de puce (le carré de type reste dans la liste des sept jours) */
+.today2 .work li::before { content: none; }

@@ -62,12 +62,6 @@ export default function ProgrammePage() {
                   <span className="chev" style={{ marginTop: 4 }}><IconChevron size={20} /></span>
                 </div>
                 <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{nbsp(b.goal)}</p>
-                <div className="block-strip" aria-hidden>
-                  {list.map((s) => (
-                    <i key={s.date} className={`${s.kind === "repos" ? "s-rest" : ""} ${s.date < today ? "s-past" : ""}`}
-                      style={{ ["--k" as string]: kindColor(s.kind) }} />
-                  ))}
-                </div>
               </button>
 
               {isOpen && (

@@ -112,7 +112,7 @@ export default function JournalPage() {
                   </div>
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn small" onClick={() => setSheet({ log: s })}>Ouvrir</button>
-                    <button className="btn small ghost danger" onClick={() => remove(s.id)} aria-label="Supprimer">✕</button>
+                    <button className="btn small ghost danger" onClick={() => remove(s.id)} aria-label={`Supprimer ${s.title}`}><span aria-hidden>✕</span></button>
                   </div>
                 </div>
               ))}

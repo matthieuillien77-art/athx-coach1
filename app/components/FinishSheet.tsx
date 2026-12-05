@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from "./useEscape";
 import Link from "next/link";
 import { useState } from "react";
 import { todayISO } from "@/lib/dates";
@@ -27,6 +28,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
   onClose: () => void;
   prefill?: StravaPrefill;
 }) {
+  useEscape(onClose);
   const data = getData();
   const checks = data.checks[session.date] ?? {};
   const existing = data.sessions.find((s) => s.date === session.date && s.source !== "strava");
@@ -87,7 +89,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Terminer la séance">
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Terminer la séance">
         {changes ? (
           <div className="stack">
             <h3 className="display">Séance enregistrée</h3>

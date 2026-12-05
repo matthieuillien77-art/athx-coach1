@@ -252,7 +252,6 @@ function ProfileCard({ data }: { data: AppData }) {
   return (
     <div className="card stack">
       <div className="row" style={{ gap: 14 }}>
-        <div className="avatar" aria-hidden>{(p.firstName[0] ?? "") + (p.lastName[0] ?? "")}</div>
         <div>
           <div className="display" style={{ fontSize: 28 }}>{p.firstName} {p.lastName}</div>
           <div className="muted" style={{ fontSize: 14 }}>
