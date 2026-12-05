@@ -40,8 +40,8 @@ const MODES: { id: CoachMode; label: string; hint: string; placeholder: string }
   },
 ];
 
-/** Une couleur par mode : séance (rouge force), idée (violet), question (bleu). */
-const MODE_COLOR = { seance: "var(--k-force)", idee: "var(--k-test)", question: "var(--k-endurance)" } as const;
+/** Une seule couleur pour les trois modes : le saphir de la marque. */
+const MODE_COLOR = { seance: "var(--accent)", idee: "var(--accent)", question: "var(--accent)" } as const;
 
 const VERDICT = {
   conforme: { label: "Conforme au plan", color: "var(--accent)" },
@@ -146,8 +146,7 @@ export default function CoachPanel({ embedded, initialMode, initialDate }: { emb
   return (
     <div className={`coach ${embedded ? "embedded" : ""}`} style={{ ["--m" as string]: MODE_COLOR[mode] }}>
       {!embedded && <TopBar />}
-      {!embedded && <div className="eyebrow coach-eyebrow">Coach IA</div>}
-      {!embedded && <h1 className="display" style={{ marginTop: 6 }}>Parle au coach</h1>}
+      {!embedded && <h1 className="display" style={{ marginTop: 20 }}>Parle au coach</h1>}
 
       <div className="seg" style={{ marginTop: 16 }} role="tablist">
         {modes.map((x) => (

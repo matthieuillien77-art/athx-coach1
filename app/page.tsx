@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadLive, type Live } from "@/lib/live";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
-import { sessionFor } from "@/lib/program";
+import { blockWeeks, sessionFor } from "@/lib/program";
 import { workOf } from "@/lib/timing";
 import { dayTonnage } from "@/lib/volume";
 import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
-import { IconBarbell, IconCamera, IconCheck, IconChevron, IconCoach, IconJournal, IconSpark, IconUser } from "./components/Icons";
-import ProgramProgress from "./components/ProgramProgress";
+import { IconCheck } from "./components/Icons";
+import Season from "./components/Season";
 import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
 import { kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
@@ -81,60 +81,84 @@ export function sessionBullets(plan: ReturnType<typeof sessionFor>, checks: Reco
   return out.length > 6 ? [...out.slice(0, 5), { name: `+ ${out.length - 5} autres`, done: false }] : out;
 }
 
-/** La carte d'un jour : le titre de la séance et ses exos en puces, rien d'autre. */
-function DayPanel({ data, today, off, onToday }: { data: Data; today: string; off: number; onToday: () => void }) {
+/** Le jour affiché (aujourd'hui par défaut ; on glisse pour voir hier ou demain). */
+function TodayBlock({ data, today, off, onToday }: { data: Data; today: string; off: number; onToday: () => void }) {
   const date = addDays(today, off);
   const d = toDate(date);
   const plan = sessionFor(data, date);
   const checks = data.checks[date] ?? {};
   const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-  // activités Strava du jour qui ne sont pas la séance elle-même : affichées en plus
   const extras = data.sessions.filter((x) => x.date === date && x.source === "strava" && x.strava && x.strava.id !== logged?.stravaId);
-  const q = off === 0 ? "" : `date=${date}`;
-  const details = `/seance${q ? `?${q}` : ""}`;
+  const q = off === 0 ? "" : `?date=${date}`;
   const bullets = plan.skipped
     ? [{ name: `Prévu : ${plan.skipped.title}`, done: false }, { name: `Raison : ${plan.skipped.reason.toLowerCase()}`, done: false }]
     : sessionBullets(plan, checks);
-  const n = bullets.length;
-  const when = off === 0 ? "Aujourd'hui" : off === 1 ? `Demain · ${JOURS[d.getUTCDay()]} ${d.getUTCDate()}` : off === -1 ? `Hier · ${JOURS[d.getUTCDay()]} ${d.getUTCDate()}` : `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`;
-  const tl = plan.title.length;
+  const label = `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`;
+  const when = off === 0 ? `${label}, aujourd'hui` : off === 1 ? `Demain, ${label}` : off === -1 ? `Hier, ${label}` : label;
+  const startable = off === 0 && !logged && plan.kind !== "repos" && plan.kind !== "competition";
 
   return (
-    <article className="card today-card day-card" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
-      <div className="day-top">
-        <span className="day-when">{when}</span>
-        {off !== 0 && <button className="day-back" onClick={onToday} aria-label="Revenir à aujourd'hui">↺</button>}
-      </div>
+    <section className="today2" aria-labelledby="today-title" style={{ ["--kind" as string]: kindColor(plan.kind) }} aria-live="polite">
+      <p className="when">
+        <span style={{ textTransform: "none" }}>{when.charAt(0).toUpperCase() + when.slice(1)}</span>
+        {off !== 0 && <button type="button" onClick={onToday}>Revenir à aujourd&apos;hui</button>}
+      </p>
+      <h1 id="today-title" className="display">{plan.title}</h1>
 
       {logged ? (
         <>
-          <Link href={details} className="done-strip" draggable={false} aria-label={`${logged.title} : séance faite, voir le détail`}>
-            <span className="done-strip-ic"><IconCheck size={18} /></span>
-            <span className="done-strip-name">{logged.title}</span>
-            <span className="done-strip-tag">Fait</span>
-          </Link>
-          {extras.length > 0 && (
-            <ul className="extra-acts" aria-label="Activités Strava en plus">
-              {extras.map((x) => (
-                <li key={x.id}><span className="strava-dot" aria-hidden />{x.title}</li>
-              ))}
-            </ul>
-          )}
+          <p className="done-line"><i aria-hidden><IconCheck size={14} /></i>Séance faite : {logged.title}</p>
+          {extras.length > 0 && <p className="why">En plus sur Strava : {extras.map((x) => x.title).join(", ")}.</p>}
           <DoneStats data={data} date={date} logged={logged} plan={plan} />
+          <div className="go"><Link className="btn ghost" href={`/seance${q}`}>Voir le détail de la séance</Link></div>
         </>
       ) : (
-        <Link href={details} className="day-mini" aria-label={`Voir la séance : ${plan.title}`} draggable={false}>
-          <h2 className={`display day-title ${tl > 30 ? "long" : tl > 20 ? "mid" : ""}`}>{plan.title}</h2>
-          {n > 0 ? (
-            <ul className={`day-bullets n${n} ${n >= 5 ? "two" : ""}`}>
-              {bullets.map((b, k) => (
-                <li key={k} className={b.done ? "done" : ""}><i aria-hidden />{b.name}</li>
-              ))}
+        <>
+          {bullets.length > 0 && (
+            <ul className="work">
+              {bullets.map((b, k) => <li key={k} className={b.done ? "done" : ""}>{b.name}</li>)}
             </ul>
-          ) : <p className="day-mini-sub">{plan.focus}</p>}
-        </Link>
+          )}
+          {plan.focus && <p className="why">{plan.focus}</p>}
+          <dl className="facts">
+            {plan.durationMin > 0 && <div><dt>durée</dt><dd>{plan.durationMin} min</dd></div>}
+            {plan.block && plan.week && <div><dt>{plan.block.name.toLowerCase()}</dt><dd>sem. {plan.week} / {blockWeeks(plan.block)}</dd></div>}
+          </dl>
+          <div className="go">
+            {startable
+              ? <Link className="btn primary" href="/seance?focus=1">Lancer la séance</Link>
+              : <Link className="btn ghost" href={`/seance${q}`}>{plan.kind === "repos" ? "Voir la récupération" : "Voir la séance"}</Link>}
+          </div>
+        </>
       )}
-    </article>
+    </section>
+  );
+}
+
+/** Les sept prochains jours : une ligne par jour, la durée à droite. */
+function WeekList({ data, today }: { data: Data; today: string }) {
+  const rows = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(today, i);
+    const d = toDate(date);
+    const plan = sessionFor(data, date);
+    const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
+    return { date, i, plan, logged, d };
+  });
+  return (
+    <section className="week2" aria-labelledby="week-title">
+      <h2 id="week-title" className="display">Les sept prochains jours</h2>
+      <ol className="days2">
+        {rows.map(({ date, i, plan, logged, d }) => (
+          <li key={date} className={`${i === 0 ? "is-today" : ""} ${logged ? "is-done" : ""}`}>
+            <Link href={i === 0 ? "/seance" : `/seance?date=${date}`} aria-label={`${i === 0 ? "Aujourd'hui" : `${JOURS[d.getUTCDay()]} ${d.getUTCDate()}`} : ${plan.title}${logged ? ", faite" : ""}`}>
+              <span className="d">{WD[d.getUTCDay()]} {d.getUTCDate()}</span>
+              <span className="t"><i aria-hidden style={{ ["--k" as string]: kindColor(plan.kind) }} />{plan.title}</span>
+              <span className="m">{logged ? "faite" : plan.durationMin ? `${plan.durationMin} min` : ""}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -158,133 +182,9 @@ function DoneStats({ data, date, logged, plan }: { data: Data; date: string; log
   if (out.length < 3 && done > 0) out.push({ v: `${done}/${keys.length}`, l: "exos" });
   if (!out.length) return null;
   return (
-    <div className="done-fill">
-      <div className={`done-stats n${Math.min(3, out.length)}`}>
-        {out.slice(0, 3).map((x) => <div key={x.l}><b>{x.v}</b><small>{x.l}</small></div>)}
-      </div>
-    </div>
-  );
-}
-
-const GAP = 16;
-
-/**
- * Jeu de cartes : la veille, le jour et le lendemain sont posés côte à côte.
- * La carte suit le doigt ; au lâcher, elle part (ou revient) avec une transition,
- * puis le jeu se recentre sans saut. Les cartes voisines sont un peu plus petites et estompées.
- */
-function DayDeck({ data, today, offset, setOffset, control }: {
-  data: Data; today: string; offset: number; setOffset: (n: number) => void;
-  /** permet à toute la page de faire glisser la carte (swipe n'importe où sur l'accueil) */
-  control?: React.MutableRefObject<((d: number) => void) | null>;
-}) {
-  const wrap = useRef<HTMLDivElement>(null);
-  const mid = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  const [h, setH] = useState<number | undefined>();
-  const [dx, setDx] = useState(0);
-  const [anim, setAnim] = useState<"" | "slide" | "instant">("");
-  const pending = useRef(0);
-  const dragged = useRef(false); // un glissement ne doit pas ouvrir le lien sous le doigt
-  const start = useRef<{ x: number; y: number; t: number; horizontal: boolean | null } | null>(null);
-
-  useLayoutEffect(() => {
-    const el = wrap.current, m = mid.current;
-    if (!el || !m) return;
-    const ro = new ResizeObserver(() => { setW(el.clientWidth - 32); setH(m.offsetHeight); });
-    ro.observe(el);
-    ro.observe(m);
-    return () => ro.disconnect();
-  }, [offset]);
-
-  // après le recentrage instantané, on réactive les transitions
-  useEffect(() => {
-    if (anim !== "instant") return;
-    const r = requestAnimationFrame(() => setAnim(""));
-    return () => cancelAnimationFrame(r);
-  }, [anim]);
-
-  const step = w + GAP;
-  const go = (d: number) => {
-    if (anim === "slide" || !w) return;
-    pending.current = d;
-    setAnim("slide");
-    setDx(-d * step);
-  };
-  if (control) control.current = go;
-  const settle = () => {
-    if (anim !== "slide") return;
-    const d = pending.current;
-    pending.current = 0;
-    setAnim("instant");
-    setDx(0);
-    if (d) setOffset(offset + d);
-  };
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (anim === "slide" || (e.target as HTMLElement).closest("button,summary,input,select,textarea")) return;
-    dragged.current = false;
-    start.current = { x: e.clientX, y: e.clientY, t: performance.now(), horizontal: null };
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const s0 = start.current;
-    if (!s0) return;
-    const x = e.clientX - s0.x, y = e.clientY - s0.y;
-    if (s0.horizontal === null && Math.hypot(x, y) > 8) {
-      s0.horizontal = Math.abs(x) > Math.abs(y) * 1.2;
-      if (s0.horizontal) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    if (s0.horizontal) { dragged.current = true; setDx(x); }
-  };
-  const onPointerUp = () => {
-    const s0 = start.current;
-    start.current = null;
-    if (!s0?.horizontal) return;
-    const speed = Math.abs(dx) / Math.max(1, performance.now() - s0.t); // px/ms
-    if (Math.abs(dx) > w * 0.28 || (speed > 0.5 && Math.abs(dx) > 30)) go(dx < 0 ? 1 : -1);
-    else { pending.current = 0; setAnim("slide"); setDx(0); }
-  };
-
-  const style = (i: number): React.CSSProperties => {
-    const pos = i * step + dx;
-    const r = Math.min(1, Math.abs(pos) / (step || 1));
-    return {
-      transform: `translateX(${pos}px)`,
-      opacity: 1 - 0.55 * r,
-      transition: anim === "slide" ? "transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s" : "none",
-    };
-  };
-
-  return (
-    <div
-      ref={wrap}
-      className="deck"
-      style={{ height: h }}
-      tabIndex={0}
-      role="group"
-      aria-roledescription="carrousel"
-      aria-label="Séance du jour : glisse la carte à gauche ou à droite pour changer de jour (flèches du clavier aussi)"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onDragStart={(e) => e.preventDefault()}
-      onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; } }}
-      onKeyDown={(e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}
-    >
-      {[-1, 0, 1].map((i) => (
-        <div
-          key={offset + i}
-          ref={i === 0 ? mid : undefined}
-          className="deck-card"
-          style={style(i)}
-          aria-hidden={i !== 0}
-          onTransitionEnd={i === 0 ? (e) => { if (e.propertyName === "transform") settle(); } : undefined}
-        >
-          <DayPanel data={data} today={today} off={offset + i} onToday={() => setOffset(0)} />
-        </div>
-      ))}
-    </div>
+    <dl className="facts">
+      {out.slice(0, 3).map((x) => <div key={x.l}><dt>{x.l}</dt><dd>{x.v}</dd></div>)}
+    </dl>
   );
 }
 
@@ -300,34 +200,10 @@ function MotivationLine({ today }: { today: string }) {
   const all = motivations();
   const m = all[motivationIndex(today) % all.length];
   return (
-    <figure className="motiv-line">
+    <figure className="verse2">
       <blockquote>« {m.text} »</blockquote>
-      <figcaption>
-        <span>— {m.by}{m.note ? <span className="faint"> · {m.note}</span> : null}</span>
-      </figcaption>
+      <figcaption>{m.by}{m.note ? `, ${m.note}` : ""}</figcaption>
     </figure>
-  );
-}
-
-/** Raccourcis vers tout le reste de l'app. */
-function Hub() {
-  const tiles = [
-    { href: "/seance?coach=seance", label: "Dicter", Icon: IconCoach, k: "force" },
-    { href: "/seance?coach=seance&photo=1", label: "Photo", Icon: IconCamera, k: "mixte" },
-    { href: "/coach?mode=idee", label: "Idée", Icon: IconSpark, k: "test" },
-    { href: "/journal", label: "Journal", Icon: IconJournal, k: "competition" },
-    { href: "/tests", label: "Tests", Icon: IconBarbell, k: "repos" },
-    { href: "/reglages", label: "Profil", Icon: IconUser, k: "endurance" },
-  ] as const;
-  return (
-    <nav className="hub-mini" aria-label="Accès rapide">
-      {tiles.map(({ href, label, Icon, k }) => (
-        <Link key={label} href={href} className="hub-mini-tile" style={{ ["--k" as string]: `var(--k-${k})` }}>
-          <span className="hub-ic"><Icon size={18} /></span>
-          <small>{label}</small>
-        </Link>
-      ))}
-    </nav>
   );
 }
 
@@ -430,7 +306,6 @@ export default function TodayPage() {
   const data = useData();
   const today = useToday();
   const [offset, setOffset] = useState(0);
-  const deckGo = useRef<((d: number) => void) | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   // rattache automatiquement les activités Strava évidentes (ex. séance dictée au coach + course du jour)
@@ -438,37 +313,44 @@ export default function TodayPage() {
 
   if (!today) return <TopBar />;
 
-  // glisser n'importe où sur l'accueil (hors carte du jour, qui gère son propre glissé) : jour suivant / précédent
+  // glisser sur le bloc du jour : jour suivant / précédent (flèches du clavier aussi)
   const onTouchStart = (e: React.TouchEvent) => {
-    touch.current = (e.target as HTMLElement).closest(".deck, input, textarea, button.motiv-next") ? null
-      : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    touch.current = (e.target as HTMLElement).closest("input, textarea, button") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const t0 = touch.current;
     touch.current = null;
     if (!t0) return;
     const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) deckGo.current?.(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) setOffset((o) => o + (dx < 0 ? 1 : -1));
   };
 
   return (
-    <div className="home" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="home home2">
       <TopBar />
       <ResumeLive />
+      <div
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onKeyDown={(e) => { if (e.key === "ArrowRight") setOffset((o) => o + 1); if (e.key === "ArrowLeft") setOffset((o) => o - 1); }}
+        tabIndex={-1}
+        style={{ outline: "none" }}
+      >
+        <TodayBlock data={data} today={today} off={offset} onToday={() => setOffset(0)} />
+      </div>
+
+      <div className="extras">
+        <StravaQuestions data={data} today={today} />
+        <WeighCard data={data} today={today} />
+        <DayStrava data={data} today={today} date={addDays(today, offset)} />
+      </div>
+
+      <WeekList data={data} today={today} />
+      <Season data={data} today={today} />
+
+      <div className="extras"><div className="strava-sync-row"><StravaSyncButton /></div></div>
+
       <MotivationLine today={today} />
-
-      <DayDeck data={data} today={today} offset={offset} setOffset={setOffset} control={deckGo} />
-      <div className="deck-dots" aria-hidden><i /><i className="on" /><i /></div>
-
-
-      <StravaQuestions data={data} today={today} />
-      <WeighCard data={data} today={today} />
-
-      <DayStrava data={data} today={today} date={addDays(today, offset)} />
-      <div className="strava-sync-row"><StravaSyncButton /></div>
-      <ProgramProgress data={data} today={today} />
-
-      <Hub />
     </div>
   );
 }

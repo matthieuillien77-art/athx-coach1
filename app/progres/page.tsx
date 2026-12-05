@@ -88,7 +88,6 @@ export default function ProgresPage() {
           <span className="caption muted">course + foot cette semaine</span>
         </button>
       </div>
-      <div className="p-dots" aria-hidden><i className={tab === "salle" ? "on" : ""} /><i className={tab === "run" ? "on" : ""} /><span>Glisse pour changer</span></div>
 
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} role="tabpanel">
       {tab === "salle" ? (

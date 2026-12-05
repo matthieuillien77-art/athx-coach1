@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from "./useEscape";
 import { useState } from "react";
 import type { PlanSession } from "@/lib/program";
 import { uid, update } from "@/lib/store";
@@ -19,6 +20,7 @@ const RPE_HINT: Record<number, string> = {
 };
 
 export default function LogSheet({ date, plan, existing, onClose }: Props) {
+  useEscape(onClose);
   const initialItems: SetLog[] =
     existing?.items ??
     plan?.sections.flatMap((s) =>
@@ -66,7 +68,7 @@ export default function LogSheet({ date, plan, existing, onClose }: Props) {
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Valider la séance">
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Valider la séance">
         <div className="between" style={{ marginBottom: 14 }}>
           <h3 className="display">{existing ? "Modifier la séance" : "Valider la séance"}</h3>
           <button className="btn small ghost" onClick={onClose}>Fermer</button>

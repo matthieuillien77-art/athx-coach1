@@ -75,9 +75,9 @@ export default function WeighReminder({ data }: { data: AppData }) {
     <div className="card stack">
       <div className="field">
         <span>Jour de la pesée</span>
-        <div className="chips">
+        <div className="chips week7">
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-            <button key={d} type="button" className={`chip ${day === d ? "on" : ""}`} onClick={() => void setDay(d)}>
+            <button key={d} type="button" className={`chip ${day === d ? "on" : ""}`} aria-pressed={day === d} aria-label={WEEKDAYS[d]} onClick={() => void setDay(d)}>
               <b>{WEEKDAYS[d].slice(0, 3)}</b>
             </button>
           ))}

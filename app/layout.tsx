@@ -7,6 +7,7 @@ import Nav from "./components/Nav";
 import StravaAutoSync from "./components/StravaAutoSync";
 import NoShakeUndo from "./components/NoShakeUndo";
 import SwRegister from "./components/SwRegister";
+import SmoothScroll from "./components/SmoothScroll";
 import Splash from "./components/Splash";
 
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="shell">{children}</main>
         <Nav />
         <SwRegister />
+        <SmoothScroll />
         <StravaAutoSync />
         <NoShakeUndo />
       </body>
