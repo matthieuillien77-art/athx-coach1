@@ -6,6 +6,7 @@ import { fmtPace, fmtTime, hrZonesBpm, runPaces, runSummary } from "./run-profil
 import { exerciseStats, formatPerf } from "./exercises";
 import { TESTS, formatValue } from "./tests";
 import type { AppData } from "./types";
+import { forCoach } from "./questionnaire";
 
 const compact = (s: PlanSession) => ({
   date: s.date,
@@ -20,8 +21,32 @@ const compact = (s: PlanSession) => ({
   ),
 });
 
+/** Autre profil : son questionnaire, son programme, ses séances. Rien de la préparation ATHX. */
+function guestContext(data: AppData, today: string, date: string) {
+  const plan = sessionFor(data, date);
+  const monday = mondayOf(date);
+  const from = addDays(today, -14);
+  const cp = data.coachPlan;
+  return {
+    aujourd_hui: `${today} (${dayName(today)})`,
+    date_concernee: `${date} (${dayName(date)})`,
+    athlete: { prenom: data.profile.firstName, taille_cm: data.profile.heightCm, poids_kg: data.profile.weightKg },
+    questionnaire: data.questionnaire ? forCoach(data.questionnaire.answers) : "pas encore rempli",
+    programme: cp ? { objectif: cp.objectif_reformule, echeance: cp.echeance, principes: cp.principes, vigilance: cp.points_de_vigilance } : "pas encore écrit",
+    bloc: plan.block ? { nom: plan.block.name, semaine: plan.week, objectif: plan.block.goal } : "hors programme",
+    seance_prevue_ce_jour: compact(plan),
+    semaine_programme: Array.from({ length: 7 }, (_, i) => compact(sessionFor(data, addDays(monday, i)))),
+    seances_14_derniers_jours: data.sessions.filter((s) => s.date >= from && s.date <= today).slice(0, 25).map((s) => ({
+      date: s.date, titre: s.title, type: s.kind, duree_min: s.durationMin, rpe: s.rpe,
+      fait: s.items?.filter((i) => i.done).map((i) => `${i.name} : ${i.done}`), notes: s.notes,
+    })),
+    exercices: exerciseStats(data).slice(0, 15).map((s) => ({ exercice: s.name, derniere: `${s.last.date} ${formatPerf(s.last)}` })),
+  };
+}
+
 /** Contexte envoyé au coach : programme autour de la date, 14 derniers jours, tests, maxima. */
 export function buildCoachContext(data: AppData, today: string, date: string) {
+  if (data.settings.guest) return guestContext(data, today, date);
   const plan = sessionFor(data, date);
   const monday = mondayOf(date);
   const semaine = Array.from({ length: 7 }, (_, i) => compact(sessionFor(data, addDays(monday, i))));

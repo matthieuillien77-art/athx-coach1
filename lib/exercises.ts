@@ -38,7 +38,9 @@ export interface ExerciseStat {
 export function exerciseStats(data: AppData): ExerciseStat[] {
   const groups = new Map<string, ExercisePerf[]>();
   // haltéro et force à la barre, plus ce que Matthieu ajoute lui-même avec « Ajouter une perf »
-  for (const p of data.exPerfs.filter((x) => (isLifting(x.name) || x.id.startsWith("u-")) && !WARMUP_NAME.test(x.name) && !VARIANT_NAME.test(x.name))) {
+  // autre profil : tous ses exercices notés (haltères, machines, poids du corps…), pas seulement la barre
+  const all = !!data.settings.guest;
+  for (const p of data.exPerfs.filter((x) => (all || isLifting(x.name) || x.id.startsWith("u-")) && !WARMUP_NAME.test(x.name) && !VARIANT_NAME.test(x.name))) {
     const k = keyOf(p.name);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }

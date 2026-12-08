@@ -12,6 +12,7 @@ import { IconCheck, IconChevron } from "../components/Icons";
 import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import ProgramSettings from "../components/ProgramSettings";
 import TopBar from "../components/TopBar";
+import GuestProgramme, { GuestStart, NextBlock } from "../components/GuestProgramme";
 
 const WD = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 
@@ -31,6 +32,7 @@ export default function ProgrammePage() {
   const days = useMemo(() => new Map(BLOCKS.map((b) => [b.id, blockDays(data, b)])), [data]);
 
   if (!today) return <TopBar />;
+  const guest = !!data.settings.guest;
   const loggedDates = new Set(data.sessions.filter((s) => s.source !== "strava").map((s) => s.date));
   // activités Strava en plus de la séance du jour (non rattachées)
   const linked = new Set(data.sessions.map((s) => s.stravaId).filter(Boolean));
@@ -40,11 +42,27 @@ export default function ProgrammePage() {
     <>
       <TopBar />
       <div className="eyebrow">Programme</div>
-      <h1 className="display prog-title">Les blocs</h1>
-      <div className="prog-goals">
-        {testComp(data) && <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />{testComp(data)!.name} · {formatShort(testComp(data)!.date)}</span>}
-        <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />Madrid · {formatShort(data.settings.madridDate)}</span>
-      </div>
+      {guest ? (
+        <>
+          <h1 className="display prog-title">Ton programme</h1>
+          {data.coachPlan ? (
+            <>
+              <GuestProgramme plan={data.coachPlan} blockIndex={current ? BLOCKS.indexOf(current) : data.coachPlan.blocs.length - 1} />
+              <NextBlock data={data} today={today} />
+              <h2 className="display section-title">Les blocs, jour par jour</h2>
+            </>
+          ) : <GuestStart />}
+        </>
+      ) : (
+        <>
+          <h1 className="display prog-title">Les blocs</h1>
+          <div className="prog-goals">
+            {testComp(data) && <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />{testComp(data)!.name} · {formatShort(testComp(data)!.date)}</span>}
+            <span className="pill"><span className="kind-dot" style={{ background: "var(--k-competition)" }} />Madrid · {formatShort(data.settings.madridDate)}</span>
+          </div>
+        </>
+      )}
+      {(!guest || data.coachPlan) && (
       <div className="stack">
         {BLOCKS.map((b, i) => {
           const list = days.get(b.id) ?? [];
@@ -54,7 +72,7 @@ export default function ProgrammePage() {
             <div key={b.id} className={`card block-card ${b === current ? "now" : ""}`} data-open={isOpen}>
               <button className="block-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : b.id)}>
                 <div className="block-meta">
-                  <span className="eyebrow">Bloc {i}{b === current ? " · en cours" : done ? " · terminé" : ""}</span>
+                  <span className="eyebrow">Bloc {guest ? i + 1 : i}{b === current ? " · en cours" : done ? " · terminé" : ""}</span>
                   <span className="faint">{formatShort(b.start)} → {formatShort(b.end)} · {blockWeeks(b)} sem</span>
                 </div>
                 <div className="between" style={{ marginTop: 6, gap: 10, alignItems: "flex-start" }}>
@@ -134,13 +152,20 @@ export default function ProgrammePage() {
           );
         })}
       </div>
+      )}
 
-      <details className="more" style={{ marginTop: 20 }}>
-        <summary>Réglages du programme</summary>
-        <div style={{ marginTop: 8 }}>
-          <ProgramSettings data={data} />
-        </div>
-      </details>
+      {guest ? (
+        <p className="muted" style={{ marginTop: 20 }}>
+          Ton objectif a changé, ou ton emploi du temps&nbsp;? <Link href="/bienvenue" style={{ color: "var(--accent)", fontWeight: 600 }}>Refaire le questionnaire</Link> : le coach réécrit ton programme.
+        </p>
+      ) : (
+        <details className="more" style={{ marginTop: 20 }}>
+          <summary>Réglages du programme</summary>
+          <div style={{ marginTop: 8 }}>
+            <ProgramSettings data={data} />
+          </div>
+        </details>
+      )}
     </>
   );
 }

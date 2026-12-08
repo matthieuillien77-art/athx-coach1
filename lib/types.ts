@@ -17,6 +17,8 @@ export interface Settings {
   sandbagKg: number;
   dbKg: number;
   fcMax?: number;
+  /** profil invité : programme écrit par le coach (pas le plan ATHX de Matthieu) */
+  guest?: boolean;
 }
 
 export interface TestResult {
@@ -25,6 +27,8 @@ export interface TestResult {
   testId: string;
   value: number; // kg, m, cm, score, ou secondes pour les chronos
   note?: string;
+  /** tests de max : RPE du meilleur essai (10 = plus rien en réserve) */
+  rpe?: number;
 }
 
 export interface SetLog {
@@ -200,4 +204,74 @@ export interface AppData {
   dayMode?: Record<string, { mode: "leger" | "prevu" | "fort"; at: number }>;
   /** Jour de la sauvegarde d'où tes objectifs ont été récupérés. */
   goalsRestoredFrom?: string;
+  /** Profil invité : réponses au questionnaire de départ. */
+  questionnaire?: Questionnaire;
+  /** Profil invité : programme écrit par le coach à partir du questionnaire, bloc après bloc. */
+  coachPlan?: CoachPlan;
+}
+
+// ── Profil invité : questionnaire et programme du coach ──────────────
+
+export interface Questionnaire {
+  at: number;
+  answers: Record<string, string | string[]>;
+}
+
+export type GuestKind = "force" | "endurance" | "mixte" | "mobilite" | "repos";
+
+export interface GuestExercise {
+  nom: string;
+  /** cardio, mobilité, précisions : texte libre (durée, allure, sensation) */
+  detail: string;
+  /** 0 si l'exercice ne se compte pas en séries (cardio, mobilité) */
+  series: number;
+  reps: number;
+  /** RPE visé à la fin de l'exercice, 0 si sans objet */
+  rpe: number;
+  repos_s: number;
+  /** consigne technique courte */
+  consigne: string;
+}
+
+export interface GuestSessionDef {
+  /** 1 = lundi … 7 = dimanche */
+  jour: number;
+  titre: string;
+  type: GuestKind;
+  duree_min: number;
+  objectif: string;
+  sections: { titre: string; exercices: GuestExercise[] }[];
+}
+
+export interface GuestWeekRule {
+  theme: string;
+  allegee: boolean;
+  /** séries ajoutées (ou retirées) à chaque exercice compté en séries */
+  series_en_plus: number;
+  /** RPE visé ajouté (ou retiré) */
+  rpe_en_plus: number;
+  consigne: string;
+}
+
+export interface GuestBlockDef {
+  nom: string;
+  type: "tests" | "accumulation" | "intensification" | "specifique" | "affutage" | "recuperation";
+  objectif: string;
+  semaine_type: GuestSessionDef[];
+  /** une règle par semaine du bloc (4 en général) */
+  progression: GuestWeekRule[];
+}
+
+export interface CoachPlan {
+  createdAt: number;
+  /** lundi où commence le premier bloc */
+  start: string;
+  resume: string;
+  objectif_reformule: string;
+  echeance?: string;
+  points_de_vigilance: string[];
+  principes: string[];
+  phases: { nom: string; semaines: number; objectif: string }[];
+  reperes: { nom: string; comment: string }[];
+  blocs: (GuestBlockDef & { start: string; bilan?: string })[];
 }

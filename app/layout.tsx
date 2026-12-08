@@ -9,6 +9,7 @@ import NoShakeUndo from "./components/NoShakeUndo";
 import SwRegister from "./components/SwRegister";
 import SmoothScroll from "./components/SmoothScroll";
 import Splash from "./components/Splash";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "σθένος",
@@ -33,7 +34,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" data-palette="saphir" suppressHydrationWarning>
+      <head>
+        {/* thème et apparence choisis dans Réglages, posés avant le premier affichage */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <Splash />
         <main className="shell">{children}</main>

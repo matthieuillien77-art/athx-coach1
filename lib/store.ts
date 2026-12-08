@@ -3,10 +3,15 @@
 import { useSyncExternalStore } from "react";
 import { applySeeds } from "./history-seed";
 import { configurePlan } from "./program";
+import { floorMaxes } from "./progress";
+import { todayISO } from "./dates";
 import { fingerprint, unite } from "./sync-merge";
 import type { AppData } from "./types";
 
-const KEY = "athx-coach:v1";
+import { currentProfile, OWNER } from "./who";
+
+/** Données de chaque profil rangées à part sur l'appareil (Matthieu garde sa clé d'origine). */
+const keyFor = () => (currentProfile() === OWNER ? "athx-coach:v1" : `athx-coach:v1:${currentProfile()}`);
 
 export const DEFAULT_DATA: AppData = {
   version: 1,
@@ -25,10 +30,10 @@ export const DEFAULT_DATA: AppData = {
   profile: { firstName: "Matthieu", lastName: "Illien", heightCm: 183, weightKg: 95, weightLog: [] },
   settings: {
     category: "ATHX",
-    parisDate: "2027-02-14",
+    parisDate: "2027-02-13",
     madridDate: "2027-05-08",
     testComp: "paris",
-    testDate: "2027-02-14",
+    testDate: "2027-02-13",
     sandbagKg: 50,
     dbKg: 20,
   },
@@ -74,10 +79,16 @@ async function errorOf(res: Response) {
 /** Réglages : Paris complet en solo → compétition test au choix (Bruxelles par défaut), Madrid le 8 mai. */
 function migrateSettings(st: Partial<AppData["settings"]> | undefined): AppData["settings"] {
   const s = { ...DEFAULT_DATA.settings, ...st };
-  if (!st?.testComp) { s.testComp = "paris"; s.testDate = "2027-02-14"; }
+  if (!st?.testComp) { s.testComp = "paris"; s.testDate = "2027-02-13"; }
   if (s.madridDate === "2027-05-16") s.madridDate = "2027-05-08";
   // 26/10 : ATHX Paris en duo le 14 février devient la première échéance (Bruxelles abandonné)
-  if ((s.planV ?? 0) < 2) { s.testComp = "paris"; s.testDate = "2027-02-14"; s.planV = 2; }
+  if ((s.planV ?? 0) < 2) { s.testComp = "paris"; s.testDate = "2027-02-13"; s.planV = 2; }
+  // 08/12 : ATHX Paris duo, c'est le samedi 13 février, pas le dimanche 14
+  if ((s.planV ?? 0) < 3) {
+    if (s.testDate === "2027-02-14") s.testDate = "2027-02-13";
+    if (s.parisDate === "2027-02-14") s.parisDate = "2027-02-13";
+    s.planV = 3;
+  }
   return s;
 }
 
@@ -127,13 +138,31 @@ function fixMaxesNov18(d: AppData): AppData {
   return { ...d, maxes, maxHistory, seeds: [...(d.seeds ?? []), ID] };
 }
 
+/** Point de départ d'un autre profil : rien de Matthieu (ni historique, ni maxima, ni compétitions). */
+export const GUEST_DATA: AppData = {
+  ...DEFAULT_DATA,
+  maxes: {},
+  profile: { firstName: "", lastName: "", weightLog: [] },
+  settings: { ...DEFAULT_DATA.settings, guest: true, testComp: "aucune", testDate: undefined, parisDate: "", madridDate: "" },
+};
+
 function merge(raw: Partial<AppData>): AppData {
+  if (currentProfile() !== OWNER) {
+    // autre profil : pas de migrations ni d'imports propres à Matthieu
+    const settings = { ...GUEST_DATA.settings, ...raw.settings, guest: true };
+    configurePlan(settings, raw.coachPlan);
+    return floorMaxes(fill(GUEST_DATA, raw, settings), todayISO());
+  }
   const settings = migrateSettings(raw.settings);
   configurePlan(settings);
-  return fixMaxesNov18(fixOct26(applySeeds({
-    ...DEFAULT_DATA,
+  return floorMaxes(fixMaxesNov18(fixOct26(applySeeds(fill(DEFAULT_DATA, raw, settings)))), todayISO());
+}
+
+function fill(base: AppData, raw: Partial<AppData>, settings: AppData["settings"]): AppData {
+  return {
+    ...base,
     ...raw,
-    maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
+    maxes: { ...base.maxes, ...raw.maxes },
     settings,
     tests: raw.tests ?? [],
     sessions: raw.sessions ?? [],
@@ -145,15 +174,15 @@ function merge(raw: Partial<AppData>): AppData {
     goals: raw.goals ?? {},
     ambitions: raw.ambitions ?? "",
     exPerfs: raw.exPerfs ?? [],
-    profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
-  })));
+    profile: { ...base.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
+  };
 }
 
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(keyFor());
     state = merge(raw ? JSON.parse(raw) : {});
     persist();
   } catch {
@@ -171,7 +200,7 @@ function load() {
 
 function persist() {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    window.localStorage.setItem(keyFor(), JSON.stringify(state));
   } catch {
     /* ignore */
   }
@@ -189,7 +218,7 @@ export function getData(): AppData {
 export function update(fn: (d: AppData) => AppData) {
   load();
   state = { ...fn(state), updatedAt: Date.now() };
-  configurePlan(state.settings);
+  configurePlan(state.settings, state.coachPlan);
   persist();
   emit();
   schedulePush();
@@ -292,7 +321,7 @@ export function uid(): string {
 async function rescueGoals() {
   const FLAG = "athx-coach:goal-rescue";
   try {
-    if (Object.keys(state.goals).length || window.localStorage.getItem(FLAG)) return;
+    if (state.settings.guest || Object.keys(state.goals).length || window.localStorage.getItem(FLAG)) return;
     const r = await fetch("/api/sync?backups=1", { cache: "no-store" });
     if (!r.ok) return;
     const { backups } = (await r.json()) as { backups?: { id: string }[] };
@@ -309,7 +338,7 @@ async function rescueGoals() {
           ...d,
           goals: { ...keep, ...d.goals },
           ambitions: d.ambitions.trim() ? d.ambitions : data?.ambitions ?? "",
-          goalsRestoredFrom: b.id.replace("backup-", ""),
+          goalsRestoredFrom: b.id.replace(/^.*backup-/, ""),
         };
       });
       break;

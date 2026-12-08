@@ -59,17 +59,17 @@ export default function JournalPage() {
         </div>
       </div>
 
-      <div className="grid2" style={{ marginTop: 16 }}>
-        <button className="btn" onClick={importStrava} disabled={importing}>
+      <div className={data.settings.guest ? undefined : "grid2"} style={{ marginTop: 16 }}>
+        {!data.settings.guest && <button className="btn" onClick={importStrava} disabled={importing}>
           <IconSync size={18} /> {importing ? "Import…" : "Strava"}
-        </button>
-        <button className="btn primary" onClick={() => setSheet({})} disabled={!today}>
+        </button>}
+        <button className={`btn primary${data.settings.guest ? " block" : ""}`} onClick={() => setSheet({})} disabled={!today}>
           <IconPlus size={18} /> Séance libre
         </button>
       </div>
-      <button className="btn small block strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)} disabled={!today}>
+      {!data.settings.guest && <button className="btn small block strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)} disabled={!today}>
         Écrire une activité sur Strava
-      </button>
+      </button>}
       {write && today && <StravaWrite date={today} onClose={() => setWrite(false)} />}
       {message && <div className={`notice ${message.tone ?? ""}`} style={{ marginTop: 10 }}>{message.text}</div>}
 

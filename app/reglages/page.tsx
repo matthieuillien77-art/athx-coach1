@@ -6,6 +6,9 @@ import type { AppData } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
 import WeighReminder from "../components/WeighReminder";
+import ThemePicker from "../components/ThemePicker";
+import Profiles, { Logout } from "../components/Profiles";
+import Link from "next/link";
 import { importStravaHistory } from "@/lib/strava-client";
 import { getData } from "@/lib/store";
 import { addWeight } from "@/lib/weight";
@@ -28,9 +31,11 @@ export default function ReglagesPage() {
   const [strava, setStrava] = useState<StravaStatus | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const guest = !!data.settings.guest;
   useEffect(() => {
+    if (guest) return;
     fetch("/api/strava/status").then((r) => (r.ok ? r.json() : null)).then(setStrava).catch(() => setStrava(null));
-  }, [stravaParam]);
+  }, [stravaParam, guest]);
 
 
   async function disconnect() {
@@ -67,6 +72,31 @@ export default function ReglagesPage() {
 
       <ProfileCard data={data} />
 
+      {guest && (
+        <>
+          <h2 className="display section-title">Mon programme</h2>
+          <div className="card stack">
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+              {data.coachPlan ? `Programme écrit le ${new Date(data.coachPlan.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. ` : "Ton programme n'est pas encore écrit. "}
+              Si ton objectif, ton temps ou ta santé changent, refais-le : le coach réécrit ton programme.
+            </p>
+            <Link href="/bienvenue" className="btn block">{data.coachPlan ? "Revoir mon programme" : "Répondre au questionnaire"}</Link>
+          </div>
+        </>
+      )}
+
+
+      <h2 className="display section-title">Couleurs</h2>
+      <ThemePicker />
+
+      {!guest && (
+        <>
+          <h2 className="display section-title">Profils</h2>
+          <Profiles />
+        </>
+      )}
+
+      {!guest && <>
       <h2 className="display section-title">Rappel de pesée</h2>
       <WeighReminder data={data} />
 
@@ -89,6 +119,7 @@ export default function ReglagesPage() {
           <div className="notice warn">Strava n&apos;est pas configuré sur le serveur.</div>
         )}
       </div>
+      </>}
 
       <h2 className="display section-title">Sauvegarde</h2>
       <div className="card stack">
@@ -129,8 +160,11 @@ export default function ReglagesPage() {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ""; }} />
       </div>
 
+      <h2 className="display section-title">Connexion</h2>
+      <Logout />
+
       <p className="faint" style={{ fontSize: 12, marginTop: 20 }}>
-        {data.sessions.length} séances · {data.tests.length} résultats de tests
+        {data.sessions.length} séances{guest ? "" : ` · ${data.tests.length} résultats de tests`}
       </p>
     </>
   );
@@ -158,7 +192,7 @@ function Backups() {
     replaceAll(j.data);
     setArmed(""); setDone(`Données restaurées (sauvegarde du ${fmtDay(id)})`);
   }
-  const fmtDay = (id: string) => new Date(`${id.slice(7)}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  const fmtDay = (id: string) => new Date(`${id.slice(-10)}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
   if (!open) return <button className="btn small ghost block" onClick={() => void load()}>Voir les sauvegardes des 30 derniers jours</button>;
   return (

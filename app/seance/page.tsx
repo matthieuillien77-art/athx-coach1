@@ -166,7 +166,7 @@ export default function SeancePage() {
             <li><Link href={`/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}`}>Ajouter une photo<span>écran du rameur, tableau</span></Link></li>
             <li><button onClick={() => setSheet(true)}>Saisir les séries à la main</button></li>
             <li><button onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Poser une question au coach</button></li>
-            {!logged && <li><button onClick={() => setWrite(true)}>Écrire sur Strava</button></li>}
+            {!logged && !data.settings.guest && <li><button onClick={() => setWrite(true)}>Écrire sur Strava</button></li>}
           </ul>
         </div>
       )}

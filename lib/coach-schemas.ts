@@ -58,7 +58,60 @@ export interface ErgoResult {
   lisible: boolean;
 }
 
+/** Programme d'un profil invité (voir types : GuestBlockDef, CoachPlan). */
+export interface ProgrammeResult {
+  resume: string;
+  objectif_reformule: string;
+  echeance: string;
+  points_de_vigilance: string[];
+  principes: string[];
+  phases: { nom: string; semaines: number; objectif: string }[];
+  reperes: { nom: string; comment: string }[];
+  bloc: import("./types").GuestBlockDef;
+}
+
+export interface BlocResult {
+  bilan: string;
+  ajustements: string[];
+  bloc: import("./types").GuestBlockDef;
+}
+
+const obj = (props: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
+const GUEST_EXERCISE = obj({
+  nom: { type: "string" }, detail: { type: "string" }, series: { type: "integer" }, reps: { type: "integer" },
+  rpe: { type: "number" }, repos_s: { type: "integer" }, consigne: { type: "string" },
+});
+const GUEST_SESSION = obj({
+  jour: { type: "integer", enum: [1, 2, 3, 4, 5, 6, 7] },
+  titre: { type: "string" },
+  type: { type: "string", enum: ["force", "endurance", "mixte", "mobilite", "repos"] },
+  duree_min: { type: "integer" },
+  objectif: { type: "string" },
+  sections: { type: "array", items: obj({ titre: { type: "string" }, exercices: { type: "array", items: GUEST_EXERCISE } }) },
+});
+const GUEST_BLOCK = obj({
+  nom: { type: "string" },
+  type: { type: "string", enum: ["tests", "accumulation", "intensification", "specifique", "affutage", "recuperation"] },
+  objectif: { type: "string" },
+  semaine_type: { type: "array", items: GUEST_SESSION },
+  progression: { type: "array", items: obj({
+    theme: { type: "string" }, allegee: { type: "boolean" }, series_en_plus: { type: "integer" },
+    rpe_en_plus: { type: "number" }, consigne: { type: "string" },
+  }) },
+});
+
 export const SCHEMAS = {
+  programme: obj({
+    resume: { type: "string" },
+    objectif_reformule: { type: "string" },
+    echeance: { type: "string", format: "date" },
+    points_de_vigilance: strArr,
+    principes: strArr,
+    phases: { type: "array", items: obj({ nom: { type: "string" }, semaines: { type: "integer" }, objectif: { type: "string" } }) },
+    reperes: { type: "array", items: obj({ nom: { type: "string" }, comment: { type: "string" } }) },
+    bloc: GUEST_BLOCK,
+  }),
+  bloc: obj({ bilan: { type: "string" }, ajustements: strArr, bloc: GUEST_BLOCK }),
   ergo: {
     type: "object",
     additionalProperties: false,
