@@ -1,6 +1,6 @@
 import { addDays, diffDays, mondayOf } from "./dates";
 import type { AppData, LiftPerf, MaxKey, MaxPoint } from "./types";
-import { estimateSet } from "./estimate";
+import { estimateSet, provenMax } from "./estimate";
 
 export const LIFTS: { key: MaxKey; name: string; short: string }[] = [
   { key: "s2oh", name: "Shoulder to overhead", short: "S2OH" },
@@ -30,7 +30,9 @@ export interface MaxChange {
 
 /**
  * Ajuste le max d'entraînement à partir des perfs d'une séance.
- * - Meilleure série du jour (RPE ≥ 7, table RPE) au-dessus du max : on monte de la moitié de l'écart.
+ * - Meilleure série du jour avec un RPE noté (6 à 10, table RPE) au-dessus du max : on monte de la moitié de l'écart.
+ * - Une charge vraiment soulevée (1 à 5 reps) prouve un 1RM minimum : le max ne reste jamais en dessous,
+ *   quel que soit le RPE (210 × 1 facile = au moins 210, voir provenMax).
  * - En dessous : on ne touche à rien. Une séance de volume à RPE modéré sous-estime toujours le 1RM,
  *   et un jour sans ne veut pas dire que tu as perdu de la force : seul un test fait baisser le max.
  *   (Les charges du jour suivant s'adaptent quand même au RPE, voir coach-rx.)
@@ -40,21 +42,40 @@ export function applyPerfs(data: AppData, perfs: LiftPerf[], date: string) {
   const history: MaxPoint[] = [...data.maxHistory];
   const changes: MaxChange[] = [];
   for (const { key } of LIFTS) {
-    const best = perfs.filter((p) => p.key === key && p.rpe !== undefined && p.rpe >= 7 && p.reps <= 10)
+    const mine = perfs.filter((p) => p.key === key && p.load > 0 && p.reps <= 10);
+    const best = mine.filter((p) => p.rpe !== undefined && p.rpe >= 6)
       .map((p) => ({ p, e: Math.round(estimateSet(p, date).e1rm * 2) / 2 }))
       .sort((a, b) => b.e - a.e)[0];
-    if (!best) continue;
+    const proven = provenMax(mine, key, date);
+    if (!best && !proven) continue;
     const cur = maxes[key];
     let next = cur;
-    if (!cur) next = best.e;
-    else if (best.e > cur) next = round05(cur + 0.5 * (best.e - cur));
+    if (best) next = !cur ? best.e : best.e > cur ? round05(cur + 0.5 * (best.e - cur)) : cur;
+    if (proven > (next ?? 0)) next = proven;
     if (next !== undefined && next !== cur) {
       maxes[key] = next;
       history.push({ date, key, value: next });
-      changes.push({ key, from: cur ?? 0, to: next, e1rm: best.e });
+      changes.push({ key, from: cur ?? 0, to: next, e1rm: Math.max(best?.e ?? 0, proven) });
     }
   }
   return { maxes, maxHistory: history, changes };
+}
+
+/**
+ * Le max d'entraînement ne reste jamais sous ce que tes séries des 12 dernières semaines prouvent
+ * (séries saisies avant cette règle, à la page Tests, au coach…). Sans effet si rien ne le dépasse.
+ */
+export function floorMaxes(data: AppData, today: string): AppData {
+  let maxes = data.maxes;
+  let maxHistory = data.maxHistory;
+  for (const { key } of LIFTS) {
+    const proven = provenMax(data.perfs, key, today);
+    if (proven > (maxes[key] ?? 0)) {
+      maxes = { ...maxes, [key]: proven };
+      maxHistory = [...maxHistory, { date: today, key, value: proven }];
+    }
+  }
+  return maxes === data.maxes ? data : { ...data, maxes, maxHistory };
 }
 
 /** Série temporelle du max d'entraînement d'un lift (historique + valeur courante). */

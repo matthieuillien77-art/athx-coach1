@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { applySeeds } from "./history-seed";
 import { configurePlan } from "./program";
+import { floorMaxes } from "./progress";
+import { todayISO } from "./dates";
 import { fingerprint, unite } from "./sync-merge";
 import type { AppData } from "./types";
 
@@ -25,10 +27,10 @@ export const DEFAULT_DATA: AppData = {
   profile: { firstName: "Matthieu", lastName: "Illien", heightCm: 183, weightKg: 95, weightLog: [] },
   settings: {
     category: "ATHX",
-    parisDate: "2027-02-14",
+    parisDate: "2027-02-13",
     madridDate: "2027-05-08",
     testComp: "paris",
-    testDate: "2027-02-14",
+    testDate: "2027-02-13",
     sandbagKg: 50,
     dbKg: 20,
   },
@@ -74,10 +76,16 @@ async function errorOf(res: Response) {
 /** Réglages : Paris complet en solo → compétition test au choix (Bruxelles par défaut), Madrid le 8 mai. */
 function migrateSettings(st: Partial<AppData["settings"]> | undefined): AppData["settings"] {
   const s = { ...DEFAULT_DATA.settings, ...st };
-  if (!st?.testComp) { s.testComp = "paris"; s.testDate = "2027-02-14"; }
+  if (!st?.testComp) { s.testComp = "paris"; s.testDate = "2027-02-13"; }
   if (s.madridDate === "2027-05-16") s.madridDate = "2027-05-08";
   // 26/10 : ATHX Paris en duo le 14 février devient la première échéance (Bruxelles abandonné)
-  if ((s.planV ?? 0) < 2) { s.testComp = "paris"; s.testDate = "2027-02-14"; s.planV = 2; }
+  if ((s.planV ?? 0) < 2) { s.testComp = "paris"; s.testDate = "2027-02-13"; s.planV = 2; }
+  // 08/12 : ATHX Paris duo, c'est le samedi 13 février, pas le dimanche 14
+  if ((s.planV ?? 0) < 3) {
+    if (s.testDate === "2027-02-14") s.testDate = "2027-02-13";
+    if (s.parisDate === "2027-02-14") s.parisDate = "2027-02-13";
+    s.planV = 3;
+  }
   return s;
 }
 
@@ -130,7 +138,7 @@ function fixMaxesNov18(d: AppData): AppData {
 function merge(raw: Partial<AppData>): AppData {
   const settings = migrateSettings(raw.settings);
   configurePlan(settings);
-  return fixMaxesNov18(fixOct26(applySeeds({
+  return floorMaxes(fixMaxesNov18(fixOct26(applySeeds({
     ...DEFAULT_DATA,
     ...raw,
     maxes: { ...DEFAULT_DATA.maxes, ...raw.maxes },
@@ -146,7 +154,7 @@ function merge(raw: Partial<AppData>): AppData {
     ambitions: raw.ambitions ?? "",
     exPerfs: raw.exPerfs ?? [],
     profile: { ...DEFAULT_DATA.profile, ...raw.profile, weightLog: raw.profile?.weightLog ?? [] },
-  })));
+  }))), todayISO());
 }
 
 function load() {

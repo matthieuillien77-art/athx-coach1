@@ -39,7 +39,7 @@ export interface Block {
 
 export type TestComp = "bruxelles" | "paris" | "aucune";
 export const TEST_COMP_NAME: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "Bruxelles", paris: "Paris duo" };
-export const TEST_COMP_DATE: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "2027-03-20", paris: "2027-02-14" };
+export const TEST_COMP_DATE: Record<Exclude<TestComp, "aucune">, string> = { bruxelles: "2027-03-20", paris: "2027-02-13" };
 
 type Spec = { name: string; type: BlockType; weeks: number | "fill"; deload?: number[]; goal: string; cycle: 1 | 2; comp?: string };
 
@@ -123,7 +123,7 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
 }
 
 // Les blocs suivent tes réglages (compétition test, date de Madrid) : recalculés à chaque changement.
-export let BLOCKS: Block[] = buildBlocks({ testComp: "paris", testDate: "2027-02-14", madridDate: "2027-05-08" });
+export let BLOCKS: Block[] = buildBlocks({ testComp: "paris", testDate: "2027-02-13", madridDate: "2027-05-08" });
 let planKey = "";
 export function configurePlan(settings: { testComp?: TestComp; testDate?: string; madridDate: string }) {
   const key = `${settings.testComp}|${settings.testDate}|${settings.madridDate}`;
@@ -302,7 +302,7 @@ const weekNo = (ctx: Ctx) => Math.floor(diffDays("2026-10-19", ctx.date) / 7);
 /** Metcon X : version duo avant Paris, individuelle ensuite. */
 function metconX(ctx: Ctx, extra: Partial<PlanItem> = {}): PlanItem {
   const s = ctx.data.settings;
-  const pairs = s.testComp === "paris" && ctx.date <= (s.testDate ?? "2027-02-14");
+  const pairs = s.testComp === "paris" && ctx.date <= (s.testDate ?? "2027-02-13");
   return { name: `Metcon X ${pairs ? "duo" : "individuel"}`, detail: "pour le temps, cap 25 min", steps: metconXSteps(kit(ctx), pairs), testId: "metconx", sets: 1, ...extra };
 }
 
@@ -396,6 +396,14 @@ function maxTestSession(ctx: Ctx, key: MaxKey, why: string, opt?: Partial<TestKi
   const kg = (pct: number) => pctLoad(ctx.data.maxes, key, pct);
   const label = (pct: number) => (kg(pct) ? fmtKg(kg(pct)!) : `${frPct(pct)} du max estimé`);
   const lad = LADDER[t.reps];
+  // chaque essai plus lourd que le précédent, même quand l'arrondi à 2,5 kg les confond
+  const tryLoads: [number, string, number | undefined][] = [];
+  for (const [pct, note] of lad.tries) {
+    const prev = tryLoads[tryLoads.length - 1]?.[2];
+    let load = kg(pct);
+    if (load !== undefined && prev !== undefined && load <= prev) load = prev + 2.5;
+    tryLoads.push([pct, note, load]);
+  }
   const repsTxt = (n: number) => `${n} rep${n > 1 ? "s" : ""}`;
   const general: PlanItem[] = key === "s2oh"
     ? [
@@ -426,10 +434,11 @@ function maxTestSession(ctx: Ctx, key: MaxKey, why: string, opt?: Partial<TestKi
         detail: `${repsTxt(reps)} · ${frPct(pct)} · repos ${rest}`,
         load: kg(pct), sets: 1, warmup: true,
       })) },
-      { title: `Tentatives ${t.reps}RM (repos 3 à 4 min)`, items: lad.tries.map(([pct, note], i) => ({
-        name: kg(pct) ? `Essai ${i + 1}` : `Essai ${i + 1} · ${label(pct)}`,
+      // les essais se notent (charge, reps, RPE) : ils comptent pour le max, même sans passer par la page Tests
+      { title: `Tentatives ${t.reps}RM (repos 3 à 4 min)`, items: tryLoads.map(([pct, note, load], i) => ({
+        name: load ? `Essai ${i + 1} · ${t.lift}` : `Essai ${i + 1} · ${t.lift} · ${label(pct)}`,
         detail: `${repsTxt(t.reps)} · ${frPct(pct)} · ${note} · repos 4 min`,
-        load: kg(pct), sets: 1, warmup: true,
+        load, sets: 1, reps: t.reps, liftKey: key,
       })) },
       { title: "Après le test", items: [
         { name: "Note ton meilleur essai", detail: "touche « Saisir le résultat » ci-dessus : ton max et toutes tes charges se recalent", testId: t.testId },

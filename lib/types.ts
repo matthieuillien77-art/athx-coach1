@@ -25,6 +25,8 @@ export interface TestResult {
   testId: string;
   value: number; // kg, m, cm, score, ou secondes pour les chronos
   note?: string;
+  /** tests de max : RPE du meilleur essai (10 = plus rien en réserve) */
+  rpe?: number;
 }
 
 export interface SetLog {

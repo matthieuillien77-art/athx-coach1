@@ -1840,3 +1840,7 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 .p-tab.on { box-shadow: inset 0 -3px 0 var(--bar) !important; }
 .nav a.cta svg, .nav a.cta.on svg { color: var(--pop-text); }
 .nav a.cta.on { color: var(--pop-text); }
+
+/* Tests : ce qu'il restait sur le meilleur essai */
+.reserve { border: 0; margin: 0; padding: 0; min-width: 0; }
+.reserve legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }

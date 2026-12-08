@@ -2,13 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { estimate1RM, roundTo, warmupLadder } from "@/lib/calc";
+import { roundTo, warmupLadder } from "@/lib/calc";
+import { estimateSet } from "@/lib/estimate";
 import { formatShort } from "@/lib/dates";
 import { update, uid, useData } from "@/lib/store";
 import { TESTS, formatValue, parseTime, testById, type TestDef } from "@/lib/tests";
 import type { AppData, MaxKey, TestResult } from "@/lib/types";
 import { useQueryParam, useToday } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
+
+/** Combien il en restait sur le meilleur essai : un max facile vaut plus que la charge soulevée. */
+const RESERVE: { rpe: number; label: string }[] = [
+  { rpe: 10, label: "Rien, c'était mon max" },
+  { rpe: 9, label: "Encore 1 rep" },
+  { rpe: 8, label: "Encore 2 reps" },
+  { rpe: 7, label: "3 ou plus" },
+];
+
+/** 1RM d'un résultat de test de max, d'après la charge, les reps et ce qu'il restait (table RPE). */
+function testOneRm(load: number, reps: number, rpe: number | undefined, key: MaxKey, date: string): number {
+  const e = estimateSet({ id: "", date, key, load, reps, rpe: rpe ?? 10, e1rm: 0, source: "test" }, date).e1rm;
+  return Math.max(load, Math.round(e * 2) / 2);
+}
 
 const MAX_LABEL: Record<MaxKey, string> = { s2oh: "S2OH", squat: "Back squat", deadlift: "Deadlift" };
 
@@ -97,6 +112,7 @@ function TestCard({ def, data, today, open, onToggle }: {
   const [value, setValue] = useState("");
   const [date, setDate] = useState(today ?? "");
   const [note, setNote] = useState("");
+  const [rpe, setRpe] = useState(10);
   const [error, setError] = useState("");
 
   useEffect(() => { if (today && !date) setDate(today); }, [today, date]);
@@ -110,7 +126,7 @@ function TestCard({ def, data, today, open, onToggle }: {
       setError(def.unit === "time" ? "Format attendu : 12:34" : "Valeur invalide");
       return;
     }
-    const result: TestResult = { id: uid(), date, testId: def.id, value: v, note: note.trim() || undefined };
+    const result: TestResult = { id: uid(), date, testId: def.id, value: v, note: note.trim() || undefined, rpe: def.max ? rpe : undefined };
     update((d) => {
       const tests = [...d.tests, result];
       const maxes = { ...d.maxes };
@@ -118,13 +134,14 @@ function TestCard({ def, data, today, open, onToggle }: {
       if (def.max) {
         const key = def.max.key;
         const latest = tests.filter((t) => t.testId === def.id).sort((a, b) => b.date.localeCompare(a.date))[0];
-        maxes[key] = estimate1RM(latest.value, def.max.reps);
+        // le test fait foi, même s'il baisse le max ; un essai facile compte pour plus que la charge
+        maxes[key] = testOneRm(latest.value, def.max.reps, latest.rpe, key, latest.date);
         maxHistory = [...maxHistory, { date: latest.date, key, value: maxes[key]! }];
-        perfs = [...perfs, { id: uid(), date, key, load: v, reps: def.max.reps, rpe: 10, e1rm: estimate1RM(v, def.max.reps), source: "test" as const }];
+        perfs = [...perfs, { id: uid(), date, key, load: v, reps: def.max.reps, rpe, e1rm: testOneRm(v, def.max.reps, rpe, key, date), source: "test" as const }];
       }
       return { ...d, tests, maxes, maxHistory, perfs };
     });
-    setValue(""); setNote(""); setError("");
+    setValue(""); setNote(""); setRpe(10); setError("");
   }
 
   function remove(id: string) {
@@ -187,6 +204,27 @@ function TestCard({ def, data, today, open, onToggle }: {
               <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
           </div>
+          {def.max && (
+            <fieldset className="reserve">
+              <legend>Sur ton meilleur essai, il t&apos;en restait combien ?</legend>
+              <div className="reason-chips">
+                {RESERVE.map((r) => (
+                  <button key={r.rpe} type="button" className={`pill ${rpe === r.rpe ? "on" : ""}`} aria-pressed={rpe === r.rpe} onClick={() => setRpe(r.rpe)}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              {value && Number(value.replace(",", ".")) > 0 && (
+                <p className="caption muted" style={{ margin: "8px 0 0" }}>
+                  Ton max sera calé sur{" "}
+                  <b style={{ color: "var(--text)" }}>
+                    {testOneRm(Number(value.replace(",", ".")), def.max.reps, rpe, def.max.key, date || today || "").toLocaleString("fr-FR")} kg
+                  </b>
+                  {rpe < 10 ? " : un essai qui n'était pas ton max vaut plus que la charge soulevée." : "."}
+                </p>
+              )}
+            </fieldset>
+          )}
           <label className="field">
             <span>Note (optionnel)</span>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sensations, temps de passage…" />
