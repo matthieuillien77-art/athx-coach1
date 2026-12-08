@@ -6,6 +6,7 @@ import type { AppData } from "@/lib/types";
 import { useQueryParam } from "@/lib/useToday";
 import TopBar from "../components/TopBar";
 import WeighReminder from "../components/WeighReminder";
+import ThemePicker from "../components/ThemePicker";
 import { importStravaHistory } from "@/lib/strava-client";
 import { getData } from "@/lib/store";
 import { addWeight } from "@/lib/weight";
@@ -66,6 +67,9 @@ export default function ReglagesPage() {
       <h1 className="display" style={{ marginTop: 6 }}>Mes données</h1>
 
       <ProfileCard data={data} />
+
+      <h2 className="display section-title">Couleurs</h2>
+      <ThemePicker />
 
       <h2 className="display section-title">Rappel de pesée</h2>
       <WeighReminder data={data} />

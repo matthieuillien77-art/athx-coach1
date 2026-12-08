@@ -55,6 +55,42 @@ export function swapDays(a: string, b: string) {
   update((d) => ({ ...d, swaps: { ...(d.swaps ?? {}), [a]: { with: b, at: now() }, [b]: { with: a, at: now() } } }));
 }
 
+/**
+ * Échange libre depuis la liste de la semaine : pourquoi ce jour ne peut pas bouger (null s'il peut).
+ * Le foot et les jours de repos peuvent s'échanger ; pas une compétition, ni une séance faite, commencée ou déjà adaptée.
+ */
+export function swapBlocked(data: AppData, date: string, today: string): string | null {
+  if (date < today || date < PROGRAM_START) return "passé";
+  if (logged(data, date)) return "faite";
+  if (started(data, date)) return "commencée";
+  const s = sessionFor(data, date);
+  if (s.kind === "competition") return "compétition";
+  if (s.postponed || s.movedFrom) return "décalée";
+  if (s.skipped) return "sautée";
+  if (s.custom) return "adaptée";
+  return null;
+}
+
+/** Ce que l'échange de a et b crée comme enchaînements lourds qui n'existaient pas avant. */
+export function swapWarning(data: AppData, a: string, b: string): string | undefined {
+  const sa = sessionFor(data, a), sb = sessionFor(data, b);
+  const before = (d: string) => sessionFor(data, d);
+  const after = (d: string) => (d === a ? sb : d === b ? sa : sessionFor(data, d));
+  const pairs = [...new Set([a, b].flatMap((d) => [addDays(d, -1), d]))].sort();
+  const out: string[] = [];
+  for (const x of pairs) {
+    const y = addDays(x, 1);
+    const common = (get: (d: string) => PlanSession) => {
+      const g = heavyGroups(get(y));
+      return heavyGroups(get(x)).filter((v) => g.includes(v));
+    };
+    const old = common(before);
+    const fresh = common(after).filter((g) => !old.includes(g));
+    if (fresh.length) out.push(`${fresh.join(" et ")} deux jours de suite (${dayLabel(x)} et ${dayLabel(y)})`);
+  }
+  return out.length ? out.join(" ; ") : undefined;
+}
+
 export function unswap(data: AppData, date: string) {
   const other = swapOf(data, date);
   update((d) => {

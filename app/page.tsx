@@ -6,6 +6,7 @@ import { loadLive, type Live } from "@/lib/live";
 import { useEffect, useRef, useState } from "react";
 import { addDays, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
+import { swapBlocked, swapDays, swapWarning, unswap } from "@/lib/day-options";
 import { workOf } from "@/lib/timing";
 import { dayTonnage } from "@/lib/volume";
 import { useData } from "@/lib/store";
@@ -135,28 +136,105 @@ function TodayBlock({ data, today, off, onToday }: { data: Data; today: string; 
   );
 }
 
-/** Les sept prochains jours : une ligne par jour, la durée à droite. */
+/**
+ * Les sept prochains jours : une ligne par jour, la durée à droite.
+ * « Intervertir » : on touche un jour, puis un autre, et les deux séances changent de place.
+ */
 function WeekList({ data, today }: { data: Data; today: string }) {
+  const [swapping, setSwapping] = useState(false);
+  const [first, setFirst] = useState<string | null>(null);
+  const [second, setSecond] = useState<string | null>(null);
   const rows = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(today, i);
     const d = toDate(date);
     const plan = sessionFor(data, date);
     const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
-    return { date, i, plan, logged, d };
+    const blocked = swapBlocked(data, date, today);
+    return { date, i, plan, logged, d, blocked };
   });
+  const short = (date: string) => { const d = toDate(date); return `${WD[d.getUTCDay()]} ${d.getUTCDate()}`; };
+  const firstPlan = first ? rows.find((r) => r.date === first)?.plan : undefined;
+  const firstSwappedWith = firstPlan?.swappedWith;
+  const stop = () => { setSwapping(false); setFirst(null); setSecond(null); };
+  const pick = (date: string) => {
+    if (!first || date === first) { setFirst(first === date ? null : date); setSecond(null); return; }
+    setSecond(second === date ? null : date);
+  };
+  const canPick = (r: (typeof rows)[number]) => {
+    if (r.blocked) return false;
+    if (!first || r.date === first) return true;
+    return !firstSwappedWith && !r.plan.swappedWith;
+  };
+  const warn = first && second ? swapWarning(data, first, second) : undefined;
+  const secondPlan = second ? rows.find((r) => r.date === second)?.plan : undefined;
+
   return (
     <section className="week2" aria-labelledby="week-title">
-      <h2 id="week-title" className="display">Les sept prochains jours</h2>
-      <ol className="days2">
-        {rows.map(({ date, i, plan, logged, d }) => (
-          <li key={date} className={`${i === 0 ? "is-today" : ""} ${logged ? "is-done" : ""}`}>
-            <Link href={i === 0 ? "/seance" : `/seance?date=${date}`} aria-label={`${i === 0 ? "Aujourd'hui" : `${JOURS[d.getUTCDay()]} ${d.getUTCDate()}`} : ${plan.title}${logged ? ", faite" : ""}`}>
+      <div className="week2-head">
+        <h2 id="week-title" className="display">Les sept prochains jours</h2>
+        <button type="button" className="week2-swap" aria-pressed={swapping} onClick={() => (swapping ? stop() : setSwapping(true))}>
+          {swapping ? "Terminé" : "Intervertir"}
+        </button>
+      </div>
+
+      {swapping && (
+        <div className="swap2" aria-live="polite">
+          {!first && <p>Touche la séance à déplacer.</p>}
+          {first && firstSwappedWith && (
+            <>
+              <p><b>{short(first)}</b> est déjà échangée avec <b>{short(firstSwappedWith)}</b>.</p>
+              <button type="button" className="btn primary block" onClick={() => { unswap(data, first); stop(); }}>
+                Remettre {short(first)} et {short(firstSwappedWith)} comme prévu
+              </button>
+            </>
+          )}
+          {first && !firstSwappedWith && !second && <p>Avec quel jour échanger <b>{firstPlan?.title}</b> ?</p>}
+          {first && second && secondPlan && firstPlan && (
+            <>
+              <p className="swap2-cap">Après l&apos;échange :</p>
+              <p className="swap2-after">
+                <span><b>{short(first)}</b> {secondPlan.title}</span>
+                <span><b>{short(second)}</b> {firstPlan.title}</span>
+              </p>
+              {warn && <p className="swap2-warn">Attention : {warn}.</p>}
+              <button type="button" className="btn primary block" onClick={() => { swapDays(first, second); stop(); }}>
+                Échanger {short(first)} et {short(second)}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <ol className={`days2 ${swapping ? "is-swapping" : ""}`}>
+        {rows.map((r) => {
+          const { date, i, plan, logged, d, blocked } = r;
+          const label = `${i === 0 ? "Aujourd'hui" : `${JOURS[d.getUTCDay()]} ${d.getUTCDate()}`} : ${plan.title}`;
+          const inner = (
+            <>
               <span className="d">{WD[d.getUTCDay()]} {d.getUTCDate()}</span>
-              <span className="t"><i aria-hidden style={{ ["--k" as string]: kindColor(plan.kind) }} />{plan.title}</span>
-              <span className="m">{logged ? "faite" : plan.durationMin ? `${plan.durationMin} min` : ""}</span>
-            </Link>
-          </li>
-        ))}
+              <span className="t">
+                <i aria-hidden style={{ ["--k" as string]: kindColor(plan.kind) }} />{plan.title}
+                {plan.swappedWith && <small>échangée avec {short(plan.swappedWith)}</small>}
+              </span>
+              <span className="m">
+                {swapping && blocked ? blocked : logged ? "faite" : plan.durationMin ? `${plan.durationMin} min` : ""}
+              </span>
+            </>
+          );
+          const picked = date === first || date === second;
+          return (
+            <li key={date} className={`${i === 0 ? "is-today" : ""} ${logged ? "is-done" : ""} ${picked ? "is-picked" : ""}`}>
+              {swapping ? (
+                <button type="button" disabled={!canPick(r)} aria-pressed={picked} onClick={() => pick(date)}
+                  aria-label={`${label}${blocked ? `, ${blocked}` : ""}`}>
+                  {inner}
+                </button>
+              ) : (
+                <Link href={i === 0 ? "/seance" : `/seance?date=${date}`} aria-label={`${label}${logged ? ", faite" : ""}`}>{inner}</Link>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

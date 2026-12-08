@@ -66,48 +66,47 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #050d1f;
-    --surface: #0b1a36;
-    --surface-2: #11244a;
-    --line: #1f3768;
-    --text: #eef4ff;
-    --muted: #a9bce0;
-    --faint: #8196c0;
+/* Sombre : suit le téléphone, ou forcé dans Réglages › Couleurs (data-mode posé avant l’affichage, voir lib/theme.ts). */
+:root[data-mode="dark"] {
+  --bg: #050d1f;
+  --surface: #0b1a36;
+  --surface-2: #11244a;
+  --line: #1f3768;
+  --text: #eef4ff;
+  --muted: #a9bce0;
+  --faint: #8196c0;
 
-    --accent: #00d3fb;
-    --accent-fill: #0042ac;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(0, 211, 251, 0.12);
-    --ocean-text: #00d3fb;
-    --done: #83fd80;
-    --ok: #83fd80;
-    --gold: #ffd166;
-    --gold-soft: rgba(255, 209, 102, 0.12);
-    --danger: #ff7b6b;
-    --pop: #83fd80;
-    --pop-text: #83fd80;
-    --ok-ink: #04122b;
-    --bar: #00d3fb;
+  --accent: #00d3fb;
+  --accent-fill: #0042ac;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(0, 211, 251, 0.12);
+  --ocean-text: #00d3fb;
+  --done: #83fd80;
+  --ok: #83fd80;
+  --gold: #ffd166;
+  --gold-soft: rgba(255, 209, 102, 0.12);
+  --danger: #ff7b6b;
+  --pop: #83fd80;
+  --pop-text: #83fd80;
+  --ok-ink: #04122b;
+  --bar: #00d3fb;
 
-    --force: #00d3fb;
-    --endurance: #5aa9ff;
-    --mobilite: #8196c0;
-    --test: #eef4ff;
-    --mixte: #a9bce0;
-    --repos: #4d6491;
-    --p-past: #8d99ae;
-    --p-now: #2ee59d;
-    --p-down: #ff6b6b;
-    --p-goal: #ffc83d;
+  --force: #00d3fb;
+  --endurance: #5aa9ff;
+  --mobilite: #8196c0;
+  --test: #eef4ff;
+  --mixte: #a9bce0;
+  --repos: #4d6491;
+  --p-past: #8d99ae;
+  --p-now: #2ee59d;
+  --p-down: #ff6b6b;
+  --p-goal: #ffc83d;
 
-    --nav-bg: rgba(5, 13, 31, 0.92);
-    --backdrop: rgba(0, 4, 14, 0.66);
-    --shadow: none;
-    --glow: none;
-    color-scheme: dark;
-  }
+  --nav-bg: rgba(5, 13, 31, 0.92);
+  --backdrop: rgba(0, 4, 14, 0.66);
+  --shadow: none;
+  --glow: none;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -947,7 +946,7 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .lvl-or { background: color-mix(in srgb, #f2c94c 22%, transparent); color: #f2c94c; }
 .lvl-elite { background: color-mix(in srgb, #2ec4b6 22%, transparent); color: #4fe0d2; }
 .lvl-win { background: color-mix(in srgb, #2ee59d 24%, transparent); color: #2ee59d; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .lvl-bronze { color: #8a5320; } :root:not([data-theme="dark"]) .lvl-argent { color: #5b6470; } :root:not([data-theme="dark"]) .lvl-or { color: #8a6a00; } :root:not([data-theme="dark"]) .lvl-elite { color: #127a70; } :root:not([data-theme="dark"]) .lvl-win { color: #0b7a4b; } }
+:root:not([data-mode="dark"]) .lvl-bronze { color: #8a5320; } :root:not([data-mode="dark"]) .lvl-argent { color: #5b6470; } :root:not([data-mode="dark"]) .lvl-or { color: #8a6a00; } :root:not([data-mode="dark"]) .lvl-elite { color: #127a70; } :root:not([data-mode="dark"]) .lvl-win { color: #0b7a4b; }
 .streak-chip { margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; background: color-mix(in srgb, #f2994a 20%, transparent); color: #f2994a; }
 
 .medal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1609,3 +1608,235 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 
 /* Accueil : les étapes de la séance du jour sans carrés de puce (le carré de type reste dans la liste des sept jours) */
 .today2 .work li::before { content: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Intervertir deux séances (accueil, les sept prochains jours)
+   ═══════════════════════════════════════════════════════════════ */
+.week2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.week2-swap { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.week2-swap[aria-pressed="true"] { color: var(--text); }
+.swap2 { margin: 4px 0 14px; padding: 14px 0 0; border-top: 2px solid var(--accent); }
+.swap2 p { margin: 0 0 12px; }
+.swap2-after { display: grid; gap: 4px; }
+.swap2-after b { display: inline-block; min-width: 3.6rem; font-variant-numeric: tabular-nums; }
+.swap2-warn { color: var(--muted); font-size: 14px; border-left: 3px solid var(--k-mixte); padding-left: 10px; }
+.days2 button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 13px 0; min-height: 52px; }
+.days2 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.days2 button:disabled { cursor: default; opacity: .45; }
+.days2.is-swapping li:not(.is-picked) button:not(:disabled) .t { text-decoration: underline dotted color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: 4px; }
+.days2 .d { white-space: nowrap; }
+.days2 li.is-picked { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); margin: 0 -14px; padding: 0 14px; }
+.swap2-cap { color: var(--muted); font-size: 14px; margin-bottom: 6px !important; }
+.days2 li.is-picked .t { color: var(--accent); }
+
+/* ═══════════════════════════════════════════════════════════════
+   Thèmes de couleurs (Réglages › Couleurs). Généré par un script : chaque thème a trois couleurs
+   principales — boutons et liens · chiffres secondaires et barres · bouton Séance et « fait » —
+   en version claire et sombre, avec les contrastes vérifiés (texte ≥ 4,5:1).
+   Les couleurs des types de séance (--k-*) et du code Progrès (--p-*) restent les mêmes partout.
+   ═══════════════════════════════════════════════════════════════ */
+:root[data-palette="foret"] {
+  --sapphire: #13764A; --sapphire-2: #13764A; --ocean: #FF9F1C; --jade: #FFE45E; --navy: #0E1B16;
+  --bg: #F3F8F4; --surface: #FFFFFF; --surface-2: #E3EEE7; --line: #C3D8CA;
+  --text: #0E1B16; --muted: #2F4A3C; --faint: #4C6858;
+  --accent: #13764A; --accent-fill: #13764A; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #13764A 13%, transparent);
+  --ocean-text: #B04F00; --bar: #FF9F1C;
+  --pop: #FFE45E; --pop-text: #13764A; --done: #13764A; --ok: #13764A; --ok-ink: #0E1B16;
+  --gold: #94560A; --gold-soft: color-mix(in srgb, #94560A 13%, transparent); --danger: #C0392B;
+  --force: #13764A; --endurance: #B04F00; --mobilite: #4C6858; --test: #0E1B16; --mixte: #2F4A3C; --repos: color-mix(in srgb, #4C6858 70%, #F3F8F4);
+  --nav-bg: color-mix(in srgb, #F3F8F4 94%, transparent);
+  --backdrop: color-mix(in srgb, #0E1B16 50%, transparent);
+}
+:root[data-palette="foret"][data-mode="dark"] {
+  --sapphire: #FFE45E; --sapphire-2: #FFE45E; --ocean: #FF9F1C; --jade: #2BB673; --navy: #0E1B16;
+  --bg: #0E1B16; --surface: #17291F; --surface-2: #1F3529; --line: #2C4A38;
+  --text: #EEF8F1; --muted: #A9C6B5; --faint: #86A794;
+  --accent: #FFE45E; --accent-fill: #FFE45E; --accent-ink: #0E1B16;
+  --accent-soft: color-mix(in srgb, #FFE45E 13%, transparent);
+  --ocean-text: #FFB04D; --bar: #FF9F1C;
+  --pop: #2BB673; --pop-text: #5BD69A; --done: #5BD69A; --ok: #5BD69A; --ok-ink: #0E1B16;
+  --gold: #FFB04D; --gold-soft: color-mix(in srgb, #FFB04D 13%, transparent); --danger: #FF7B6B;
+  --force: #FFE45E; --endurance: #FFB04D; --mobilite: #86A794; --test: #EEF8F1; --mixte: #A9C6B5; --repos: color-mix(in srgb, #86A794 70%, #0E1B16);
+  --nav-bg: color-mix(in srgb, #0E1B16 94%, transparent);
+  --backdrop: color-mix(in srgb, #EEF8F1 50%, transparent);
+}
+:root[data-palette="lagon"] {
+  --sapphire: #0A5FE0; --sapphire-2: #0A5FE0; --ocean: #FF6B4A; --jade: #2BD9A0; --navy: #0B1530;
+  --bg: #F5F7FB; --surface: #FFFFFF; --surface-2: #E8EEF8; --line: #CFD9E9;
+  --text: #0B1530; --muted: #3A4766; --faint: #56637F;
+  --accent: #0A5BD6; --accent-fill: #0A5FE0; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #0A5BD6 13%, transparent);
+  --ocean-text: #C2401F; --bar: #FF6B4A;
+  --pop: #2BD9A0; --pop-text: #0B7D5A; --done: #0B7D5A; --ok: #0B7D5A; --ok-ink: #0B1530;
+  --gold: #94560A; --gold-soft: color-mix(in srgb, #94560A 13%, transparent); --danger: #C0392B;
+  --force: #0A5BD6; --endurance: #C2401F; --mobilite: #56637F; --test: #0B1530; --mixte: #3A4766; --repos: color-mix(in srgb, #56637F 70%, #F5F7FB);
+  --nav-bg: color-mix(in srgb, #F5F7FB 94%, transparent);
+  --backdrop: color-mix(in srgb, #0B1530 50%, transparent);
+}
+:root[data-palette="lagon"][data-mode="dark"] {
+  --sapphire: #0A6CFF; --sapphire-2: #0A6CFF; --ocean: #FF6B4A; --jade: #2BD9A0; --navy: #0A1222;
+  --bg: #0A1222; --surface: #121D33; --surface-2: #1A2742; --line: #2A3A5C;
+  --text: #EEF3FF; --muted: #A8B6D3; --faint: #8494B5;
+  --accent: #6AA5FF; --accent-fill: #0A6CFF; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #6AA5FF 13%, transparent);
+  --ocean-text: #FF8A6E; --bar: #FF6B4A;
+  --pop: #2BD9A0; --pop-text: #4BE3B0; --done: #4BE3B0; --ok: #4BE3B0; --ok-ink: #0A1222;
+  --gold: #FFC266; --gold-soft: color-mix(in srgb, #FFC266 13%, transparent); --danger: #FF7B6B;
+  --force: #6AA5FF; --endurance: #FF8A6E; --mobilite: #8494B5; --test: #EEF3FF; --mixte: #A8B6D3; --repos: color-mix(in srgb, #8494B5 70%, #0A1222);
+  --nav-bg: color-mix(in srgb, #0A1222 94%, transparent);
+  --backdrop: color-mix(in srgb, #EEF3FF 50%, transparent);
+}
+:root[data-palette="terre"] {
+  --sapphire: #B5431B; --sapphire-2: #B5431B; --ocean: #1F5C4A; --jade: #F2B33D; --navy: #2A1A10;
+  --bg: #F6EDE0; --surface: #FFFBF5; --surface-2: #EEE0CC; --line: #D9C5A8;
+  --text: #2A1A10; --muted: #58432F; --faint: #6F5A45;
+  --accent: #A63B15; --accent-fill: #B5431B; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #A63B15 13%, transparent);
+  --ocean-text: #1F5C4A; --bar: #1F5C4A;
+  --pop: #F2B33D; --pop-text: #1F5C4A; --done: #1F5C4A; --ok: #1F5C4A; --ok-ink: #2A1A10;
+  --gold: #80540A; --gold-soft: color-mix(in srgb, #80540A 13%, transparent); --danger: #B0301F;
+  --force: #A63B15; --endurance: #1F5C4A; --mobilite: #6F5A45; --test: #2A1A10; --mixte: #58432F; --repos: color-mix(in srgb, #6F5A45 70%, #F6EDE0);
+  --nav-bg: color-mix(in srgb, #F6EDE0 94%, transparent);
+  --backdrop: color-mix(in srgb, #2A1A10 50%, transparent);
+}
+:root[data-palette="terre"][data-mode="dark"] {
+  --sapphire: #C2491F; --sapphire-2: #C2491F; --ocean: #3E9C7D; --jade: #F2B33D; --navy: #1C130D;
+  --bg: #1C130D; --surface: #2A1D14; --surface-2: #34251A; --line: #4A3626;
+  --text: #FBF1E6; --muted: #D1BCA6; --faint: #A99179;
+  --accent: #F2855C; --accent-fill: #C2491F; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #F2855C 13%, transparent);
+  --ocean-text: #6FC0A4; --bar: #3E9C7D;
+  --pop: #F2B33D; --pop-text: #F2B33D; --done: #F2B33D; --ok: #F2B33D; --ok-ink: #1C130D;
+  --gold: #F2B33D; --gold-soft: color-mix(in srgb, #F2B33D 13%, transparent); --danger: #FF7B6B;
+  --force: #F2855C; --endurance: #6FC0A4; --mobilite: #A99179; --test: #FBF1E6; --mixte: #D1BCA6; --repos: color-mix(in srgb, #A99179 70%, #1C130D);
+  --nav-bg: color-mix(in srgb, #1C130D 94%, transparent);
+  --backdrop: color-mix(in srgb, #FBF1E6 50%, transparent);
+}
+:root[data-palette="soleil"] {
+  --sapphire: #FF5E3A; --sapphire-2: #FF5E3A; --ocean: #9C6BFF; --jade: #FFB627; --navy: #2A1218;
+  --bg: #FFF5F0; --surface: #FFFFFF; --surface-2: #FBE5DB; --line: #EECDBF;
+  --text: #2A1218; --muted: #5E3D47; --faint: #755560;
+  --accent: #B32F12; --accent-fill: #FF5E3A; --accent-ink: #1A1014;
+  --accent-soft: color-mix(in srgb, #B32F12 13%, transparent);
+  --ocean-text: #6B45B8; --bar: #9C6BFF;
+  --pop: #FFB627; --pop-text: #8A4D00; --done: #8A4D00; --ok: #8A4D00; --ok-ink: #2A1218;
+  --gold: #8A4D00; --gold-soft: color-mix(in srgb, #8A4D00 13%, transparent); --danger: #B0301F;
+  --force: #B32F12; --endurance: #6B45B8; --mobilite: #755560; --test: #2A1218; --mixte: #5E3D47; --repos: color-mix(in srgb, #755560 70%, #FFF5F0);
+  --nav-bg: color-mix(in srgb, #FFF5F0 94%, transparent);
+  --backdrop: color-mix(in srgb, #2A1218 50%, transparent);
+}
+:root[data-palette="soleil"][data-mode="dark"] {
+  --sapphire: #FF5E3A; --sapphire-2: #FF5E3A; --ocean: #C4A1FF; --jade: #FFB627; --navy: #1A1014;
+  --bg: #1A1014; --surface: #2A1A21; --surface-2: #34212A; --line: #4A3039;
+  --text: #FFF3EE; --muted: #D2B8C2; --faint: #A98F9A;
+  --accent: #FF7A5C; --accent-fill: #FF5E3A; --accent-ink: #1A1014;
+  --accent-soft: color-mix(in srgb, #FF7A5C 13%, transparent);
+  --ocean-text: #C4A1FF; --bar: #C4A1FF;
+  --pop: #FFB627; --pop-text: #FFC75A; --done: #FFC75A; --ok: #FFC75A; --ok-ink: #1A1014;
+  --gold: #FFB627; --gold-soft: color-mix(in srgb, #FFB627 13%, transparent); --danger: #FF8A7A;
+  --force: #FF7A5C; --endurance: #C4A1FF; --mobilite: #A98F9A; --test: #FFF3EE; --mixte: #D2B8C2; --repos: color-mix(in srgb, #A98F9A 70%, #1A1014);
+  --nav-bg: color-mix(in srgb, #1A1014 94%, transparent);
+  --backdrop: color-mix(in srgb, #FFF3EE 50%, transparent);
+}
+:root[data-palette="bonbon"] {
+  --sapphire: #7B2FF7; --sapphire-2: #7B2FF7; --ocean: #FF4F8B; --jade: #00C2A8; --navy: #2A1633;
+  --bg: #FFF6FA; --surface: #FFFFFF; --surface-2: #F7E7EF; --line: #EAD1DD;
+  --text: #2A1633; --muted: #574463; --faint: #6E5A78;
+  --accent: #6A1FE6; --accent-fill: #7B2FF7; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #6A1FE6 13%, transparent);
+  --ocean-text: #C2245A; --bar: #FF4F8B;
+  --pop: #00C2A8; --pop-text: #00786A; --done: #00786A; --ok: #00786A; --ok-ink: #2A1633;
+  --gold: #8F5A00; --gold-soft: color-mix(in srgb, #8F5A00 13%, transparent); --danger: #B0301F;
+  --force: #6A1FE6; --endurance: #C2245A; --mobilite: #6E5A78; --test: #2A1633; --mixte: #574463; --repos: color-mix(in srgb, #6E5A78 70%, #FFF6FA);
+  --nav-bg: color-mix(in srgb, #FFF6FA 94%, transparent);
+  --backdrop: color-mix(in srgb, #2A1633 50%, transparent);
+}
+:root[data-palette="bonbon"][data-mode="dark"] {
+  --sapphire: #7B2FF7; --sapphire-2: #7B2FF7; --ocean: #FF4F8B; --jade: #00C2A8; --navy: #150C1E;
+  --bg: #150C1E; --surface: #21132D; --surface-2: #2B1A3A; --line: #3D2752;
+  --text: #FBF1FF; --muted: #C9B5D8; --faint: #A08CB3;
+  --accent: #B58CFF; --accent-fill: #7B2FF7; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #B58CFF 13%, transparent);
+  --ocean-text: #FF7AA8; --bar: #FF4F8B;
+  --pop: #00C2A8; --pop-text: #2EE0C6; --done: #2EE0C6; --ok: #2EE0C6; --ok-ink: #150C1E;
+  --gold: #FFC266; --gold-soft: color-mix(in srgb, #FFC266 13%, transparent); --danger: #FF7B6B;
+  --force: #B58CFF; --endurance: #FF7AA8; --mobilite: #A08CB3; --test: #FBF1FF; --mixte: #C9B5D8; --repos: color-mix(in srgb, #A08CB3 70%, #150C1E);
+  --nav-bg: color-mix(in srgb, #150C1E 94%, transparent);
+  --backdrop: color-mix(in srgb, #FBF1FF 50%, transparent);
+}
+:root[data-palette="arcade"] {
+  --sapphire: #00D4FF; --sapphire-2: #00D4FF; --ocean: #FF3CAC; --jade: #FFE600; --navy: #15123A;
+  --bg: #F4F3FF; --surface: #FFFFFF; --surface-2: #E7E5FB; --line: #D0CCF0;
+  --text: #15123A; --muted: #423D78; --faint: #5A5590;
+  --accent: #006D8F; --accent-fill: #00D4FF; --accent-ink: #15123A;
+  --accent-soft: color-mix(in srgb, #006D8F 13%, transparent);
+  --ocean-text: #B8126F; --bar: #FF3CAC;
+  --pop: #FFE600; --pop-text: #5E5300; --done: #5E5300; --ok: #5E5300; --ok-ink: #15123A;
+  --gold: #6E5A00; --gold-soft: color-mix(in srgb, #6E5A00 13%, transparent); --danger: #B0301F;
+  --force: #006D8F; --endurance: #B8126F; --mobilite: #5A5590; --test: #15123A; --mixte: #423D78; --repos: color-mix(in srgb, #5A5590 70%, #F4F3FF);
+  --nav-bg: color-mix(in srgb, #F4F3FF 94%, transparent);
+  --backdrop: color-mix(in srgb, #15123A 50%, transparent);
+}
+:root[data-palette="arcade"][data-mode="dark"] {
+  --sapphire: #00D4FF; --sapphire-2: #00D4FF; --ocean: #FF3CAC; --jade: #FFE600; --navy: #15123A;
+  --bg: #15123A; --surface: #221E52; --surface-2: #2A2560; --line: #3A3478;
+  --text: #F4F2FF; --muted: #B9B4E8; --faint: #9590CC;
+  --accent: #00D4FF; --accent-fill: #00D4FF; --accent-ink: #15123A;
+  --accent-soft: color-mix(in srgb, #00D4FF 13%, transparent);
+  --ocean-text: #FF6EC2; --bar: #FF3CAC;
+  --pop: #FFE600; --pop-text: #FFE600; --done: #FFE600; --ok: #FFE600; --ok-ink: #15123A;
+  --gold: #FFE600; --gold-soft: color-mix(in srgb, #FFE600 13%, transparent); --danger: #FF7B8B;
+  --force: #00D4FF; --endurance: #FF6EC2; --mobilite: #9590CC; --test: #F4F2FF; --mixte: #B9B4E8; --repos: color-mix(in srgb, #9590CC 70%, #15123A);
+  --nav-bg: color-mix(in srgb, #15123A 94%, transparent);
+  --backdrop: color-mix(in srgb, #F4F2FF 50%, transparent);
+}
+:root[data-palette="matin"] {
+  --sapphire: #1B2A6B; --sapphire-2: #1B2A6B; --ocean: #7CC4FF; --jade: #FFC83D; --navy: #141B3D;
+  --bg: #FFFBF2; --surface: #FFFFFF; --surface-2: #F5EDDA; --line: #E4D7B8;
+  --text: #141B3D; --muted: #434A6E; --faint: #5C6386;
+  --accent: #1B2A6B; --accent-fill: #1B2A6B; --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #1B2A6B 13%, transparent);
+  --ocean-text: #1C64A3; --bar: #7CC4FF;
+  --pop: #FFC83D; --pop-text: #7E5600; --done: #7E5600; --ok: #7E5600; --ok-ink: #141B3D;
+  --gold: #7E5600; --gold-soft: color-mix(in srgb, #7E5600 13%, transparent); --danger: #B0301F;
+  --force: #1B2A6B; --endurance: #1C64A3; --mobilite: #5C6386; --test: #141B3D; --mixte: #434A6E; --repos: color-mix(in srgb, #5C6386 70%, #FFFBF2);
+  --nav-bg: color-mix(in srgb, #FFFBF2 94%, transparent);
+  --backdrop: color-mix(in srgb, #141B3D 50%, transparent);
+}
+:root[data-palette="matin"][data-mode="dark"] {
+  --sapphire: #FFC83D; --sapphire-2: #FFC83D; --ocean: #7CC4FF; --jade: #7CC4FF; --navy: #0C1230;
+  --bg: #0C1230; --surface: #151C42; --surface-2: #1C2452; --line: #2C3668;
+  --text: #F6F3EA; --muted: #B9BEDA; --faint: #949ABF;
+  --accent: #FFC83D; --accent-fill: #FFC83D; --accent-ink: #0C1230;
+  --accent-soft: color-mix(in srgb, #FFC83D 13%, transparent);
+  --ocean-text: #7CC4FF; --bar: #7CC4FF;
+  --pop: #7CC4FF; --pop-text: #7CC4FF; --done: #7CC4FF; --ok: #7CC4FF; --ok-ink: #0C1230;
+  --gold: #FFC83D; --gold-soft: color-mix(in srgb, #FFC83D 13%, transparent); --danger: #FF8A7A;
+  --force: #FFC83D; --endurance: #7CC4FF; --mobilite: #949ABF; --test: #F6F3EA; --mixte: #B9BEDA; --repos: color-mix(in srgb, #949ABF 70%, #0C1230);
+  --nav-bg: color-mix(in srgb, #0C1230 94%, transparent);
+  --backdrop: color-mix(in srgb, #F6F3EA 50%, transparent);
+}
+
+/* Réglages › Couleurs */
+.theme-roles { margin: 0 0 12px; font-size: 14px; }
+.theme-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.theme-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 24px; align-items: center; gap: 14px; min-height: 56px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.theme-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.theme-sw { display: flex; }
+.theme-sw i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); }
+.theme-sw i + i { margin-left: -7px; }
+.theme-name { font-weight: 550; }
+.theme-row.on .theme-name { font-weight: 700; }
+.theme-on { color: var(--accent); display: grid; place-items: center; }
+.theme-mode { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; margin-top: 14px; }
+.theme-mode button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.theme-mode button.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); font-weight: 650; }
+.theme-mode button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Les trois couleurs d'un thème ont chacune leur place :
+   1re · boutons, liens, grand chiffre · 2e · barres d'avancement · 3e · l'onglet Séance et ce qui est fait */
+.ruler2 .seg.done { fill: var(--bar); }
+.p-tab.on { box-shadow: inset 0 -3px 0 var(--bar) !important; }
+.nav a.cta svg, .nav a.cta.on svg { color: var(--pop-text); }
+.nav a.cta.on { color: var(--pop-text); }
