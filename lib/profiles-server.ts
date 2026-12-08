@@ -2,7 +2,7 @@
 // Chaque profil : identifiant, prénom, empreinte PBKDF2 de son code (sel aléatoire), date de création.
 // Ses données d'entraînement vivent dans leur propre ligne (profile-<id>), voir /api/sync.
 
-import { getRow, putRow } from "./supabase";
+import { getRow, readRow, writeRow } from "./supabase";
 import { OWNER } from "./auth";
 
 export interface StoredProfile { id: string; name: string; salt: string; hash: string; createdAt: string }
@@ -44,30 +44,48 @@ export async function profileForPassword(password: string): Promise<StoredProfil
   return null;
 }
 
-export async function createProfile(name: string, password: string): Promise<StoredProfile> {
-  const list = await listProfiles();
+/** Registre lu sans tolérance : si la lecture échoue, on n'écrit rien (sinon on effacerait les autres profils). */
+async function registry(): Promise<{ list: StoredProfile[] } | { error: string }> {
+  const r = await readRow<Registry>(ROW);
+  return r.ok ? { list: r.data?.list ?? [] } : { error: r.error };
+}
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string; status: number };
+const fail = (error: string, status = 502) => ({ ok: false as const, error, status });
+
+export async function createProfile(name: string, password: string): Promise<Result<StoredProfile>> {
+  const reg = await registry();
+  if ("error" in reg) return fail(reg.error);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const id = hex(crypto.getRandomValues(new Uint8Array(6)));
   const p: StoredProfile = { id, name, salt: hex(salt), hash: await derive(password, salt), createdAt: new Date().toISOString() };
-  await putRow(ROW, { list: [...list, p] } satisfies Registry);
-  return p;
+  const err = await writeRow(ROW, { list: [...reg.list, p] } satisfies Registry);
+  if (err) return fail(err);
+  // relecture : on ne dit « créé » que si Supabase l'a vraiment gardé
+  const check = await registry();
+  if ("error" in check) return fail(check.error);
+  if (!check.list.some((x) => x.id === id)) return fail("Supabase a accepté l'envoi mais le profil n'apparaît pas à la relecture. Vérifie que la colonne id de la table athx_state est bien la clé primaire (supabase/schema.sql).");
+  return { ok: true, value: p };
 }
 
-export async function setProfilePassword(id: string, password: string): Promise<boolean> {
-  const list = await listProfiles();
-  const p = list.find((x) => x.id === id);
-  if (!p) return false;
+export async function setProfilePassword(id: string, password: string): Promise<Result<true>> {
+  const reg = await registry();
+  if ("error" in reg) return fail(reg.error);
+  const p = reg.list.find((x) => x.id === id);
+  if (!p) return fail("Profil introuvable.", 404);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   p.salt = hex(salt);
   p.hash = await derive(password, salt);
-  await putRow(ROW, { list } satisfies Registry);
-  return true;
+  const err = await writeRow(ROW, { list: reg.list } satisfies Registry);
+  return err ? fail(err) : { ok: true, value: true };
 }
 
 /** Retire le profil du registre : sa session ne passe plus. Ses données restent dans Supabase (profile-<id>). */
-export async function removeProfile(id: string): Promise<void> {
-  const list = await listProfiles();
-  await putRow(ROW, { list: list.filter((p) => p.id !== id) } satisfies Registry);
+export async function removeProfile(id: string): Promise<Result<true>> {
+  const reg = await registry();
+  if ("error" in reg) return fail(reg.error);
+  const err = await writeRow(ROW, { list: reg.list.filter((p) => p.id !== id) } satisfies Registry);
+  return err ? fail(err) : { ok: true, value: true };
 }
 
 /** Ligne Supabase des données d'un profil. */
