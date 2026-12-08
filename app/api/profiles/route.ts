@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { OWNER, sessionProfile } from "@/lib/auth";
+import { supabaseConfig } from "@/lib/supabase";
 import { createProfile, findProfile, listProfiles, profileForPassword, removeProfile, setProfilePassword } from "@/lib/profiles-server";
 
 // Profils : Matthieu crée, renomme le code ou retire les profils ; chacun peut lire le sien (prénom).
 
-const supabaseReady = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const supabaseReady = () => supabaseConfig() !== null;
 
 async function checkCode(password: unknown): Promise<string | null> {
   if (typeof password !== "string" || password.trim().length < 6) return "Le code doit faire au moins 6 caractères.";
@@ -42,19 +43,23 @@ export async function POST(request: NextRequest) {
     if (!name) return NextResponse.json({ error: "Donne un prénom au profil." }, { status: 400 });
     const err = await checkCode(body.password);
     if (err) return NextResponse.json({ error: err }, { status: 400 });
-    const p = await createProfile(name, body.password!);
-    if (!(await findProfile(p.id))) return NextResponse.json({ error: "Supabase n'a pas enregistré le profil, réessaie." }, { status: 502 });
+    const r = await createProfile(name, body.password!);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+    const p = r.value;
     return NextResponse.json({ ok: true, profile: { id: p.id, name: p.name, createdAt: p.createdAt } });
   }
   if (body.action === "password") {
     const err = await checkCode(body.password);
     if (err) return NextResponse.json({ error: err }, { status: 400 });
-    if (!body.id || !(await setProfilePassword(body.id, body.password!))) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
+    if (!body.id) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
+    const r = await setProfilePassword(body.id, body.password!);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
     return NextResponse.json({ ok: true });
   }
   if (body.action === "remove") {
     if (!body.id) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
-    await removeProfile(body.id);
+    const r = await removeProfile(body.id);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "action inconnue" }, { status: 400 });

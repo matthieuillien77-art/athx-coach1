@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { OWNER, sessionProfile } from "@/lib/auth";
 import { backupPrefix, dataRow, findProfile } from "@/lib/profiles-server";
+import { explainSupabase, supabaseConfig } from "@/lib/supabase";
 
 // Toutes tes données d'entraînement en JSON dans Supabase (table athx_state, créée par supabase/schema.sql).
 // - ligne "main" : l'état courant ;
@@ -19,38 +20,8 @@ async function who(request: NextRequest): Promise<string | NextResponse> {
 }
 const KEEP_BACKUPS = 30;
 
-function config() {
-  const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !key) return null;
-  return {
-    key,
-    endpoint: `${url.replace(/\/$/, "").replace(/\/rest\/v1$/, "")}/rest/v1/athx_state`,
-    // Nouvelles clés « secret » (sb_secret_…) : en-tête apikey seul. Anciennes clés JWT service_role : aussi en Bearer.
-    headers: {
-      apikey: key,
-      ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
-      "Content-Type": "application/json",
-    } as Record<string, string>,
-  };
-}
-
-/** Traduit une erreur Supabase en cause + solution lisibles dans l'app. */
-function explain(status: number, raw: string, key: string): string {
-  const t = raw.toLowerCase();
-  if (key.startsWith("sb_publishable_") || /anon/.test(t))
-    return "La clé mise dans SUPABASE_SERVICE_ROLE_KEY est la clé publique. Mets la clé secrète (sb_secret_… ou service_role) puis redéploie.";
-  if (t.includes("athx_state") && (t.includes("does not exist") || t.includes("could not find") || t.includes("pgrst205") || t.includes("42p01")))
-    return "La table athx_state n'existe pas dans Supabase. Va dans Supabase › SQL Editor, colle le contenu de supabase/schema.sql et clique Run.";
-  if (status === 401 || status === 403 || t.includes("invalid api key") || t.includes("jwt"))
-    return "Clé Supabase refusée. Recopie la clé secrète dans Vercel (SUPABASE_SERVICE_ROLE_KEY), sans espace, puis redéploie.";
-  if (t.includes("row-level security") || t.includes("42501"))
-    return "Supabase bloque l'écriture (sécurité RLS) : la clé utilisée n'est pas la clé secrète.";
-  if (status === 404) return "Adresse Supabase introuvable. Vérifie SUPABASE_URL (https://xxxx.supabase.co) dans Vercel.";
-  if (status === 540 || status === 503 || t.includes("paused")) return "Ton projet Supabase est en pause (inactif). Ouvre supabase.com › ton projet › Restore project.";
-  if (status === 413) return "Données trop volumineuses pour un envoi.";
-  return `Supabase a répondu ${status}${raw ? ` : ${raw.slice(0, 160)}` : ""}.`;
-}
+const config = supabaseConfig;
+const explain = explainSupabase;
 
 async function call(url: string, init: RequestInit, key: string) {
   let res: Response;
