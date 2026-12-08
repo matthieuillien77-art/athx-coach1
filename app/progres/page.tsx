@@ -46,6 +46,7 @@ export default function ProgresPage() {
     try { localStorage.setItem(TAB_KEY, t); } catch { /* ignore */ }
   };
   if (!today) return <TopBar />;
+  const guest = !!data.settings.guest;
 
   const prio = priorityLift(data, today);
   const weeks = weeklyStats(data, today, 12);
@@ -92,6 +93,7 @@ export default function ProgresPage() {
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} role="tabpanel">
       {tab === "salle" ? (
         <>
+          {!guest && (<>
           <div className="p-legend" aria-label="Code couleur">
             <span className="p-past-c"><i style={{ background: "var(--p-past)" }} />Passé</span>
             <span className="p-now-c"><i style={{ background: "var(--p-now)" }} />Évolution</span>
@@ -107,8 +109,9 @@ export default function ProgresPage() {
               <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
             ))}
           </div>
+          </>)}
 
-          <h2 className="display section-title">Records haltéro &amp; force</h2>
+          <h2 className="display section-title">{guest ? "Tes records" : <>Records haltéro &amp; force</>}</h2>
           <ExerciseList data={data} today={today} />
 
           <h2 className="display section-title">Régularité</h2>
@@ -136,7 +139,7 @@ export default function ProgresPage() {
           <h2 className="display section-title">Poids</h2>
           <WeightSection data={data} today={today} />
 
-          <Ambitions data={data} />
+          {!guest && <Ambitions data={data} />}
         </>
       ) : (
         <>
@@ -144,13 +147,13 @@ export default function ProgresPage() {
           <KmCard data={data} today={today} />
           <h2 className="display section-title">Course &amp; cardio</h2>
           <RunCardio data={data} today={today} />
-          <h2 className="display section-title">Foot</h2>
-          <FootStats data={data} today={today} />
+          {!guest && <h2 className="display section-title">Foot</h2>}
+          {!guest && <FootStats data={data} today={today} />}
         </>
       )}
       </div>
 
-      <div className="grid2" style={{ marginTop: 20 }}>
+      <div className={guest ? undefined : "grid2"} style={{ marginTop: 20 }}>
         <Link href="/journal" className="card between" style={{ margin: 0 }}>
           <div style={{ minWidth: 0 }}>
             <div className="item-name">Journal</div>
@@ -158,13 +161,13 @@ export default function ProgresPage() {
           </div>
           <IconChevron size={18} />
         </Link>
-        <Link href="/tests" className="card between" style={{ margin: 0 }}>
+        {!guest && <Link href="/tests" className="card between" style={{ margin: 0 }}>
           <div style={{ minWidth: 0 }}>
             <div className="item-name">Tests</div>
             <div className="item-detail">{data.tests.length} résultat{data.tests.length > 1 ? "s" : ""}</div>
           </div>
           <IconChevron size={18} />
-        </Link>
+        </Link>}
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ export default function LoginPage() {
     });
     setBusy(false);
     if (res.ok) window.location.href = "/";
-    else setError("Mot de passe incorrect.");
+    else setError("Mot de passe ou code incorrect.");
   }
 
   return (
@@ -27,13 +27,14 @@ export default function LoginPage() {
         <span className="brand-mark" aria-hidden>σ</span> σθένος
       </div>
       <h1 className="display">On y va.</h1>
-      <p className="muted">App perso : entre ton mot de passe.</p>
+      <p className="muted">Entre ton mot de passe, ou le code que Matthieu t&apos;a donné.</p>
       <form onSubmit={submit} className="stack" style={{ marginTop: 20 }}>
         <input
           className="input"
           type="password"
           autoComplete="current-password"
-          placeholder="Mot de passe"
+          placeholder="Mot de passe ou code"
+          aria-label="Mot de passe ou code"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoFocus

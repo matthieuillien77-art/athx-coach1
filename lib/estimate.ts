@@ -115,3 +115,10 @@ export function estimateMax(perfs: LiftPerf[], key: MaxKey, today: string): MaxE
   const v = Math.max(r05(value), floor);
   return { value: v, low: Math.max(r05(low), floor), high: Math.max(r05(high), v), confidence, basedOn: kept.length, best };
 }
+
+/** Charge à prendre pour n reps à un RPE visé, d'après un 1RM estimé (table RPE ; au-delà de 10 reps, Epley). */
+export function loadForTarget(e1rm: number, reps: number, rpe: number): number {
+  const r = Math.min(10, Math.max(6, Math.round(rpe * 2) / 2));
+  if (reps >= 1 && reps <= 10) return (e1rm * RPE_TABLE[r][reps - 1]) / 100;
+  return e1rm / (1 + (reps + (10 - r)) / 30);
+}

@@ -18,6 +18,7 @@ import { kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
 import { WeighCard } from "./components/Weight";
 import StravaSyncButton from "./components/StravaSyncButton";
+import { GuestSeason, GuestStart } from "./components/GuestProgramme";
 import { motivationIndex, motivations } from "@/lib/quotes";
 import { fmtPace } from "@/lib/run-profile";
 import { fmtDuration } from "@/lib/run-records";
@@ -387,9 +388,10 @@ export default function TodayPage() {
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   // rattache automatiquement les activités Strava évidentes (ex. séance dictée au coach + course du jour)
-  useEffect(() => { if (today) autoLinkStrava(today); }, [today, data.sessions.length]);
+  useEffect(() => { if (today && !data.settings.guest) autoLinkStrava(today); }, [today, data.sessions.length]);
 
   if (!today) return <TopBar />;
+  const guest = !!data.settings.guest;
 
   // glisser sur le bloc du jour : jour suivant / précédent (flèches du clavier aussi)
   const onTouchStart = (e: React.TouchEvent) => {
@@ -402,6 +404,15 @@ export default function TodayPage() {
     const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) setOffset((o) => o + (dx < 0 ? 1 : -1));
   };
+
+  // profil sans programme : rien à montrer jour par jour, le questionnaire d'abord
+  if (guest && !data.coachPlan) return (
+    <div className="home home2">
+      <TopBar />
+      <GuestStart />
+      <MotivationLine today={today} />
+    </div>
+  );
 
   return (
     <div className="home home2">
@@ -418,15 +429,15 @@ export default function TodayPage() {
       </div>
 
       <div className="extras">
-        <StravaQuestions data={data} today={today} />
+        {!guest && <StravaQuestions data={data} today={today} />}
         <WeighCard data={data} today={today} />
-        <DayStrava data={data} today={today} date={addDays(today, offset)} />
+        {!guest && <DayStrava data={data} today={today} date={addDays(today, offset)} />}
       </div>
 
       <WeekList data={data} today={today} />
-      <Season data={data} today={today} />
+      {guest ? <GuestSeason data={data} today={today} /> : <Season data={data} today={today} />}
 
-      <div className="extras"><div className="strava-sync-row"><StravaSyncButton /></div></div>
+      {!guest && <div className="extras"><div className="strava-sync-row"><StravaSyncButton /></div></div>}
 
       <MotivationLine today={today} />
     </div>

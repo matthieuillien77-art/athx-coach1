@@ -1844,3 +1844,60 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 /* Tests : ce qu'il restait sur le meilleur essai */
 .reserve { border: 0; margin: 0; padding: 0; min-width: 0; }
 .reserve legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Nouveau profil : questionnaire (/bienvenue) et programme du coach
+   ═══════════════════════════════════════════════════════════════ */
+.bv-progress { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+.bv-progress span { display: block; height: 100%; background: var(--bar); transition: width .3s ease; }
+.bv-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bv-title { margin: 6px 0 6px; outline: none; }
+.bv-intro { margin: 0 0 22px; }
+.bv-questions { display: flex; flex-direction: column; gap: 22px; }
+.bv-field { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.bv-field > label, .bv-field > legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
+.bv-field.invalid > label, .bv-field.invalid > legend { color: var(--danger); }
+.bv-field.invalid .input { border-color: var(--danger); }
+.bv-opt { color: var(--muted); font-weight: 400; }
+.bv-help { margin: -4px 0 4px; color: var(--muted); font-size: 14px; }
+.bv-opts { display: flex; flex-direction: column; gap: 6px; }
+.bv-opt-btn { min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bv-opt-btn.on { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--accent-ink); font-weight: 650; }
+.bv-opt-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bv-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.bv-days .bv-opt-btn { padding: 0; text-align: center; font-size: 14px; }
+.bv-input { position: relative; }
+.bv-input .input { width: 100%; }
+.bv-unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.bv-missing { margin: 18px 0 0; color: var(--danger); font-weight: 600; }
+.bv-nav { display: flex; gap: 10px; margin-top: 26px; }
+.bv-nav .btn.primary { flex: 1; }
+.bv-wait { margin-top: 12px; }
+.bv-actions { margin-top: 26px; }
+
+.gp-goal { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.2; margin: 4px 0 6px; color: var(--accent); }
+.gp-when { margin: 0 0 12px; }
+.gp-resume { margin: 0 0 16px; }
+.gp-watch { margin-bottom: 18px; }
+.gp-watch ul { margin: 6px 0 0; padding-left: 18px; }
+.gp-block { margin: 22px 0; padding-top: 16px; border-top: 2px solid var(--accent); }
+.gp-bilan { margin: 0 0 12px; padding-left: 12px; border-left: 3px solid var(--bar); }
+.gp-days { list-style: none; margin: 0; padding: 0; }
+.gp-days li { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) auto; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.gp-days li:last-child { border-bottom: 1px solid var(--line); }
+.gp-days .d { color: var(--muted); }
+.gp-days .t { font-weight: 600; }
+.gp-days .m { color: var(--faint); font-variant-numeric: tabular-nums; }
+.gp-weeks { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.gp-weeks b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.gp-sec { margin-top: 26px; }
+.gp-sec h3 { margin: 0 0 8px; }
+.gp-list, .gp-phases { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+
+/* ---------- Profils (Réglages) et accueil d'un profil invité ---------- */
+.pf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.pf-list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.pf-list li:first-child { border-top: 0; padding-top: 0; }
+.gp-start h2 { margin: 0; font-size: 26px; }
+.gp-start p { margin: 8px 0 16px; }
+.gp-next { margin-top: 22px; }

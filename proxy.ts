@@ -1,17 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AUTH_COOKIE, expectedToken } from "./lib/auth";
+import { expectedToken, OWNER, sessionProfile } from "./lib/auth";
 
-const PUBLIC = ["/login", "/api/login", "/api/strava/callback", "/api/cron", "/strava-ok", "/manifest.webmanifest", "/sw.js", "/offline"];
+const PUBLIC = ["/login", "/api/login", "/api/logout", "/api/strava/callback", "/api/cron", "/strava-ok", "/manifest.webmanifest", "/sw.js", "/offline"];
+/** Réservé à Matthieu : son Strava et ses notifications de pesée. */
+const OWNER_ONLY = ["/api/strava", "/api/push"];
 
 export async function proxy(request: NextRequest) {
-  const expected = await expectedToken();
-  if (!expected) return NextResponse.next(); // pas de mot de passe défini : accès libre (dev)
+  if (!(await expectedToken())) return NextResponse.next(); // pas de mot de passe défini : accès libre (dev)
 
   const { pathname } = request.nextUrl;
   if (PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return NextResponse.next();
   }
-  if (request.cookies.get(AUTH_COOKIE)?.value === expected) return NextResponse.next();
+  const profile = await sessionProfile(request.cookies);
+  if (profile) {
+    if (profile !== OWNER && OWNER_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+      return NextResponse.json({ error: "réservé au propriétaire" }, { status: 403 });
+    }
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "non autorisé" }, { status: 401 });

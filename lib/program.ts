@@ -1,8 +1,9 @@
-import { addDays, diffDays, toDate, weekday } from "./dates";
+import { addDays, diffDays, toDate, todayISO, weekday } from "./dates";
 import { pctLoad } from "./calc";
 import { priorityLift } from "./progress";
 import { fmtPace, hrZonesBpm, runPaces } from "./run-profile";
-import type { AppData, MaxKey, SessionKind } from "./types";
+import type { AppData, CoachPlan, MaxKey, SessionKind } from "./types";
+import { guestSession, guestBlocks } from "./guest-plan";
 import { buildSets, fmtRpe, loadsLabel, readiness, refMax, targetRpe, warmupLadder, type DayMode, type Rx, type SetRx } from "./coach-rx";
 
 // ─────────────────────────────────────────────────────────────
@@ -125,11 +126,14 @@ export function buildBlocks(settings: { testComp?: TestComp; testDate?: string; 
 // Les blocs suivent tes réglages (compétition test, date de Madrid) : recalculés à chaque changement.
 export let BLOCKS: Block[] = buildBlocks({ testComp: "paris", testDate: "2027-02-13", madridDate: "2027-05-08" });
 let planKey = "";
-export function configurePlan(settings: { testComp?: TestComp; testDate?: string; madridDate: string }) {
-  const key = `${settings.testComp}|${settings.testDate}|${settings.madridDate}`;
+/** Profil invité : ses blocs viennent du programme du coach (voir guest-plan). */
+export function configurePlan(settings: { testComp?: TestComp; testDate?: string; madridDate: string; guest?: boolean }, plan?: CoachPlan) {
+  const key = settings.guest
+    ? `guest|${plan?.createdAt ?? 0}|${plan?.blocs.map((b) => b.start).join(",") ?? ""}|${plan ? "" : todayISO()}`
+    : `${settings.testComp}|${settings.testDate}|${settings.madridDate}`;
   if (key === planKey) return;
   planKey = key;
-  BLOCKS = buildBlocks(settings);
+  BLOCKS = settings.guest ? guestBlocks(plan, todayISO()) : buildBlocks(settings);
 }
 
 export function blockFor(date: string): Block | undefined {
@@ -1297,6 +1301,7 @@ export const SCHEDULED_TESTS: Record<string, { key: MaxKey; lift: string; testId
 };
 
 export function plannedSessionFor(data: AppData, date: string): PlanSession {
+  if (data.settings.guest) return guestSession(data, date, BLOCKS);
   const comp = competitionFor(data, date);
   const block = blockFor(date);
   if (comp) {

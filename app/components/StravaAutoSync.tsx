@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { getData } from "@/lib/store";
 import { FULL_IMPORT, importStrava, importStravaHistory } from "@/lib/strava-client";
+import { isGuestDevice } from "@/lib/who";
 
 // Importe les nouvelles activités Strava à l'ouverture de l'app et quand elle revient au premier plan
 // (au plus une fois toutes les 10 minutes). Silencieux si Strava n'est pas connecté.
@@ -11,6 +12,8 @@ let fullRunning = false;
 
 export default function StravaAutoSync() {
   useEffect(() => {
+    // Strava est branché sur le compte de Matthieu : les autres profils n'y ont pas accès.
+    if (isGuestDevice()) return;
     const run = () => {
       if (document.visibilityState !== "visible" || !navigator.onLine) return;
       const d = getData();
