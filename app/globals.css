@@ -162,7 +162,7 @@ p { text-wrap: pretty; }
 
 /* ── Topbar ───────────────────────────── */
 .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 30px; line-height: 1; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center;
   background: var(--accent-fill); color: var(--accent-ink); font-family: var(--display); font-size: 24px; line-height: 1;
@@ -661,33 +661,36 @@ details.more[open] > summary::after { transform: rotate(90deg); }
 .strava-stats b { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 24px; line-height: 1.05; font-variant-numeric: lining-nums; }
 .strava-stats small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
 
-/* ── Écran d'ouverture ────────────────── */
-.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px max(28px, env(safe-area-inset-left, 0px)); background: var(--bg); text-align: center; }
-.splash-mark { width: 104px; height: 104px; border-radius: 24px; animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; box-shadow: 0 10px 40px rgba(0,0,0,.25); will-change: transform, opacity; }
-.splash-text { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.splash-text > * { animation: splash-in .7s cubic-bezier(.2,.8,.2,1) both; }
-.splash-name { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.05; color: var(--text); animation-delay: .1s; }
-.splash-pron { font-size: 13px; color: var(--muted); letter-spacing: .02em; animation-delay: .18s; }
-.splash-def { margin: 10px 0 0; font-family: "Noto Serif Display Variable", Georgia, serif; font-size: 19px; line-height: 1.35; color: var(--text); text-wrap: balance; animation-delay: .3s; }
-.splash-ety { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: pretty; animation-delay: .45s; }
-.splash-ety i, .splash-pron i { font-style: italic; color: var(--text); }
-@keyframes splash-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
-/* sortie « à la X » : le texte s'efface, le logo se rétracte puis jaillit vers l'écran */
-.splash.zoom .splash-text { animation: splash-text-out .25s ease forwards; }
-.splash.zoom .splash-mark { animation: splash-mark-out .75s cubic-bezier(.55,0,.2,1) forwards; }
-.splash.zoom { animation: splash-bg-out .35s ease .45s forwards; pointer-events: none; }
-@keyframes splash-text-out { to { opacity: 0; transform: translateY(8px); } }
-@keyframes splash-mark-out {
-  0% { transform: scale(1); opacity: 1; }
-  30% { transform: scale(.82); opacity: 1; }
-  100% { transform: scale(28); opacity: 0; }
-}
-@keyframes splash-bg-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .splash-mark, .splash-text > * { animation: none; }
-  .splash.zoom .splash-mark { animation: splash-text-out .3s ease forwards; }
-}
-@media (max-height: 600px) { .splash { gap: 14px; } .splash-mark { width: 80px; height: 80px; } .splash-name { font-size: 38px; } .splash-def { font-size: 17px; } }
+/* ── Écran d'ouverture : σ en cubes, nom et définition aux couleurs du thème ── */
+.splash { position: fixed; inset: 0; z-index: 100; text-align: center; }
+.splash-bg { position: absolute; inset: 0; background: radial-gradient(75% 55% at 50% 40%, color-mix(in oklab, var(--accent) 14%, var(--bg)), var(--bg)); }
+.splash-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash-text { position: absolute; left: max(28px, env(safe-area-inset-left, 0px)); right: max(28px, env(safe-area-inset-right, 0px)); top: 61%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.splash-text > * { opacity: 0; }
+.splash-name { font-family: "Noto Serif Display Variable", Georgia, serif; font-weight: 600; font-size: 44px; line-height: 1.05; color: var(--accent); }
+.splash-pron { font-size: 13px; letter-spacing: .02em; color: color-mix(in oklab, var(--accent) 60%, var(--bg)); }
+.splash-def { margin: 10px auto 0; max-width: 300px; font-family: "Noto Serif Display Variable", Georgia, serif; font-size: 19px; line-height: 1.35; color: color-mix(in oklab, var(--accent) 82%, var(--text)); text-wrap: balance; }
+.splash-skip { position: absolute; left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: var(--muted); }
+@media (max-height: 600px) { .splash-name { font-size: 36px; } .splash-def { font-size: 17px; } }
+
+/* ── Accueil : J-xx en cubes et la saison en semaines ── */
+.vhero { margin: 4px 0 18px; border-radius: var(--radius); background: var(--surface); padding: 6px 0 16px; overflow: hidden; touch-action: pan-y; }
+.vhero-stage { position: relative; aspect-ratio: 1 / 0.66; }
+.vhero-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vhero-labels span { position: absolute; top: 92%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.vhero-labels .me { color: var(--text); }
+.vhero-sub { margin: 10px 16px 0; text-align: center; font-size: 15px; color: var(--muted); }
+.vhero-sub b { color: var(--text); }
+
+/* ── Accueil : résumé des 7 prochains jours ── */
+.week2-sum { margin: 10px 0 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+.week2-sum .l { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.week2-sum .l b { font-size: 16px; }
+.week2-sum .l span { color: var(--muted); font-size: 13px; }
+.week2-sum .bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 8px; }
+.week2-sum .bar i { display: block; }
+.week2-sum .leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.week2-sum .leg i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
 
 /* ── Accueil : phrase du jour ─────────── */
 .motiv-line { margin: 0 0 16px; padding: 0 2px; }

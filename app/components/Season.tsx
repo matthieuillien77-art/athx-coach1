@@ -23,7 +23,7 @@ const fmtShort = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
  * Le moment fort de l'accueil : les jours avant la prochaine compétition, en très grand,
  * puis la règle de la saison qui se remplit jusqu'à aujourd'hui (une seule fois, quand elle entre à l'écran).
  */
-export default function Season({ data, today }: { data: AppData; today: string }) {
+export default function Season({ data, today, hideCount }: { data: AppData; today: string; hideCount?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const start = BLOCKS[0].start;
   const total = diffDays(start, BLOCKS[BLOCKS.length - 1].end) + 1;
@@ -74,10 +74,12 @@ export default function Season({ data, today }: { data: AppData; today: string }
   return (
     <section ref={root} className="season2" aria-labelledby="season-title">
       <h2 id="season-title" className="sr-only">Où tu en es dans la saison</h2>
-      <div className="count2">
-        <span className="big" aria-hidden>{days}</span>
-        <p><strong>{days === 1 ? "jour" : "jours"} avant {next.name}</strong>le {fmtDay(next.date)}</p>
-      </div>
+      {!hideCount && (
+        <div className="count2">
+          <span className="big" aria-hidden>{days}</span>
+          <p><strong>{days === 1 ? "jour" : "jours"} avant {next.name}</strong>le {fmtDay(next.date)}</p>
+        </div>
+      )}
       <p className="sr-only">Il reste {days} jours avant {next.name}{next.name !== "Madrid" ? ` et ${madridIn} jours avant Madrid` : ""}.</p>
       <div className="ruler2" aria-hidden>
         <svg viewBox={`0 0 ${W} 74`}>
