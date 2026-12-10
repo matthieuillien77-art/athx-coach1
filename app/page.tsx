@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadLive, type Live } from "@/lib/live";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { addDays, formatShort, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
 import { swapBlocked, swapDays, swapWarning, unswap } from "@/lib/day-options";
@@ -141,6 +141,54 @@ function WeekList({ data, today }: { data: Data; today: string }) {
     return !firstSwappedWith && !r.plan.swappedWith;
   };
   const warn = first && second ? swapWarning(data, first, second) : undefined;
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // glisser-déposer : on attrape une séance par sa poignée et on la lâche sur un autre jour (avant ou après)
+  const [drag, setDrag] = useState<{ from: string; over: string | null; dy: number } | null>(null);
+  const startDrag = (e: React.PointerEvent<HTMLElement>, date: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const li = e.currentTarget.closest("li");
+    if (!li) return;
+    const y0 = e.clientY, sy0 = window.scrollY;
+    let lastX = e.clientX, lastY = e.clientY, over: string | null = null, raf = 0;
+    setFirst(date); setSecond(null);
+    setDrag({ from: date, over: null, dy: 0 });
+    navigator.vibrate?.(8);
+    li.style.pointerEvents = "none";
+    const look = () => {
+      const hit = document.elementFromPoint(lastX, lastY)?.closest<HTMLElement>("li[data-date]");
+      const d = hit?.dataset.date ?? null;
+      over = d && d !== date && hit?.dataset.ok === "1" ? d : null;
+      setDrag({ from: date, over, dy: lastY - y0 + window.scrollY - sy0 });
+    };
+    // près du haut ou du bas de l'écran, la page défile toute seule
+    // (seulement une fois que la séance a vraiment bougé, pour ne pas partir tout seul si on l'attrape près d'un bord)
+    const tick = () => {
+      const edge = 80, h = window.innerHeight, moved = Math.abs(lastY - y0) > 24;
+      const v = !moved ? 0 : lastY < edge ? -(edge - lastY) / 6 : lastY > h - edge - 70 ? (lastY - (h - edge - 70)) / 6 : 0;
+      if (v) { window.scrollBy(0, v); look(); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const move = (ev: PointerEvent) => { lastX = ev.clientX; lastY = ev.clientY; look(); };
+    const up = () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      li.style.pointerEvents = "";
+      setDrag(null);
+      if (over) {
+        setSecond(over);
+        navigator.vibrate?.(12);
+        requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      } else setFirst(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
   const secondPlan = second ? rows.find((r) => r.date === second)?.plan : undefined;
 
   return (
@@ -158,9 +206,9 @@ function WeekList({ data, today }: { data: Data; today: string }) {
       {!swapping && <WeekSummary rows={rows} />}
 
       {swapping && (
-        <div className="swap2" aria-live="polite">
-          {!first && <p>Touche la séance à déplacer : aujourd&apos;hui, cette semaine ou la suivante.</p>}
-          {first && firstSwappedWith && (
+        <div ref={panelRef} className="swap2" aria-live="polite">
+          {(!first || drag) && <p>Fais glisser une séance par sa poignée <span aria-hidden>⠿</span> sur un autre jour, ou touche deux jours l&apos;un après l&apos;autre. Aujourd&apos;hui, cette semaine ou la suivante.</p>}
+          {first && !drag && firstSwappedWith && (
             <>
               <p><b>{short(first)}</b> est déjà échangée avec <b>{short(firstSwappedWith)}</b>.</p>
               <button type="button" className="btn primary block" onClick={() => { unswap(data, first); stop(); }}>
@@ -168,7 +216,7 @@ function WeekList({ data, today }: { data: Data; today: string }) {
               </button>
             </>
           )}
-          {first && !firstSwappedWith && !second && <p>Avec quel jour échanger <b>{firstPlan?.title}</b> ?</p>}
+          {first && !drag && !firstSwappedWith && !second && <p>Avec quel jour échanger <b>{firstPlan?.title}</b> ?</p>}
           {first && second && secondPlan && firstPlan && (
             <>
               <p className="swap2-cap">Après l&apos;échange :</p>
@@ -206,12 +254,19 @@ function WeekList({ data, today }: { data: Data; today: string }) {
           return (
             <Fragment key={date}>
             {monday && <li className="v-wkdiv" aria-hidden>Semaine du {short(date)}</li>}
-            <li className={`${logged ? "is-done" : ""} ${picked ? "is-picked" : ""}`}>
+            <li data-date={date} data-ok={canPick(r) ? "1" : "0"}
+              className={`${logged ? "is-done" : ""} ${picked ? "is-picked" : ""} ${drag?.from === date ? "is-dragging" : ""} ${drag?.over === date ? "is-over" : ""}`}
+              style={drag?.from === date ? { transform: `translateY(${drag.dy}px)` } : undefined}>
               {swapping ? (
-                <button type="button" disabled={!canPick(r)} aria-pressed={picked} onClick={() => pick(date)}
-                  aria-label={`${label}${blocked ? `, ${blocked}` : ""}`}>
-                  {inner}
-                </button>
+                <>
+                  <button type="button" disabled={!canPick(r)} aria-pressed={picked} onClick={() => pick(date)}
+                    aria-label={`${label}${blocked ? `, ${blocked}` : ""}`}>
+                    {inner}
+                  </button>
+                  {!blocked && !plan.swappedWith && (
+                    <span className="v-grip" aria-hidden onPointerDown={(e) => startDrag(e, date)}>⠿</span>
+                  )}
+                </>
               ) : (
                 <Link href={`/seance?date=${date}`} aria-label={`${label}${logged ? ", faite" : ""}`}>{inner}</Link>
               )}

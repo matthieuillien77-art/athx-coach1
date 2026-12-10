@@ -2090,3 +2090,10 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 .vhero { padding: 0; }
 .vhero-stage { aspect-ratio: 314 / 339; }
 .vhero-labels .vhero-sub { position: absolute; top: 0; left: 0; margin: 0; white-space: nowrap; font-size: 15px; font-weight: 400; will-change: transform; }
+/* Intervertir : glisser-déposer */
+.v-days.is-swapping li { position: relative; transition: background .15s; }
+.v-days.is-swapping li > button { padding-right: 52px; }
+.v-days .v-grip { position: absolute; right: 0; top: 0; bottom: 0; width: 50px; display: grid; place-items: center; font-size: 22px; color: var(--muted); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.v-days li.is-dragging { z-index: 5; background: var(--surf); box-shadow: 0 14px 34px rgba(0,0,0,.35); border-radius: 16px; transition: none; }
+.v-days li.is-dragging .v-grip { cursor: grabbing; color: var(--accent); }
+.v-days li.is-over { background: color-mix(in oklab, var(--accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--accent); }

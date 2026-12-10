@@ -47,7 +47,9 @@ export default function Splash() {
       voxelBus.hero()?.reveal();
       requestAnimationFrame(() => requestAnimationFrame(() => { cleanup3d(); setGone(true); }));
     };
-    skip.current = end;
+    // toucher l'écran : les cubes explosent vers l'extérieur, et l'accueil apparaît en fondu dessous
+    let burst: (() => void) | null = null;
+    skip.current = () => { if (done) return; if (burst) burst(); else end(); };
 
     const begin = () => {
       if (!alive || done) return;
@@ -101,11 +103,11 @@ export default function Splash() {
       scene.add(im);
       for (let i = 0; i < N; i++) im.setColorAt(i, color([Cb[i * 3] * 255, Cb[i * 3 + 1] * 255, Cb[i * 3 + 2] * 255]));
 
-      const st = { a: 0, b: 0 };
+      const st = { a: 0, b: 0, x: 0 };
       let rot = { x: 0, y: 0 };
       const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e3 = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
       const frame = () => {
-        const a = st.a, b = st.b, cc = im.instanceColor!.array as Float32Array;
+        const a = st.a, b = st.b, X = st.x, cc = im.instanceColor!.array as Float32Array;
         for (let i = 0; i < N; i++) {
           const j = i * 3;
           let x = A[j] + (S[j] - A[j]) * a, y = A[j + 1] + (S[j + 1] - A[j + 1]) * a, z = A[j + 2] + (S[j + 2] - A[j + 2]) * a, e = 0;
@@ -114,8 +116,10 @@ export default function Splash() {
             x += (T[j] - x) * e; y += (T[j + 1] - y) * e; z += (T[j + 2] - z) * e;
             for (let c = 0; c < 3; c++) cc[j + c] = Cb[j + c] + (TC[j + c] - Cb[j + c]) * e;
           }
+          // explosion : chaque cube repart loin, vers son point de départ, et se remet à tourner
+          if (X > 0) { x += (A[j] * 1.6 - x) * X; y += (A[j + 1] * 1.6 - y) * X; z += (A[j + 2] * 1.6 - z) * X; }
           // en vol libre les cubes tournent ; posés dans le σ ils font face ; à l'arrivée ils prennent l'angle du J-xx
-          const spin = (1 - a) * (1 - e);
+          const spin = Math.max((1 - a) * (1 - e), X);
           e3.set(SP[j] * spin + rot.x * e, SP[j + 1] * spin + rot.y * e, SP[j + 2] * spin);
           qt.setFromEuler(e3);
           const sz = PS + (TSZ[i] - PS) * e;
@@ -139,6 +143,22 @@ export default function Splash() {
         });
       };
 
+      burst = () => {
+        burst = null;
+        tl?.kill();
+        el.style.pointerEvents = "none"; // l'accueil est utilisable pendant l'explosion
+        voxelBus.setSplash(false);
+        voxelBus.hero()?.reveal();
+        const mat = im.material as THREE.MeshStandardMaterial;
+        mat.transparent = true;
+        gsap.to(".splash-text, .splash-skip", { opacity: 0, duration: 0.3, ease: "power2.out" });
+        gsap.to(".splash-bg", { opacity: 0, duration: 1.1, ease: "power2.inOut" });
+        gsap.to(st, { x: 1, duration: 1.5, ease: "power2.out" });
+        gsap.to(mat, {
+          opacity: 0, duration: 1.5, ease: "power2.in",
+          onComplete: () => { done = true; cancelAnimationFrame(raf); cleanup3d(); setGone(true); },
+        });
+      };
       tl = gsap.timeline({ onComplete: end });
       if (reduce) {
         st.a = 1;
