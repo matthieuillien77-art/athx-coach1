@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadLive, type Live } from "@/lib/live";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { addDays, formatShort, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
 import { swapBlocked, swapDays, swapWarning, unswap } from "@/lib/day-options";
@@ -117,8 +117,9 @@ function WeekList({ data, today }: { data: Data; today: string }) {
   const [swapping, setSwapping] = useState(false);
   const [first, setFirst] = useState<string | null>(null);
   const [second, setSecond] = useState<string | null>(null);
-  const rows = Array.from({ length: 7 }, (_, k) => {
-    const i = k + 1;
+  // en mode échange : aujourd'hui compris, et la semaine d'après aussi (pour décaler un test ou une grosse séance)
+  const rows = Array.from({ length: swapping ? 14 : 7 }, (_, k) => {
+    const i = swapping ? k : k + 1;
     const date = addDays(today, i);
     const d = toDate(date);
     const plan = sessionFor(data, date);
@@ -145,7 +146,7 @@ function WeekList({ data, today }: { data: Data; today: string }) {
   return (
     <section className="week2" aria-labelledby="week-title">
       <div className="v-sec">
-        <h2 id="week-title">Les 7 prochains jours</h2>
+        <h2 id="week-title">{swapping ? "Échanger deux séances" : "Les 7 prochains jours"}</h2>
         <span className="v-sec-r">
           <button type="button" className="v-lnk" aria-pressed={swapping} onClick={() => (swapping ? stop() : setSwapping(true))}>
             {swapping ? "Terminé" : "Intervertir"}
@@ -158,7 +159,7 @@ function WeekList({ data, today }: { data: Data; today: string }) {
 
       {swapping && (
         <div className="swap2" aria-live="polite">
-          {!first && <p>Touche la séance à déplacer.</p>}
+          {!first && <p>Touche la séance à déplacer : aujourd&apos;hui, cette semaine ou la suivante.</p>}
           {first && firstSwappedWith && (
             <>
               <p><b>{short(first)}</b> est déjà échangée avec <b>{short(firstSwappedWith)}</b>.</p>
@@ -200,8 +201,12 @@ function WeekList({ data, today }: { data: Data; today: string }) {
             </>
           );
           const picked = date === first || date === second;
+          // repère de semaine dans la liste allongée : chaque lundi après le premier jour
+          const monday = swapping && r.i > 0 && d.getUTCDay() === 1;
           return (
-            <li key={date} className={`${logged ? "is-done" : ""} ${picked ? "is-picked" : ""}`}>
+            <Fragment key={date}>
+            {monday && <li className="v-wkdiv" aria-hidden>Semaine du {short(date)}</li>}
+            <li className={`${logged ? "is-done" : ""} ${picked ? "is-picked" : ""}`}>
               {swapping ? (
                 <button type="button" disabled={!canPick(r)} aria-pressed={picked} onClick={() => pick(date)}
                   aria-label={`${label}${blocked ? `, ${blocked}` : ""}`}>
@@ -211,6 +216,7 @@ function WeekList({ data, today }: { data: Data; today: string }) {
                 <Link href={`/seance?date=${date}`} aria-label={`${label}${logged ? ", faite" : ""}`}>{inner}</Link>
               )}
             </li>
+            </Fragment>
           );
         })}
       </ol>

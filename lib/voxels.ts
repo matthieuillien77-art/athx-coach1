@@ -1,21 +1,16 @@
 /**
- * Petits cubes (« voxels ») dessinés en 2D : utilisés par l'ouverture et par le compte à rebours de l'accueil.
- * Un seul et même dessin pour les deux, pour que les cubes de l'ouverture se posent sur ceux de l'accueil
- * sans que l'on voie le passage de l'un à l'autre.
+ * Outils communs aux petits cubes (« voxels ») de l'ouverture et du compte à rebours de l'accueil :
+ * couleurs de la palette, texte découpé en cases, et le lien entre les deux écrans.
  */
 import { PALETTES, readTheme } from "./theme";
 
 export type RGB = [number, number, number];
-/** Un cube à l'écran : centre (x, y), côté s, couleur, et vecteur de profondeur (dx, dy) en fraction de s. */
-export interface Cube { x: number; y: number; s: number; c: RGB; dx: number; dy: number }
 
 export const hexRgb = (h: string): RGB => {
   const n = parseInt(h.replace("#", ""), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 export const mixRgb = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const css = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
-const WHITE: RGB = [255, 255, 255], BLACK: RGB = [0, 0, 0];
 
 /** Les couleurs de la palette choisie dans Réglages, et le mode effectif (clair / sombre). */
 export function themeColors() {
@@ -50,53 +45,14 @@ export function glyphCells(text: string, font: (px: number) => string, px: numbe
   return out;
 }
 
-/** Part du pas de la grille occupée par un cube : le reste fait le joint entre deux cubes. */
-export const FACE = 0.8;
-
-/**
- * Dessine des cubes séparés par un joint : face avant, dessus éclairé, côté dans l'ombre, et un liseré clair en haut
- * de la face pour bien détacher chaque cube. L'ordre de dessin (du fond vers l'avant) cache les faces intérieures.
- */
-export function drawCubes(g: CanvasRenderingContext2D, cubes: Cube[]) {
-  const list = cubes.slice().sort((a, b) => (b.y - a.y) || (a.dx >= 0 ? a.x - b.x : b.x - a.x));
-  for (const q of list) {
-    const f = q.s * FACE, h = f / 2, x0 = q.x - h, y0 = q.y - h, x1 = q.x + h, y1 = q.y + h;
-    const ox = q.dx * f, oy = q.dy * f;
-    if (Math.abs(ox) > 0.15 || Math.abs(oy) > 0.15) {
-      // dessus (ou dessous si le vecteur pointe vers le bas)
-      g.fillStyle = css(oy <= 0 ? mixRgb(q.c, WHITE, 0.32) : mixRgb(q.c, BLACK, 0.34));
-      const ty = oy <= 0 ? y0 : y1;
-      g.beginPath(); g.moveTo(x0, ty); g.lineTo(x0 + ox, ty + oy); g.lineTo(x1 + ox, ty + oy); g.lineTo(x1, ty); g.closePath(); g.fill();
-      // côté
-      g.fillStyle = css(mixRgb(q.c, BLACK, ox >= 0 ? 0.3 : 0.18));
-      const sx = ox >= 0 ? x1 : x0;
-      g.beginPath(); g.moveTo(sx, y0); g.lineTo(sx + ox, y0 + oy); g.lineTo(sx + ox, y1 + oy); g.lineTo(sx, y1); g.closePath(); g.fill();
-    }
-    g.fillStyle = css(q.c);
-    g.fillRect(x0, y0, f, f);
-    if (f > 4) {
-      // liseré de lumière : le cube se lit comme un objet, pas comme un aplat
-      g.fillStyle = css(mixRgb(q.c, WHITE, 0.22));
-      g.fillRect(x0, y0, f, Math.max(1, f * 0.12));
-    }
-  }
-}
-
-/** Prépare un canvas à la bonne densité de pixels et renvoie son contexte en px CSS. */
-export function fitCanvas(cv: HTMLCanvasElement): CanvasRenderingContext2D | null {
-  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const g = cv.getContext("2d");
-  if (g) g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return g;
-}
-
 /* ---------- liaison ouverture ↔ accueil ---------- */
 
+/** Un cube du compte à rebours vu à l'écran : centre en px, côté en px, couleur. */
+export interface ScreenCube { x: number; y: number; s: number; c: RGB }
+
 export interface HeroLink {
-  /** Les cubes du compte à rebours, en coordonnées de l'écran (pour que l'ouverture s'y pose). */
-  targets(): Cube[];
+  /** Les cubes du compte à rebours à l'écran et l'angle du chiffre (pour que l'ouverture s'y pose), ou null s'il n'est pas visible. */
+  targets(n: number): { pts: ScreenCube[]; rot: { x: number; y: number } } | null;
   /** Fige le compte à rebours (pendant que les cubes de l'ouverture arrivent) et le cache. */
   hold(): void;
   /** Montre les cubes et lance la descente du chiffre. */
