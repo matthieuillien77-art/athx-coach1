@@ -2081,3 +2081,12 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 .v-missed .missed-actions .btn { min-height: 40px; border-radius: 12px; background: var(--bg); border: 0; color: var(--text); }
 .card.v-missed .missed, .card.v-missed .missed > * { border: 0 !important; padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; background: none; box-shadow: none; }
 .card.v-missed .missed { padding: 0 !important; }
+/* Intervertir : repère de la semaine suivante dans la liste allongée */
+.v-days .v-wkdiv { padding: 14px 16px 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); background: color-mix(in oklab, var(--text) 4%, transparent); }
+/* J-xx en 3D : les étiquettes suivent leur cube (position calculée à chaque image) */
+.vhero-labels span { top: 0; left: 0; will-change: transform; }
+.vhero-flat { position: absolute; inset: 0 0 20% 0; display: grid; place-items: center; font: 800 64px/1 "Archivo Variable", system-ui, sans-serif; color: var(--accent); }
+/* J-xx : mêmes proportions que la carte du prototype ; le sous-titre est posé dans la scène */
+.vhero { padding: 0; }
+.vhero-stage { aspect-ratio: 314 / 339; }
+.vhero-labels .vhero-sub { position: absolute; top: 0; left: 0; margin: 0; white-space: nowrap; font-size: 15px; font-weight: 400; will-change: transform; }
