@@ -15,7 +15,7 @@ import { IconChevron, IconLaurel } from "../components/Icons";
 import ExerciseList from "../components/ExerciseList";
 import RmSection from "../components/RmSection";
 import FootStats from "../components/FootStats";
-import { WeightSection } from "../components/Weight";
+import { WeighCard, WeightSection } from "../components/Weight";
 import LiftLab from "../components/LiftLab";
 import RunCardio, { KmCard } from "../components/RunCardio";
 import TopBar from "../components/TopBar";
@@ -70,25 +70,30 @@ export default function ProgresPage() {
   };
 
   return (
-    <div className="progres">
-      <TopBar />
-      <div className="eyebrow">Progrès</div>
-      <h1 className="display" style={{ marginTop: 6 }}>Ta progression</h1>
+    <div className="progres v11">
+      <TopBar title="Progrès" />
+      <WeighCard data={data} today={today} />
 
-      <div className="p-tabs" role="tablist" aria-label="Partie des progrès">
-        <button role="tab" aria-selected={tab === "salle"} className={`p-tab ${tab === "salle" ? "on" : ""}`} onClick={() => setTab("salle")}
-          style={{ ["--k" as string]: "var(--k-force)" }}>
-          <span className="eyebrow">Salle &amp; force</span>
-          <span className="p-tab-num">{fmtT(tonNow)}<small> t</small></span>
-          <span className="caption muted">soulevées cette semaine</span>
-        </button>
-        <button role="tab" aria-selected={tab === "run"} className={`p-tab ${tab === "run" ? "on" : ""}`} onClick={() => setTab("run")}
-          style={{ ["--k" as string]: "var(--k-endurance)" }}>
-          <span className="eyebrow">Run</span>
-          <span className="p-tab-num">{kmNow.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> km</small></span>
-          <span className="caption muted">course + foot cette semaine</span>
-        </button>
+      <div className="v-sgc" role="tablist" aria-label="Partie des progrès">
+        <button role="tab" type="button" aria-selected={tab === "salle"} onClick={() => setTab("salle")}>Force</button>
+        <button role="tab" type="button" aria-selected={tab === "run"} onClick={() => setTab("run")}>Course</button>
       </div>
+
+      {tab === "salle" ? (
+        guest ? (
+          <div className="v-lifts">
+            <div className="card v-lift"><small>Semaine</small><b>{fmtT(tonNow)}<span> t</span></b><span className="v-lift-s">soulevées</span></div>
+            <div className="card v-lift"><small>Moyenne</small><b>{fr(avg4)}</b><span className="v-lift-s">séances / sem.</span></div>
+            <div className="card v-lift"><small>Validées</small><b>{done}</b><span className="v-lift-s">séances</span></div>
+          </div>
+        ) : null
+      ) : (
+        <div className="v-lifts">
+          <div className="card v-lift"><small>Semaine</small><b>{kmNow.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<span> km</span></b><span className="v-lift-s">course + foot</span></div>
+          <div className="card v-lift"><small>Moyenne</small><b>{fr(avg4)}</b><span className="v-lift-s">séances / sem.</span></div>
+          <div className="card v-lift"><small>Validées</small><b>{done}</b><span className="v-lift-s">séances</span></div>
+        </div>
+      )}
 
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} role="tabpanel">
       {tab === "salle" ? (
@@ -100,10 +105,10 @@ export default function ProgresPage() {
             <span className="p-goal-c"><i style={{ background: "var(--p-goal)" }} />Objectif</span>
           </div>
 
-          <h2 className="display section-title">RM théoriques</h2>
+          <h2 className="v-h2">RM théoriques</h2>
           <RmSection data={data} today={today} />
 
-          <h2 className="display section-title">Tes lifts ATHX</h2>
+          <h2 className="v-h2">Tes lifts ATHX</h2>
           <div className="stack">
             {LIFTS.map((l) => (
               <LiftCard key={l.key} liftKey={l.key} data={data} today={today} priority={prio === l.key} />
@@ -111,10 +116,10 @@ export default function ProgresPage() {
           </div>
           </>)}
 
-          <h2 className="display section-title">{guest ? "Tes records" : <>Records haltéro &amp; force</>}</h2>
+          <h2 className="v-h2">{guest ? "Tes records" : <>Records haltéro &amp; force</>}</h2>
           <ExerciseList data={data} today={today} />
 
-          <h2 className="display section-title">Régularité</h2>
+          <h2 className="v-h2">Régularité</h2>
           <div className="grid2" style={{ marginBottom: 12 }}>
             <div className="count">
               <div className="eyebrow">Séances validées</div>
@@ -136,7 +141,7 @@ export default function ProgresPage() {
             )}
           </div>
 
-          <h2 className="display section-title">Poids</h2>
+          <h2 className="v-h2">Poids</h2>
           <WeightSection data={data} today={today} />
 
           {!guest && <Ambitions data={data} />}
@@ -145,9 +150,9 @@ export default function ProgresPage() {
         <>
           <div style={{ height: 8 }} />
           <KmCard data={data} today={today} />
-          <h2 className="display section-title">Course &amp; cardio</h2>
+          <h2 className="v-h2">Course &amp; cardio</h2>
           <RunCardio data={data} today={today} />
-          {!guest && <h2 className="display section-title">Foot</h2>}
+          {!guest && <h2 className="v-h2">Foot</h2>}
           {!guest && <FootStats data={data} today={today} />}
         </>
       )}
@@ -337,7 +342,7 @@ function Ambitions({ data }: { data: AppData }) {
   useEffect(() => setText(data.ambitions), [data.ambitions]);
   return (
     <>
-      <h2 className="display section-title">Ce que je veux travailler</h2>
+      <h2 className="v-h2">Ce que je veux travailler</h2>
       <div className="card stack">
         <p className="muted" style={{ fontSize: 14, margin: 0 }}>
           Tes envies et tes priorités (ex. « progresser au SkiErg », « plus de gym le samedi », « genou fragile »).

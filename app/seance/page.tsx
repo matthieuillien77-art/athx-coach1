@@ -8,7 +8,9 @@ import { update, useData } from "@/lib/store";
 import { useQueryParam, useToday } from "@/lib/useToday";
 import FinishSheet from "../components/FinishSheet";
 import FocusMode from "../components/FocusMode";
-import { IconCheck, IconFocus } from "../components/Icons";
+import { IconCheck } from "../components/Icons";
+import HoldButton from "../components/HoldButton";
+import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import LiveSession from "../components/LiveSession";
 import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
@@ -58,119 +60,94 @@ export default function SeancePage() {
   const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
 
-  return (
-    <>
-      <TopBar />
-      <h1 className="display" style={{ marginTop: 20 }}>{formatLong(date)}</h1>
-      {plan.block && (
-        <p className="muted" style={{ margin: "8px 0 20px" }}>
-          {plan.block.name}, semaine {plan.week} sur {blockWeeks(plan.block)}{date === today ? ", aujourd'hui" : ""}
-        </p>
-      )}
-      {!plan.block && <div style={{ height: 16 }} />}
+  const startable = training && total > 0 && !logged && !plan.skipped;
+  const rows: { label: string; sub?: string; act: () => void; href?: string }[] = training && !plan.skipped ? [
+    ...(!logged ? [{ label: alt ? "Garder la séance prévue" : "Faire une autre séance à la place", act: () => { setAlt((v) => !v); setCoach(null); } }] : []),
+    { label: "Dicter au coach", sub: "à la voix, pendant ou après", act: () => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { label: "Ajouter une photo", sub: "écran du rameur, tableau", act: () => {}, href: `/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}` },
+    { label: "Saisir les séries à la main", act: () => setSheet(true) },
+    { label: "Poser une question au coach", act: () => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    ...(!data.settings.guest && !logged?.stravaId ? [{ label: "Écrire sur Strava", act: () => setWrite(true) }] : []),
+  ] : [];
 
-      {logged && (
-        <>
-          <button className="done-strip" style={{ width: "100%", font: "inherit", cursor: "pointer", textAlign: "left", marginTop: 0 }}
-            onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
-            <span className="done-strip-ic"><IconCheck size={18} /></span>
-            <span className="done-strip-name">{logged.title}</span>
-            <span className="done-strip-tag">Fait</span>
-          </button>
-          <button className="btn ghost small block" style={{ marginTop: 8 }} onClick={() => setShowDone((v) => !v)}>
-            {showDone ? "Masquer le détail" : "Voir le détail ou modifier"}
-          </button>
-          {!logged.stravaId && (
-            <button className="btn small block strava-write" style={{ marginTop: 8 }} onClick={() => setWrite(true)}>
-              Écrire sur Strava
-            </button>
-          )}
-        </>
-      )}
+  return (
+    <div className="v11">
+      <TopBar title="Séance" />
+      <p className="v-sub">
+        {formatLong(date)}{plan.block ? ` · ${plan.block.name}, semaine ${plan.week} sur ${blockWeeks(plan.block)}` : ""}{date === today ? "" : date < today ? " · passée" : " · à venir"}
+      </p>
 
       {coach && (
-        <div className="coach-inline">
+        <div className="card coach-inline">
           <div className="between" style={{ marginBottom: 8 }}>
-            <span className="eyebrow">Coach</span>
+            <span className="v-k">Coach</span>
             <button className="btn small ghost" onClick={() => setCoach(null)} aria-label="Fermer le coach">✕</button>
           </div>
           <CoachPanel key={`${coach}-${date}`} embedded initialMode={coach} initialDate={date} />
         </div>
       )}
-      {(!logged || showDone) && <>
-      {date === today && <MissedYesterday data={data} today={today} />}
-      {training && total > 0 && !logged && !plan.skipped && (
-        <div className="launch-row">
-          <button className="btn primary" onClick={() => setFocus(true)}>
-            <IconFocus size={20} /> Lancer la séance
-          </button>
-          <button className="btn link" aria-expanded={alt} onClick={() => { setAlt((v) => !v); setCoach(null); }}>
-            {alt ? "Garder la séance prévue" : "Faire une autre séance à la place"}
-          </button>
-        </div>
-      )}
+
+      {date === today && !logged && <div className="card v-missed"><MissedYesterday data={data} today={today} /></div>}
+
+      <article className="card v-main" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
+        <span className="v-k"><i style={{ background: kindColor(plan.kind) }} />{KIND_LABEL[plan.kind]}{plan.durationMin > 0 ? ` · ≈ ${plan.durationMin} min` : ""}</span>
+        <h2>{plan.title}</h2>
+        {plan.focus && <p className="v-note">{plan.focus}</p>}
+        {startable && <HoldButton label="Maintenir pour lancer" onDone={() => setFocus(true)} />}
+        {logged && (
+          <>
+            <button type="button" className="v-done" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
+              <span className="v-done-ic"><IconCheck size={16} /></span>
+              <span>Faite · {logged.title}{logged.rpe ? ` · RPE ${logged.rpe}` : ""}</span>
+            </button>
+            <div className="v-acts">
+              <button className="v-btn2" type="button" onClick={() => setShowDone((v) => !v)}>{showDone ? "Masquer le détail" : "Voir le détail"}</button>
+              <button className="v-btn2" type="button" onClick={() => setFinish(true)}>Modifier le ressenti</button>
+            </div>
+            {logged.coach && <p className="v-note" style={{ marginTop: 12 }}><b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}</p>}
+          </>
+        )}
+      </article>
+
       {alt && !coach && (
         <AltPicker data={data} date={date} onPicked={() => { setAlt(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           onCoach={() => { setAlt(false); setCoach("idee"); }} />
       )}
 
       {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
-      {plan.kind === "foot" && !footGame && (
-        <div className="notice" style={{ marginBottom: 12 }}>
-          Match pas encore importé de Strava.
-        </div>
-      )}
-
-      <div className="dayopt-wrap"><DayOptions data={data} date={date} today={today} /></div>
-
-      <LiveSession session={plan} checks={checks} />
-
+      {plan.kind === "foot" && !footGame && <div className="notice" style={{ marginTop: 12 }}>Match pas encore importé de Strava.</div>}
 
       {plan.custom && (
-        <div className="notice" style={{ marginTop: 10 }}>
+        <div className="notice" style={{ marginTop: 12 }}>
           {plan.reason ?? "Séance remplacée."}{" "}
-          <button
-            className="btn small ghost"
-            onClick={() => update((d) => { const o = { ...d.overrides }; delete o[date]; return { ...d, overrides: o }; })}
-          >
+          <button className="btn small ghost"
+            onClick={() => update((d) => { const o = { ...d.overrides }; delete o[date]; return { ...d, overrides: o }; })}>
             Revenir au plan
           </button>
         </div>
       )}
 
-      {training && !plan.skipped && (
-        <div style={{ marginTop: 12 }}>
-          {logged ? (
-            <>
-              <button className="btn block" onClick={() => setFinish(true)}>
-                <IconCheck size={18} /> Séance validée · RPE {logged.rpe ?? "–"} · modifier
-              </button>
-              {logged.coach && (
-                <div className="notice" style={{ marginTop: 10 }}>
-                  <b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}
-                </div>
-              )}
-            </>
-          ) : (
-            <button
-              className="btn primary block"
-              onClick={() => setFinish(true)}
-              disabled={!Object.values(checks).some((c) => c.done)}
-            >
+      {(!logged || showDone) && (
+        <>
+          <div className="v-sec"><h2>Le plan</h2>{total > 0 && <span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span>}</div>
+          <div className="v-plan"><LiveSession session={plan} checks={checks} /></div>
+          {training && !plan.skipped && !logged && (
+            <button className="btn primary block v-finish" onClick={() => setFinish(true)} disabled={!Object.values(checks).some((c) => c.done)}>
               Terminer la séance
             </button>
           )}
-          <h2 className="display after-title">Pendant ou après la séance</h2>
-          <ul className="row-list">
-            <li><button onClick={() => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Dicter ta séance au coach<span>à la voix</span></button></li>
-            <li><Link href={`/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}`}>Ajouter une photo<span>écran du rameur, tableau</span></Link></li>
-            <li><button onClick={() => setSheet(true)}>Saisir les séries à la main</button></li>
-            <li><button onClick={() => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Poser une question au coach</button></li>
-            {!logged && !data.settings.guest && <li><button onClick={() => setWrite(true)}>Écrire sur Strava</button></li>}
-          </ul>
-        </div>
+        </>
       )}
-      </>}
+
+      <div className="v-sec"><h2>Changer</h2></div>
+      <div className="v-list">
+        <DayOptions data={data} date={date} today={today} />
+        {rows.map((r) => r.href ? (
+          <Link key={r.label} className="v-li" href={r.href}><div>{r.label}{r.sub && <small>{r.sub}</small>}</div><span className="v-chev" aria-hidden /></Link>
+        ) : (
+          <button key={r.label} type="button" className="v-li" onClick={r.act}><div>{r.label}{r.sub && <small>{r.sub}</small>}</div><span className="v-chev" aria-hidden /></button>
+        ))}
+      </div>
 
       {strava.length > 0 && (
         <StravaDayCard
@@ -212,6 +189,6 @@ export default function SeancePage() {
       {write && <StravaWrite date={date} log={logged} plan={plan} checks={checks} onClose={() => setWrite(false)} />}
 
       {sheet && <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />}
-    </>
+    </div>
   );
 }

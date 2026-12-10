@@ -52,12 +52,14 @@ export default function DayOptions({ data, date, today }: { data: AppData; date:
   return (
     <>
       {banner}
-      <div className="dayopt-row">
-        <button className={`btn small ${panel === "modify" ? "on" : ""}`} aria-expanded={panel === "modify"} onClick={() => setPanel(panel === "modify" ? null : "modify")}>Modifier la séance</button>
-        <button className={`btn small ${panel === "skip" ? "on" : ""}`} aria-expanded={panel === "skip"} onClick={() => setPanel(panel === "skip" ? null : "skip")}>Reporter ou sauter</button>
-      </div>
-      {panel === "modify" && <ModifyPanel date={date} title={plan.title} durationMin={plan.durationMin} onClose={() => setPanel(null)} />}
-      {panel === "skip" && <SkipPanel data={data} date={date} today={today} onClose={() => setPanel(null)} />}
+      <button type="button" className="v-li" aria-expanded={panel === "modify"} onClick={() => setPanel(panel === "modify" ? null : "modify")}>
+        <div>Modifier la séance<small>moins de temps, matériel, fatigue</small></div><span className="v-chev" aria-hidden />
+      </button>
+      {panel === "modify" && <div className="v-panel"><ModifyPanel date={date} title={plan.title} durationMin={plan.durationMin} onClose={() => setPanel(null)} /></div>}
+      <button type="button" className="v-li" aria-expanded={panel === "skip"} onClick={() => setPanel(panel === "skip" ? null : "skip")}>
+        <div>Reporter ou sauter<small>à demain, un autre jour, ou pas du tout</small></div><span className="v-chev" aria-hidden />
+      </button>
+      {panel === "skip" && <div className="v-panel"><SkipPanel data={data} date={date} today={today} onClose={() => setPanel(null)} /></div>}
     </>
   );
 }

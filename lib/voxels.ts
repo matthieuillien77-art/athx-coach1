@@ -50,24 +50,35 @@ export function glyphCells(text: string, font: (px: number) => string, px: numbe
   return out;
 }
 
-/** Dessine des cubes : face avant, dessus plus clair, côté plus sombre. L'ordre de dessin cache les faces intérieures. */
+/** Part du pas de la grille occupée par un cube : le reste fait le joint entre deux cubes. */
+export const FACE = 0.8;
+
+/**
+ * Dessine des cubes séparés par un joint : face avant, dessus éclairé, côté dans l'ombre, et un liseré clair en haut
+ * de la face pour bien détacher chaque cube. L'ordre de dessin (du fond vers l'avant) cache les faces intérieures.
+ */
 export function drawCubes(g: CanvasRenderingContext2D, cubes: Cube[]) {
   const list = cubes.slice().sort((a, b) => (b.y - a.y) || (a.dx >= 0 ? a.x - b.x : b.x - a.x));
   for (const q of list) {
-    const h = q.s / 2, x0 = q.x - h, y0 = q.y - h, x1 = q.x + h, y1 = q.y + h;
-    const ox = q.dx * q.s, oy = q.dy * q.s;
+    const f = q.s * FACE, h = f / 2, x0 = q.x - h, y0 = q.y - h, x1 = q.x + h, y1 = q.y + h;
+    const ox = q.dx * f, oy = q.dy * f;
     if (Math.abs(ox) > 0.15 || Math.abs(oy) > 0.15) {
       // dessus (ou dessous si le vecteur pointe vers le bas)
-      g.fillStyle = css(oy <= 0 ? mixRgb(q.c, WHITE, 0.3) : mixRgb(q.c, BLACK, 0.3));
+      g.fillStyle = css(oy <= 0 ? mixRgb(q.c, WHITE, 0.32) : mixRgb(q.c, BLACK, 0.34));
       const ty = oy <= 0 ? y0 : y1;
       g.beginPath(); g.moveTo(x0, ty); g.lineTo(x0 + ox, ty + oy); g.lineTo(x1 + ox, ty + oy); g.lineTo(x1, ty); g.closePath(); g.fill();
       // côté
-      g.fillStyle = css(mixRgb(q.c, BLACK, 0.24));
+      g.fillStyle = css(mixRgb(q.c, BLACK, ox >= 0 ? 0.3 : 0.18));
       const sx = ox >= 0 ? x1 : x0;
       g.beginPath(); g.moveTo(sx, y0); g.lineTo(sx + ox, y0 + oy); g.lineTo(sx + ox, y1 + oy); g.lineTo(sx, y1); g.closePath(); g.fill();
     }
     g.fillStyle = css(q.c);
-    g.fillRect(x0, y0, q.s, q.s);
+    g.fillRect(x0, y0, f, f);
+    if (f > 4) {
+      // liseré de lumière : le cube se lit comme un objet, pas comme un aplat
+      g.fillStyle = css(mixRgb(q.c, WHITE, 0.22));
+      g.fillRect(x0, y0, f, Math.max(1, f * 0.12));
+    }
   }
 }
 
