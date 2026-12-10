@@ -9,6 +9,7 @@ import NoShakeUndo from "./components/NoShakeUndo";
 import SwRegister from "./components/SwRegister";
 import SmoothScroll from "./components/SmoothScroll";
 import Splash from "./components/Splash";
+import PaletteIcon from "./components/PaletteIcon";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Splash />
+        <PaletteIcon />
         <main className="shell">{children}</main>
         <Nav />
         <SwRegister />

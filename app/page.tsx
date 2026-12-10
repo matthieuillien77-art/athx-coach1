@@ -13,6 +13,7 @@ import { useData } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
 import { IconCheck } from "./components/Icons";
 import Season from "./components/Season";
+import SeasonHero from "./components/SeasonHero";
 import { acceptLink, autoLinkStrava, dismissLink, linkQuestions } from "@/lib/strava-link";
 import { kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
@@ -145,7 +146,8 @@ function WeekList({ data, today }: { data: Data; today: string }) {
   const [swapping, setSwapping] = useState(false);
   const [first, setFirst] = useState<string | null>(null);
   const [second, setSecond] = useState<string | null>(null);
-  const rows = Array.from({ length: 7 }, (_, i) => {
+  const rows = Array.from({ length: 7 }, (_, k) => {
+    const i = k + 1;
     const date = addDays(today, i);
     const d = toDate(date);
     const plan = sessionFor(data, date);
@@ -172,11 +174,13 @@ function WeekList({ data, today }: { data: Data; today: string }) {
   return (
     <section className="week2" aria-labelledby="week-title">
       <div className="week2-head">
-        <h2 id="week-title" className="display">Les sept prochains jours</h2>
+        <h2 id="week-title" className="display">Les 7 prochains jours</h2>
         <button type="button" className="week2-swap" aria-pressed={swapping} onClick={() => (swapping ? stop() : setSwapping(true))}>
           {swapping ? "Terminé" : "Intervertir"}
         </button>
       </div>
+
+      {!swapping && <WeekSummary rows={rows} />}
 
       {swapping && (
         <div className="swap2" aria-live="polite">
@@ -238,6 +242,29 @@ function WeekList({ data, today }: { data: Data; today: string }) {
         })}
       </ol>
     </section>
+  );
+}
+
+const KIND_NAME: Record<string, string> = { force: "Force", endurance: "Endurance", mixte: "Mixte", mobilite: "Mobilité", foot: "Foot", test: "Test", competition: "Compétition", repos: "Récup" };
+
+/** En tête des 7 prochains jours : nombre de séances, temps total, et la répartition par type. */
+function WeekSummary({ rows }: { rows: { plan: ReturnType<typeof sessionFor> }[] }) {
+  const work = rows.filter((r) => r.plan.durationMin > 0 && r.plan.kind !== "repos");
+  const tot = rows.reduce((a, r) => a + (r.plan.durationMin || 0), 0);
+  if (!tot) return null;
+  const by: Record<string, number> = {};
+  rows.forEach((r) => { if (r.plan.durationMin) by[r.plan.kind] = (by[r.plan.kind] ?? 0) + r.plan.durationMin; });
+  const kinds = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  const tests = rows.filter((r) => r.plan.kind === "test").length;
+  return (
+    <div className="week2-sum">
+      <div className="l">
+        <b>{work.length} {work.length > 1 ? "séances" : "séance"} · {Math.floor(tot / 60)} h {String(tot % 60).padStart(2, "0")}</b>
+        {tests > 0 && <span>dont {tests} {tests > 1 ? "tests" : "test"}</span>}
+      </div>
+      <div className="bar" aria-hidden>{kinds.map((k) => <i key={k} style={{ flex: by[k], background: kindColor(k as Parameters<typeof kindColor>[0]) }} />)}</div>
+      <div className="leg">{kinds.map((k) => <span key={k}><i style={{ background: kindColor(k as Parameters<typeof kindColor>[0]) }} />{KIND_NAME[k] ?? k} {by[k]} min</span>)}</div>
+    </div>
   );
 }
 
@@ -418,6 +445,7 @@ export default function TodayPage() {
     <div className="home home2">
       <TopBar />
       <ResumeLive />
+      {!guest && <SeasonHero data={data} today={today} />}
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -435,7 +463,7 @@ export default function TodayPage() {
       </div>
 
       <WeekList data={data} today={today} />
-      {guest ? <GuestSeason data={data} today={today} /> : <Season data={data} today={today} />}
+      {guest ? <GuestSeason data={data} today={today} /> : <Season data={data} today={today} hideCount />}
 
       {!guest && <div className="extras"><div className="strava-sync-row"><StravaSyncButton /></div></div>}
 
