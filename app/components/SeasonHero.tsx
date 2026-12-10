@@ -47,29 +47,35 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
     let col = themeColors();
     let n = days, cells: { x: number; y: number }[] = [], step = 6, W = 0, H = 0;
     let time = 0, held = false, hidden = false, raf = 0, pulse = 0, onScreen = true;
-    const tilt = { x: 0, tx: 0 };
+    // inclinaison : téléphone (gyroscope) ou souris ; x gauche-droite, y avant-arrière
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+    // chaque cube du chiffre a un petit ressort : on peut le pousser du doigt, il revient à sa place
+    let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0);
+    const finger = { on: false, x: 0, y: 0, px: 0, py: 0 };
 
     const layout = () => {
       const r = cv.getBoundingClientRect();
       W = r.width; H = r.height;
-      step = Math.max(5, Math.round(W / 58));
-      cells = glyphCells(`J-${n}`, FONT, H * 0.56, step, W * 0.86);
+      step = Math.max(6, Math.round(W / 34));
+      cells = glyphCells(`J-${n}`, FONT, H * 0.62, step, W * 0.88);
+      if (ox.length !== cells.length) { ox = new Float32Array(cells.length); oy = new Float32Array(cells.length); vx = new Float32Array(cells.length); vy = new Float32Array(cells.length); }
     };
     // les cubes tels qu'ils sont dessinés à l'instant `time`
     const cubes = (): Cube[] => {
       const out: Cube[] = [];
-      const dx = 0.3 * Math.sin(time * 0.4) + tilt.x, dy = -0.24;
-      if (!hidden) for (const c of cells) {
+      const dx = 0.22 * Math.sin(time * 0.4) + tilt.x * 0.7, dy = -0.22 + tilt.y * 0.5;
+      const shx = tilt.x * step * 1.6, shy = tilt.y * step * 1.2;
+      if (!hidden) cells.forEach((c, k) => {
         const nx = c.x / (W / 2), ny = c.y / (H / 2);
         const w = Math.sin(time * 1.8 - nx * 2.6 + ny * 1.4);
-        const s = step * 0.94 * (1 + 0.18 * Math.max(0, w)) * (1 + pulse * 0.25);
-        out.push({ x: W / 2 + c.x, y: H * 0.4 + c.y - w * step * 0.15, s, c: mixRgb(col.c1, col.c2, Math.min(1, Math.max(0, (nx + 1) / 2)) * 0.75), dx, dy });
-      }
-      const bs = Math.min(step * 0.95, (W * 0.9 / Math.max(1, weeks - 1)) * 0.78);
+        const s = step * (1 + 0.1 * Math.max(0, w)) * (1 + pulse * 0.25);
+        out.push({ x: W / 2 + c.x + shx + ox[k], y: H * 0.4 + c.y - w * step * 0.15 + shy + oy[k], s, c: mixRgb(col.c1, col.c2, Math.min(1, Math.max(0, (nx + 1) / 2)) * 0.75), dx, dy });
+      });
+      const bs = Math.min(step, (W * 0.9 / Math.max(1, weeks - 1)) * 0.95);
       for (let i = 0; i < weeks; i++) {
         const c = i === testWeek ? col.c2 : i === madridWeek ? col.c3 : i === cur ? col.text : i < cur ? col.c1 : col.track;
         const lift = i === cur && !reduce ? Math.abs(Math.sin(time * 2.4)) * bs * 0.5 : 0;
-        out.push({ x: W * barX(i), y: H * 0.86 - lift, s: bs, c, dx, dy });
+        out.push({ x: W * barX(i) + shx * 0.4, y: H * 0.86 - lift, s: bs, c, dx, dy });
       }
       return out;
     };
@@ -79,10 +85,32 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
       g.clearRect(0, 0, W, H);
       drawCubes(g, cubes());
     };
+    const physics = () => {
+      const R = step * 6, mvx = finger.x - finger.px, mvy = finger.y - finger.py;
+      finger.px = finger.x; finger.py = finger.y;
+      for (let k = 0; k < cells.length; k++) {
+        if (finger.on) {
+          const cx = W / 2 + cells[k].x + ox[k], cy = H * 0.4 + cells[k].y + oy[k];
+          const ddx = cx - finger.x, ddy = cy - finger.y, d = Math.hypot(ddx, ddy);
+          if (d < R) {
+            const f = 1 - d / R;
+            // le doigt entraîne les cubes proches et les écarte un peu
+            vx[k] += mvx * f * 0.35 + (ddx / (d || 1)) * f * 1.2;
+            vy[k] += mvy * f * 0.35 + (ddy / (d || 1)) * f * 1.2;
+          }
+        }
+        vx[k] = (vx[k] - ox[k] * 0.07) * 0.84; vy[k] = (vy[k] - oy[k] * 0.07) * 0.84;
+        ox[k] += vx[k]; oy[k] += vy[k];
+        const lim = step * 4;
+        ox[k] = Math.max(-lim, Math.min(lim, ox[k])); oy[k] = Math.max(-lim, Math.min(lim, oy[k]));
+      }
+    };
     const loop = () => {
       if (!held && !reduce) time += 1 / 60;
-      tilt.x += (tilt.tx - tilt.x) * 0.07;
+      tilt.x += (tilt.tx - tilt.x) * 0.08;
+      tilt.y += (tilt.ty - tilt.y) * 0.08;
       pulse *= 0.93;
+      if (!reduce) physics();
       if (onScreen) draw();
       raf = requestAnimationFrame(loop);
     };
@@ -97,7 +125,7 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
         hidden = was;
         return out;
       },
-      hold: () => { held = true; hidden = true; tilt.x = tilt.tx = 0; setCount(days + 50); },
+      hold: () => { held = true; hidden = true; tilt.x = tilt.tx = tilt.y = tilt.ty = 0; setCount(days + 50); },
       reveal: () => {
         hidden = false; held = false;
         if (reduce) { setCount(days); return; }
@@ -120,13 +148,55 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
     // couleurs : suivent la palette et le mode choisis dans Réglages
     const mo = new MutationObserver(() => { col = themeColors(); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-palette", "data-mode"] });
-    const move = (e: PointerEvent) => { const r = wrap.getBoundingClientRect(); tilt.tx = ((e.clientX - r.left) / r.width - 0.5) * 0.5; };
-    const leave = () => { tilt.tx = 0; };
-    wrap.addEventListener("pointermove", move);
+
+    // téléphone qu'on penche : le chiffre suit (gyroscope)
+    let gyro = false, beta0: number | null = null;
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+    const orient = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null) return;
+      gyro = true;
+      if (beta0 == null) beta0 = e.beta;
+      beta0 += (e.beta - beta0) * 0.004; // la position de repos suit lentement la façon dont on tient le téléphone
+      tilt.tx = clamp(e.gamma / 28) * 0.55;
+      tilt.ty = clamp((e.beta - beta0) / 28) * 0.45;
+    };
+    window.addEventListener("deviceorientation", orient);
+    // iPhone : l'accès au gyroscope se demande au premier toucher
+    type DOE = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
+    let asked = false;
+    const ask = () => {
+      if (asked) return;
+      asked = true;
+      const D = (window as unknown as { DeviceOrientationEvent?: DOE }).DeviceOrientationEvent;
+      if (D?.requestPermission) D.requestPermission().catch(() => {});
+    };
+    const local = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const down = (e: PointerEvent) => {
+      ask();
+      const p = local(e);
+      finger.on = true; finger.x = finger.px = p.x; finger.y = finger.py = p.y;
+    };
+    const move = (e: PointerEvent) => {
+      const p = local(e);
+      if (finger.on) { finger.x = p.x; finger.y = p.y; }
+      // sans gyroscope (ordinateur), la souris incline le chiffre
+      if (!gyro && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H) { tilt.tx = (p.x / W - 0.5) * 0.7; tilt.ty = (p.y / H - 0.45) * 0.5; }
+    };
+    const up = () => { finger.on = false; };
+    const leave = () => { finger.on = false; if (!gyro) { tilt.tx = 0; tilt.ty = 0; } };
+    cv.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
     wrap.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); mo.disconnect();
-      wrap.removeEventListener("pointermove", move); wrap.removeEventListener("pointerleave", leave);
+      window.removeEventListener("deviceorientation", orient);
+      cv.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      wrap.removeEventListener("pointerleave", leave);
       if (voxelBus.hero() === link) voxelBus.setHero(null);
     };
   }, [days, weeks, cur, testWeek, madridWeek]);

@@ -10,6 +10,9 @@ import { drawCubes, fitCanvas, glyphCells, mixRgb, themeColors, voxelBus, type C
  * qui prend le relais sans transition visible. Hors de l'accueil, l'ouverture s'efface simplement.
  * Une fois par lancement de l'app ; un tap passe directement.
  */
+/** L'ouverture est-elle à jouer pour ce chargement de l'app ? */
+let shown: boolean | null = null;
+
 export default function Splash() {
   const [gone, setGone] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -17,8 +20,11 @@ export default function Splash() {
   const skip = useRef<() => void>(() => {});
 
   useEffect(() => {
-    let seen = false;
-    try { seen = sessionStorage.getItem("sthenos-splash") === "1"; sessionStorage.setItem("sthenos-splash", "1"); } catch { /* ignore */ }
+    // décidé une seule fois par chargement (le mode développement de React lance l'effet deux fois)
+    if (shown === null) {
+      try { shown = sessionStorage.getItem("sthenos-splash") !== "1"; sessionStorage.setItem("sthenos-splash", "1"); } catch { shown = true; }
+    }
+    const seen = !shown;
     if (seen) { setGone(true); return; }
     const el = root.current, cv = cvRef.current;
     if (!el || !cv) return;
@@ -44,11 +50,17 @@ export default function Splash() {
       const col = themeColors();
       const vw = window.innerWidth, vh = window.innerHeight;
       // σ en cubes : centré un peu au-dessus du milieu, cases de ~1,7 % de l'écran
-      const step = Math.max(5, Math.round(Math.min(vw, vh) * 0.017));
-      const sigma = glyphCells("σ", (px) => `600 ${px}px "Noto Serif Display Variable", Georgia, serif`, Math.min(vh * 0.62, vw * 1.35), step, vw * 0.8);
-      const cx = vw / 2, cy = vh * 0.36;
+      const step = Math.max(5, Math.round(Math.min(vw, vh) * 0.018));
+      const sigma = glyphCells("σ", (px) => `600 ${px}px "Noto Serif Display Variable", Georgia, serif`, Math.min(vh * 0.5, vw * 1.1), step, Math.min(vw * 0.66, 340));
       let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
       sigma.forEach((p) => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
+      // σ et texte forment un seul bloc, centré dans l'écran (le σ ne déborde jamais sur le nom)
+      const textEl = el.querySelector<HTMLElement>(".splash-text");
+      const textH = textEl?.getBoundingClientRect().height ?? 160;
+      const gap = Math.max(28, step * 4);
+      const top = Math.max(24, (vh - (maxY - minY + step + gap + textH)) / 2);
+      const cx = vw / 2 - (minX + maxX) / 2, cy = top - minY + step / 2;
+      if (textEl) textEl.style.top = `${top + (maxY - minY) + step + gap}px`;
       // couleurs : dégradé de la couleur principale vers la deuxième, quelques touches de la troisième
       const sCol = sigma.map((p): RGB => {
         const u = 0.55 * (p.x - minX) / (maxX - minX || 1) + 0.45 * (maxY - p.y) / (maxY - minY || 1);
@@ -60,7 +72,7 @@ export default function Splash() {
       type P = { ax: number; ay: number; sx: number; sy: number; c: RGB; spin: number; r: number; t?: Cube };
       let parts: P[] = sigma.map((p, i) => {
         const a = Math.random() * Math.PI * 2, d = Math.max(vw, vh) * (0.6 + Math.random() * 0.5);
-        return { ax: cx + Math.cos(a) * d, ay: cy + Math.sin(a) * d, sx: cx + p.x, sy: cy + p.y, c: sCol[i], spin: Math.random() * Math.PI * 2, r: Math.random() };
+        return { ax: vw / 2 + Math.cos(a) * d, ay: vh / 2 + Math.sin(a) * d, sx: cx + p.x, sy: cy + p.y, c: sCol[i], spin: Math.random() * Math.PI * 2, r: Math.random() };
       });
       const st = { a: 0, b: 0 };
       const frame = () => {
@@ -71,10 +83,10 @@ export default function Splash() {
           for (const p of parts) {
             const a = st.a;
             let x = p.ax + (p.sx - p.ax) * a, y = p.ay + (p.sy - p.ay) * a;
-            let s = step * 0.92, c = p.c;
-            // en vol libre, le cube tourne ; posé dans le σ, il est de face
+            let s = step, c = p.c;
+            // en vol libre, le cube tourne ; posé dans le σ, on voit encore un peu son relief
             const free = 1 - a;
-            let dx = 0.3 * Math.cos(p.spin + a * 6) * free, dy = -0.3 * Math.abs(Math.sin(p.spin + a * 6)) * free;
+            let dx = 0.16 + 0.3 * Math.cos(p.spin + a * 6) * free, dy = -0.16 - 0.3 * Math.abs(Math.sin(p.spin + a * 6)) * free;
             const e = p.t ? Math.min(1, Math.max(0, st.b * 1.12 - p.r * 0.12)) : 0;
             if (p.t && e > 0) {
               x += (p.t.x - x) * e; y += (p.t.y - y) * e; s += (p.t.s - s) * e; c = mixRgb(c, p.t.c, e);
