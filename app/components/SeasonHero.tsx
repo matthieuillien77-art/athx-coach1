@@ -15,8 +15,9 @@ const fmtDay = (iso: string) => {
 };
 const FONT = (px: number) => `700 ${px}px "Archivo Variable", "Inter Variable", system-ui, sans-serif`;
 
-// Réglages du prototype V1.11 : texte de 124 px découpé tous les 5 px, cubes de 0,036 espacés de ~0,038
-const GW = 420, GH = 140, GPX = 124, STEP = 5, K0 = 0.0076, CS = 0.036, TOP = 0.36, BAR = -0.34, LAB = -0.47, SUB = -0.8;
+// Réglages du prototype V1.11 (texte de 124 px découpé tous les 5 px, cubes espacés de ~0,038), mais des cubes plus fins
+// (0,026 au lieu de 0,036) : un joint bien visible entre chaque cube, même quand ils gonflent avec la vague
+const GW = 420, GH = 140, GPX = 124, STEP = 5, K0 = 0.0076, CS = 0.026, BREATH = 0.18, TOP = 0.36, BAR = -0.34, LAB = -0.47, SUB = -0.8;
 const MAX = 2000;
 
 /** Les cases pleines du texte, en px du canvas du prototype, centrées. */
@@ -129,7 +130,7 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
       root.rotation.x = tilt.x;
       for (let i = 0; i < im.count; i++) {
         const v = P[i], w = Math.sin(time * 1.8 - v.x * 2.6 + v.y * 1.4);
-        const s = CS * (1 + 0.28 * Math.max(0, w)) * rev * (1 + pulse * 0.35);
+        const s = CS * (1 + BREATH * Math.max(0, w)) * rev * (1 + pulse * 0.35);
         m4.makeScale(s, s, s).setPosition(v.x + ox[i], v.y + oy[i], w * 0.07);
         im.setMatrixAt(i, m4);
       }
@@ -195,7 +196,7 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
           const q = p.project(cam), c = cols[j] ?? color(col.c1);
           return {
             x: b.left + ((q.x + 1) / 2) * b.width, y: b.top + ((1 - q.y) / 2) * b.height,
-            s: (CS * (1 + 0.28 * Math.max(0, w)) * fovK) / -view.z, c: [c.r * 255, c.g * 255, c.b * 255],
+            s: (CS * (1 + BREATH * Math.max(0, w)) * fovK) / -view.z, c: [c.r * 255, c.g * 255, c.b * 255],
           };
         });
         return { pts, rot: { x: root.rotation.x, y: root.rotation.y } };
