@@ -8,14 +8,19 @@ import { buildSets, fmtRpe, loadsLabel, readiness, refMax, targetRpe, warmupLadd
 
 // ─────────────────────────────────────────────────────────────
 // Périodisation : compétition test (Bruxelles, Paris ou aucune) puis Madrid (objectif)
-// Semaine type : lundi foot (soir), mardi force bas, mercredi intervalles,
+// Semaine type : lundi moteur + haut du corps (foot jusqu'au 27/12), mardi force bas, mercredi intervalles,
 // jeudi force haut + zone 2, vendredi deadlift + metcon, samedi spécifique, dimanche récup.
+// Depuis le 28/12 : un peu plus de volume partout, et deux journées en double (mardi, jeudi).
 // ─────────────────────────────────────────────────────────────
 
 /** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
 import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, metconXSteps, pick, wodItem } from "./wods";
 
 export const PROGRAM_START = "2026-10-21";
+
+/** Plus de foot le lundi à partir de cette semaine (demande du 28/12) : le lundi devient une vraie séance. */
+export const NO_FOOT_FROM = "2026-12-28";
+const footDay = (date: string) => date < NO_FOOT_FROM;
 
 export type BlockType =
   | "tests"
@@ -303,6 +308,23 @@ type Ctx = {
 const kit = (ctx: Ctx) => ({ db: ctx.data.settings.dbKg, sb: ctx.data.settings.sandbagKg });
 /** Numéro de semaine depuis le début (rotation des WODs). */
 const weekNo = (ctx: Ctx) => Math.floor(diffDays("2026-10-19", ctx.date) / 7);
+/**
+ * Programme v2 (demande du 28/12) : un peu plus de volume sur chaque séance (séries de recul, un accessoire,
+ * cardio facile en plus), hors semaines allégées, tests et affûtage. Les séances passées ne changent pas.
+ */
+const V2_FROM = "2026-12-28";
+const more = (ctx: Ctx) => ctx.date >= V2_FROM && !ctx.deload && ["accumulation", "intensification", "specifique"].includes(ctx.block.type);
+/** Journée en double : séance courte et facile le matin (ou le midi), la séance principale le soir. */
+const doubled = (ctx: Ctx) => more(ctx) && !isMaxWeek(ctx);
+const DOUBLE_NOTE = "Journée en double : la partie du matin est facile, 6 h au moins avant celle du soir. Si tu ne peux en faire qu'une, garde celle du soir.";
+
+/** Séries de recul après le lift principal : du volume à charge modérée, peu coûteux en fatigue. */
+function backoff(ctx: Ctx, name: string, key: MaxKey, pct: number): PlanItem[] {
+  if (!more(ctx) || ctx.block.type === "specifique") return [];
+  const acc = ctx.block.type === "accumulation";
+  return [lift(ctx, `${name} · séries de recul`, key, Math.max(60, pct - (acc ? 10 : 12.5)), acc ? "2 × 8" : "2 × 5")];
+}
+
 /** Metcon X : version duo avant Paris, individuelle ensuite. */
 function metconX(ctx: Ctx, extra: Partial<PlanItem> = {}): PlanItem {
   const s = ctx.data.settings;
@@ -767,17 +789,24 @@ function lowerBody(ctx: Ctx): PlanSession {
   const ff = lastFootLoad(ctx.data, ctx.date);
   const sb = ctx.data.settings.sandbagKg;
   const sbScheme = ctx.deload ? "2 × 12" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
+  const dbl = doubled(ctx);
   return {
-    date: ctx.date, kind: "force", title: "Force bas du corps", durationMin: 70,
-    focus: ff && ff.ratio >= 1.3
+    date: ctx.date, kind: "force", title: dbl ? "Footing + force bas du corps" : "Force bas du corps", durationMin: 70 + (more(ctx) ? 10 : 0) + (dbl ? 30 : 0),
+    focus: (dbl ? `${DOUBLE_NOTE} ` : "") + (ff && ff.ratio >= 1.3
       ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : prends l'option allégée si les jambes sont lourdes, et échauffe les ischios plus longtemps.`
-      : `Squat ${p.scheme} cette semaine. Choisis ton option du jour : les charges se calent série par série.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}).` : ""}`,
+      : `Squat ${p.scheme} cette semaine. Choisis ton option du jour : les charges se calent série par série.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}).` : ""}`),
     sections: [
-      { title: "Force", items: [
+      ...(dbl ? [{ title: "Matin · footing (30 min)", items: [{
+        name: "Footing zone 2",
+        detail: `30 min (${hrZonesBpm(ctx.data).z2.join("–")} bpm)${pace(ctx, "easy")}, conversationnel, sur du plat`,
+      }] }] : []),
+      { title: dbl ? "Soir · force" : "Force", items: [
         warmup(ctx, "Back squat", "squat", p.pct),
         lift(ctx, "Back squat", "squat", p.pct, p.scheme),
+        ...backoff(ctx, "Back squat", "squat", p.pct),
         ...bonus(ctx, "squat", "Back squat"),
         lowerSecondary(ctx),
+        ...(more(ctx) ? [{ name: "Leg curl ou Nordic curl", detail: "3 × 8 · descente lente, 3 s · repos 90 s" }] : []),
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
@@ -804,20 +833,21 @@ function intervals(ctx: Ctx): PlanSession {
     main = { name: "Seuil course", detail: `${reps} × 1 km allure seuil${pace(ctx, "seuil")}, récup 90 s trot` };
   } else if (ctx.block.type === "intensification") {
     main = w % 2 === 1
-      ? { name: "VO2max course", detail: `${Math.min(4 + w, 8)} × 3 min allure 3 km${pace(ctx, "vo2")}, récup 2 min` }
+      ? { name: "VO2max course", detail: `${Math.min(4 + w + (more(ctx) ? 1 : 0), 8)} × 3 min allure 3 km${pace(ctx, "vo2")}, récup 2 min` }
       : { name: "Seuil long", detail: `3 × 2 km allure seuil${pace(ctx, "seuil")}, récup 2 min` };
   } else {
     main = { name: "Allure compétition", detail: `3 × 1 km allure 3 km cible${pace(ctx, "p3k")}, récup 2 min` };
   }
   return {
-    date: ctx.date, kind: "endurance", title: "Endurance intervalles", durationMin: 60,
-    focus: "La qualité de course. Puis le ski sous fatigue.",
+    date: ctx.date, kind: "endurance", title: "Endurance intervalles", durationMin: 60 + (more(ctx) ? 15 : 0),
+    focus: more(ctx) ? "La qualité de course, puis le ski sous fatigue, puis 10 min de footing très lent pour ajouter du volume facile." : "La qualité de course. Puis le ski sous fatigue.",
     sections: [
       { title: "Échauffement", items: [{ name: "Footing + gammes", detail: `15 min${pace(ctx, "easy")}` }] },
       { title: "Bloc principal", items: [main] },
       { title: "Finisher", items: [
         { name: "SkiErg", detail: ctx.block.type === "accumulation" ? "8 min technique, allure régulière" : "4 × 2 min allure compétition, récup 1 min" },
       ]},
+      ...(more(ctx) ? [{ title: "Retour au calme", items: [{ name: "Footing très lent", detail: `10 min${pace(ctx, "easy")}` }] }] : []),
     ],
   };
 }
@@ -856,11 +886,16 @@ function upperBody(ctx: Ctx): PlanSession {
   const main = split ? "Split jerk" : "Push jerk";
   const second = split ? "Push jerk" : "Split jerk";
   const benchScheme = ctx.deload ? "2 × 15" : acc ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
+  const dbl = doubled(ctx);
+  const z2 = { name: "Rameur, vélo ou course facile", detail: `${dbl ? 40 : 25} min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm), conversationnel` };
   return {
-    date: ctx.date, kind: "force", title: `${main} + force haut du corps`, durationMin: 95,
-    focus: `${main} en principal cette semaine${acc && !ctx.deload ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile.`,
+    date: ctx.date, kind: "force", title: `${main} + force haut du corps`, durationMin: 95 + (more(ctx) ? 10 : 0) + (dbl ? 15 : 0),
+    focus: dbl
+      ? `${DOUBLE_NOTE} Le matin, 40 min de zone 2 ; le soir, ${main.toLowerCase()} en principal${acc ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH.`
+      : `${main} en principal cette semaine${acc && !ctx.deload ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile.`,
     sections: [
-      { title: "Technique", items: [{ name: "Drills split jerk", detail: "8 min barre à vide : dip & drive, réception en fente (pied avant à plat, genou arrière souple), jerk balance" }] },
+      ...(dbl ? [{ title: "Matin · zone 2 (40 min)", items: [z2] }] : []),
+      { title: dbl ? "Soir · technique" : "Technique", items: [{ name: "Drills split jerk", detail: "8 min barre à vide : dip & drive, réception en fente (pied avant à plat, genou arrière souple), jerk balance" }] },
       { title: "Force", items: [
         warmup(ctx, main, "s2oh", acc ? p.pct : p.pct),
         lift(ctx, main, "s2oh", p.pct, acc ? "5 × 3" : p.scheme),
@@ -868,6 +903,7 @@ function upperBody(ctx: Ctx): PlanSession {
         ...bonus(ctx, "s2oh", main),
         pressOfWeek(ctx, p),
         pullOfWeek(ctx),
+        ...(more(ctx) ? [{ name: "DB bench + rowing haltère", detail: `3 × 12 de chaque en superset · ${db} kg · repos 90 s` }] : []),
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [
@@ -875,16 +911,48 @@ function upperBody(ctx: Ctx): PlanSession {
             { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
           ] }
         : { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
-      { title: "Cardio zone 2 (25 min)", items: [{
-        name: "Rameur, vélo ou course facile",
-        detail: `25 min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm), conversationnel`,
-      }] },
+      ...(dbl ? [] : [{ title: "Cardio zone 2 (25 min)", items: [z2] }]),
     ],
   };
 }
 
-function zone2(ctx: Ctx): PlanSession {
-  const minutes = ctx.deload ? 40 : ctx.block.type === "accumulation" ? [45, 50, 60, 70][Math.min(ctx.week - 1, 3)] : ctx.block.type === "intensification" ? 55 : 45;
+/**
+ * Lundi sans foot : du moteur sur ergo à allure tempo (ATHX Endurance, Metcon X), puis du volume haut du corps
+ * qui laisse les jambes fraîches pour le squat du mardi.
+ */
+function engineUpper(ctx: Ctx): PlanSession {
+  if (ctx.deload || isMaxWeek(ctx)) {
+    return { ...zone2(ctx, isMaxWeek(ctx) ? 30 : undefined), title: isMaxWeek(ctx) ? "Zone 2 courte + mobilité" : "Zone 2 + mobilité",
+      focus: isMaxWeek(ctx) ? "Semaine des maxima, squat demain : on fait circuler, rien de plus." : "Semaine allégée : cardio facile et mobilité, rien de dur." };
+  }
+  const db = ctx.data.settings.dbKg;
+  const z3 = hrZonesBpm(ctx.data).z3.join("–");
+  const ergo: PlanItem = weekNo(ctx) % 2 === 0
+    ? { name: "SkiErg tempo", detail: `5 × 4 min allure tempo (${z3} bpm), récup 1 min` }
+    : { name: "Rameur tempo", detail: `3 × 2000 m allure tempo (${z3} bpm), récup 2 min` };
+  return {
+    date: ctx.date, kind: "mixte", title: "Moteur + haut du corps", durationMin: 75,
+    focus: "Le lundi sans foot : du cardio à allure tempo sur ergo, puis du volume haut du corps. Les jambes restent fraîches pour le squat de demain.",
+    sections: [
+      { title: "Échauffement (10 min)", items: [
+        { name: "Rameur facile", detail: "5 min" },
+        { name: "Épaules : dislocations, rotations, thoracique", detail: "5 min" },
+      ] },
+      { title: "Moteur", items: [ergo] },
+      { title: "Haut du corps (volume)", items: [
+        { name: "DB bench", detail: `4 × 12 · ${db} kg · repos 90 s` },
+        { name: "Tractions strictes", detail: "4 × max − 2 · repos 90 s" },
+        { name: "Rowing haltère", detail: `4 × 12/côté · ${db} kg · repos 60 s` },
+        { name: "Farmer carry", detail: "3 × 40 m · haltères lourds · repos 60 s" },
+      ] },
+      { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
+    ],
+  };
+}
+
+function zone2(ctx: Ctx, fixed?: number): PlanSession {
+  const minutes = fixed ?? ((ctx.deload ? 40 : ctx.block.type === "accumulation" ? [45, 50, 60, 70][Math.min(ctx.week - 1, 3)] : ctx.block.type === "intensification" ? 55 : 45)
+    + (ctx.date >= V2_FROM && !ctx.deload && ctx.block.type !== "affutage" ? 10 : 0));
   return {
     date: ctx.date, kind: "endurance", title: "Zone 2 + mobilité", durationMin: minutes + 25,
     focus: "Conversationnel. C'est ce qui construit le moteur.",
@@ -925,14 +993,16 @@ function posterior(ctx: Ctx): PlanSession {
   const bench = !ctx.deload && n % 3 === 2 ? pick(BENCHMARKS, Math.floor(n / 3)) : null;
   const metcon = wodItem(bench ?? pick(METCONS_X, n), kit(ctx));
   return {
-    date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70,
+    date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70 + (more(ctx) ? 10 : 0),
     focus: `Deadlift ${ctx.block.type === "specifique" ? "format compétition" : p.scheme} puis metcon à allure compétition.`,
     sections: [
       { title: "Force", items: [
         warmup(ctx, "Deadlift", "deadlift", ctx.block.type === "specifique" ? 85 : p.pct),
         deadlift,
+        ...backoff(ctx, "Deadlift", "deadlift", p.pct),
         ...bonus(ctx, "deadlift", "Deadlift"),
         posteriorAccessory(ctx),
+        ...(more(ctx) ? [{ name: "Farmer carry", detail: "4 × 40 m · haltères lourds, épaules basses · repos 60 s" }] : []),
       ]},
       { title: bench ? "Benchmark" : "Metcon", items: [ctx.deload ? { name: "Metcon léger", detail: "EMOM 10 min à 60 %", steps: [
         { name: "DB ground to overhead", detail: `8 · ${ctx.data.settings.dbKg} kg`, cue: "minutes impaires" },
@@ -942,7 +1012,19 @@ function posterior(ctx: Ctx): PlanSession {
   };
 }
 
+/** Samedi : la séance spécifique, puis 20 min de zone 2 pour le volume facile (programme v2). */
 function specific(ctx: Ctx): PlanSession {
+  const s = specificBase(ctx);
+  if (!more(ctx)) return s;
+  return {
+    ...s, durationMin: s.durationMin + 20,
+    sections: [...s.sections, { title: "Retour au calme · zone 2 (20 min)", items: [
+      { name: "Rameur ou vélo facile", detail: `20 min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm)` },
+    ] }],
+  };
+}
+
+function specificBase(ctx: Ctx): PlanSession {
   const t = ctx.block.type;
   const base = { date: ctx.date, durationMin: 75 };
   if (ctx.deload) {
@@ -1001,7 +1083,7 @@ function taper(ctx: Ctx): PlanSession {
   // jours restants avant la compétition du bloc (samedi pour Bruxelles et Madrid, dimanche pour Paris)
   const k = ctx.block.comp ? diffDays(ctx.date, ctx.block.comp) : 99;
   if (k < 0) return REST(ctx);
-  if (ctx.wd === 1 && k >= 4) {
+  if (ctx.wd === 1 && k >= 4 && footDay(ctx.date)) {
     return { ...foot(ctx), title: "Foot tranquille (ou repos)",
       focus: "Semaine de compétition : joue détendu, sans sprint ni duel à fond. Le moindre pépin coûte plus cher que le match." };
   }
@@ -1024,7 +1106,7 @@ function taper(ctx: Ctx): PlanSession {
 }
 
 function recovery(ctx: Ctx): PlanSession {
-  if (ctx.wd === 1) return { ...foot(ctx), focus: "Semaine de récup : joue pour le plaisir, sans te mettre dans le rouge." };
+  if (ctx.wd === 1 && footDay(ctx.date)) return { ...foot(ctx), focus: "Semaine de récup : joue pour le plaisir, sans te mettre dans le rouge." };
   if (ctx.wd === 7 || ctx.wd === 4) return REST(ctx);
   return {
     date: ctx.date, kind: "endurance", title: "Actif léger", durationMin: 45,
@@ -1318,7 +1400,7 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
   }
   const wd = weekday(date);
   if (!block || date < PROGRAM_START) {
-    if (wd === 1 && date >= "2026-10-19") {
+    if (wd === 1 && date >= "2026-10-19" && footDay(date)) {
       const fb = block ?? BLOCKS[0];
       return { ...foot({ data, block: fb, week: 1, deload: false, wd, date }), block: fb, week: 1 };
     }
@@ -1341,7 +1423,7 @@ export function plannedSessionFor(data: AppData, date: string): PlanSession {
   else if (block.type === "recuperation") s = recovery(ctx);
   else {
     const byDay: Record<number, (c: Ctx) => PlanSession> = {
-      1: foot, 2: lowerBody, 3: intervals, 4: upperBody, 5: posterior, 6: specific, 7: REST,
+      1: (c) => (footDay(c.date) ? foot(c) : engineUpper(c)), 2: lowerBody, 3: intervals, 4: upperBody, 5: posterior, 6: specific, 7: REST,
     };
     if (isMaxWeek(ctx) && wd === 2) s = maxTestSession(ctx, "squat", "Fin du bloc lourd : on mesure ce qu'il a donné. Si le foot d'hier a été intense, décale à mercredi.");
     else if (isMaxWeek(ctx) && wd === 4) s = maxTestSession(ctx, "s2oh", "Deux jours après le squat.");

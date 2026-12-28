@@ -112,7 +112,7 @@ function SkipPanel({ data, date, today, onClose }: { data: AppData; date: string
 
       {(canTomorrow || swaps.length > 0) && <div className="eyebrow dayopts-h">La reporter</div>}
       {canTomorrow && (
-        <Option on={pick === "demain"} onClick={() => toggle("demain")} title="À demain" sub="La suite de la semaine glisse d'un jour, le foot ne bouge pas">
+        <Option on={pick === "demain"} onClick={() => toggle("demain")} title="À demain" sub="La suite de la semaine glisse d'un jour, les compétitions ne bougent pas">
           <Postpone data={data} date={date} today={today} startOpen onCancel={() => setPick(null)} />
         </Option>
       )}
