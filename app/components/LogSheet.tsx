@@ -55,6 +55,8 @@ export default function LogSheet({ date, plan, existing, onClose }: Props) {
       notes: notes.trim() || undefined,
       items: items.filter((i) => i.name.trim()),
       strava: existing?.strava,
+      stravaId: existing?.stravaId,
+      part: existing?.part ?? plan?.part,
     };
     update((d) => ({
       ...d,

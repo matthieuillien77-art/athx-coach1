@@ -6,6 +6,7 @@ import { loadLive, type Live } from "@/lib/live";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { addDays, formatShort, toDate } from "@/lib/dates";
 import { blockWeeks, sessionFor } from "@/lib/program";
+import { dayDone, nextPart, partLog, partSession } from "@/lib/parts";
 import { swapBlocked, swapDays, swapWarning, unswap } from "@/lib/day-options";
 import { workOf } from "@/lib/timing";
 import { useData } from "@/lib/store";
@@ -88,14 +89,18 @@ function oneLine(plan: ReturnType<typeof sessionFor>, n = 3): string {
 /** La séance du jour en une carte : on la touche, on arrive dans Séance (c'est là qu'on la lance). */
 function TodayCard({ data, today }: { data: Data; today: string }) {
   const plan = sessionFor(data, today);
-  const logged = data.sessions.find((s) => s.date === today && s.source !== "strava");
-  const sub = oneLine(plan);
+  const done = dayDone(data, today, plan);
+  const logged = done ? data.sessions.find((s) => s.date === today && s.source !== "strava") : undefined;
+  // journée en double : on dit laquelle des deux séances reste à faire
+  const next = plan.parts?.length && !done ? nextPart(data, today, plan) : undefined;
+  const half = next && partLog(data, today, plan, plan.parts![0].id) ? `Matin faite · reste ${partSession(plan, next).title.toLowerCase()} ce soir` : undefined;
+  const sub = half ?? oneLine(plan);
   return (
     <Link href="/seance" className={`card v-today press${logged ? " done" : ""}`}>
       <span>
         <span className="v-k"><i style={{ background: kindColor(plan.kind) }} />Aujourd&apos;hui · {KIND_LABEL[plan.kind]}{plan.durationMin > 0 ? ` · ${plan.durationMin} min` : ""}</span>
         <b>{plan.title}</b>
-        {logged ? <small className="ok">Faite · {logged.title}</small> : sub && <small>{sub}</small>}
+        {logged ? <small className="ok">{plan.parts?.length ? "Matin et soir faits" : `Faite · ${logged.title}`}</small> : sub && <small>{sub}</small>}
       </span>
       <span className="v-chev" aria-hidden />
     </Link>
@@ -123,7 +128,7 @@ function WeekList({ data, today }: { data: Data; today: string }) {
     const date = addDays(today, i);
     const d = toDate(date);
     const plan = sessionFor(data, date);
-    const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
+    const logged = dayDone(data, date, plan);
     const blocked = swapBlocked(data, date, today);
     return { date, i, plan, logged, d, blocked };
   });
@@ -314,14 +319,14 @@ function ResumeLive() {
     let cold = false;
     try { cold = sessionStorage.getItem("sthenos-booted") !== "1"; sessionStorage.setItem("sthenos-booted", "1"); } catch { /* ignore */ }
     // l'iPhone a relancé l'app pendant une séance récente : retour direct à l'exercice en cours
-    if (cold && Date.now() - l.at < 30 * 60_000) router.replace(`/seance?date=${l.date}&focus=1`);
+    if (cold && Date.now() - l.at < 30 * 60_000) router.replace(`/seance?date=${l.date}${l.part ? `&part=${l.part}` : ""}&focus=1`);
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [router]);
   if (!live) return null;
   const rest = live.restEnd ? Math.ceil((live.restEnd - now) / 1000) : 0;
   return (
-    <Link href={`/seance?date=${live.date}&focus=1`} className="resume-live">
+    <Link href={`/seance?date=${live.date}${live.part ? `&part=${live.part}` : ""}&focus=1`} className="resume-live">
       <span className="resume-dot" aria-hidden />
       <span style={{ flex: 1, minWidth: 0 }}>
         <b>Séance en cours</b>

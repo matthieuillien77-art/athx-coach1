@@ -19,6 +19,7 @@ export default function StravaQuestions({ data, today }: { data: Data; today: st
         const d = toDate(a.date);
         const km = st.distanceM / 1000;
         const target = logged?.title ?? plan.title;
+        const when = plan.part === "matin" ? " du matin" : plan.part === "soir" ? " du soir" : "";
         return (
           <div key={st.id} className="card strava-ask" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
             <div className="eyebrow"><span className="strava-dot" style={{ display: "inline-block", marginRight: 8 }} />Nouvelle activité Strava</div>
@@ -26,10 +27,10 @@ export default function StravaQuestions({ data, today }: { data: Data; today: st
               <b>{a.title}</b> · {a.date === today ? "aujourd'hui" : `${WD[d.getUTCDay()]} ${d.getUTCDate()}`}{st.time ? ` à ${st.time.replace(":", "h")}` : ""}
               {km > 0.1 ? ` · ${km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km` : ""} · {Math.round(st.movingTimeS / 60)} min
             </p>
-            <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>C&apos;est ta séance « {target} » ?</p>
+            <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>C&apos;est ta séance{when} « {target} » ?</p>
             <div className="grid2" style={{ marginTop: 10 }}>
               <button className="btn small ghost" onClick={() => dismissLink(st.id)}>Non, à part</button>
-              <button className="btn small primary" onClick={() => acceptLink(st.id)}>Oui, associer</button>
+              <button className="btn small primary" onClick={() => acceptLink(st.id, plan.part)}>Oui, associer</button>
             </div>
           </div>
         );

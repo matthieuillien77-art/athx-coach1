@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, mondayOf, toDate } from "@/lib/dates";
 import { BLOCKS, blockFor, blockWeeks, PROGRAM_START, sessionFor, testComp, type Block, type BlockType, type PlanSession } from "@/lib/program";
+import { dayDone } from "@/lib/parts";
 import { useData } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
@@ -44,7 +45,9 @@ export default function ProgrammePage() {
 
   if (!today) return <TopBar />;
   const guest = !!data.settings.guest;
-  const loggedDates = new Set(data.sessions.filter((s) => s.source !== "strava").map((s) => s.date));
+  // journée en double : faite quand les deux séances (matin, soir) le sont
+  const logDays = new Set(data.sessions.filter((s) => s.source !== "strava").map((s) => s.date));
+  const loggedDates = { has: (date: string) => logDays.has(date) && dayDone(data, date, sessionFor(data, date)) };
   // activités Strava en plus de la séance du jour (non rattachées)
   const linked = new Set(data.sessions.map((s) => s.stravaId).filter(Boolean));
   const extrasOf = (date: string) => data.sessions.filter((s) => s.date === date && s.source === "strava" && s.strava && !linked.has(s.strava.id));

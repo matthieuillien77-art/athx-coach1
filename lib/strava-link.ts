@@ -8,8 +8,11 @@
 //  - si rien n'est encore enregistré et que la séance prévue est de l'endurance (ou du repos actif)
 //    et que le sport colle, on valide la séance avec l'activité ;
 //  - sinon (séance de force, plusieurs activités, sport différent…), l'app te pose la question.
+// Journée en double : chaque activité va à la séance (matin ou soir) dont le sport colle ; si les deux collent,
+// l'heure de l'activité décide (avant 14 h : matin).
 
 import { addDays, diffDays } from "./dates";
+import { partLog, partSession } from "./parts";
 import { sessionFor, type PlanSession } from "./program";
 import { getData, uid, update } from "./store";
 import type { AppData, SessionKind, SessionLog } from "./types";
@@ -76,12 +79,29 @@ function logFromActivity(plan: PlanSession, a: SessionLog): SessionLog {
     durationMin: a.durationMin,
     notes: `Validée avec l'activité Strava « ${a.title} ».`,
     stravaId: a.strava!.id,
+    part: plan.part,
   };
+}
+
+/**
+ * Séance du jour à laquelle cette activité revient : la journée, ou la partie (matin / soir) dont le sport colle
+ * et qui n'a pas encore d'activité. `strict` : seulement si le sport colle (rattachement automatique).
+ */
+export function targetOf(d: AppData, a: SessionLog, strict = false): PlanSession | null {
+  const full = sessionFor(d, a.date);
+  if (!full.parts?.length) return full;
+  const free = full.parts.filter((p) => !partLog(d, a.date, full, p.id)?.stravaId);
+  const fit = free.filter((p) => fits(p.kind, a.strava!.sport));
+  const pool = fit.length ? fit : strict ? [] : free;
+  if (!pool.length) return null;
+  const pm = (a.strava?.time ?? "12:00") >= "14:00";
+  const p = pool.length === 1 ? pool[0] : pool.find((x) => (x.id === "soir") === pm) ?? pool[0];
+  return partSession(full, p.id);
 }
 
 /** Rattache une activité à la séance du jour (création de la séance si besoin). */
 function linkInto(d: AppData, a: SessionLog, plan: PlanSession): AppData {
-  const logged = d.sessions.find((s) => s.date === a.date && s.source !== "strava");
+  const logged = partLog(d, a.date, plan, plan.part);
   if (logged) {
     const next: SessionLog = { ...logged, stravaId: a.strava!.id, durationMin: logged.durationMin ?? a.durationMin };
     return { ...d, sessions: d.sessions.map((s) => (s.id === logged.id ? next : s)) };
@@ -110,14 +130,20 @@ export function autoLinkStrava(today = todayStr()): number {
     const byDay = new Map<string, SessionLog[]>();
     for (const a of recent(d, today)) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a]);
     for (const [date, acts] of byDay) {
-      const plan = sessionFor(next, date);
-      const ok = acts.filter((a) => fits(plan.kind, a.strava!.sport));
-      if (ok.length !== 1) continue; // plusieurs possibilités (ou aucune) : on demandera
-      const logged = next.sessions.find((s) => s.date === date && s.source !== "strava");
-      if (logged?.stravaId) continue;
-      if (logged || plan.kind === "endurance" || plan.kind === "repos" || plan.kind === "foot") {
-        next = linkInto(next, ok[0], plan);
-        n++;
+      const full = sessionFor(next, date);
+      // journée en double : chaque séance (matin, soir) cherche son activité
+      const targets = full.parts?.length ? full.parts.map((p) => partSession(full, p.id)) : [full];
+      for (const plan of targets) {
+        const used = new Set(next.sessions.map((s) => s.stravaId).filter(Boolean));
+        const ok = acts.filter((a) => !used.has(a.strava!.id) && fits(plan.kind, a.strava!.sport)
+          && (!full.parts?.length || targetOf(next, a, true)?.part === plan.part));
+        if (ok.length !== 1) continue; // plusieurs possibilités (ou aucune) : on demandera
+        const logged = partLog(next, date, full, plan.part);
+        if (logged?.stravaId) continue;
+        if (logged || plan.kind === "endurance" || plan.kind === "repos" || plan.kind === "foot") {
+          next = linkInto(next, ok[0], plan);
+          n++;
+        }
       }
     }
     return n ? next : d;
@@ -127,19 +153,28 @@ export function autoLinkStrava(today = todayStr()): number {
 
 /** Activités pour lesquelles l'app doit te demander. */
 export function linkQuestions(d: AppData, today: string): LinkAsk[] {
-  return recent(d, today)
-    .filter((a) => sessionFor(d, a.date).kind !== "competition")
-    // séance déjà rattachée à une activité : les autres sont des activités en plus, comptées à part
-    .filter((a) => !d.sessions.some((s) => s.date === a.date && s.source !== "strava" && s.stravaId && s.stravaId !== a.strava!.id))
-    .sort((x, y) => (x.date === y.date ? (x.strava!.time ?? "").localeCompare(y.strava!.time ?? "") : y.date.localeCompare(x.date)))
-    .map((a) => ({ activity: a, plan: sessionFor(d, a.date), logged: d.sessions.find((s) => s.date === a.date && s.source !== "strava") }));
+  const asks: LinkAsk[] = [];
+  const sorted = recent(d, today)
+    .sort((x, y) => (x.date === y.date ? (x.strava!.time ?? "").localeCompare(y.strava!.time ?? "") : y.date.localeCompare(x.date)));
+  for (const a of sorted) {
+    // séance (ou partie) déjà rattachée à une activité : les autres sont des activités en plus, comptées à part
+    const plan = targetOf(d, a);
+    if (!plan || plan.kind === "competition") continue;
+    const logged = partLog(d, a.date, plan, plan.part);
+    if (logged?.stravaId && logged.stravaId !== a.strava!.id) continue;
+    asks.push({ activity: a, plan, logged });
+  }
+  return asks;
 }
 
-export function acceptLink(activityId: number) {
+/** Rattache l'activité à la séance proposée (la partie choisie, un jour en double). */
+export function acceptLink(activityId: number, part?: PlanSession["part"]) {
   update((d) => {
     const a = d.sessions.find((s) => s.strava?.id === activityId);
     if (!a) return d;
-    return linkInto(d, a, sessionFor(d, a.date));
+    const full = sessionFor(d, a.date);
+    const plan = part ? partSession(full, part) : targetOf(d, a) ?? full;
+    return linkInto(d, a, plan);
   });
 }
 

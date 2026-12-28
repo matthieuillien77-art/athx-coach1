@@ -51,6 +51,8 @@ export interface SessionLog {
   coach?: { score: number; verdict: string; resume: string };
   /** Activité Strava rattachée à cette séance du programme. */
   stravaId?: number;
+  /** Journée en double : séance du matin ou du soir. */
+  part?: "matin" | "soir";
   strava?: {
     id: number;
     sport: string;
