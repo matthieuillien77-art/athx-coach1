@@ -23,6 +23,8 @@ import type { CoachMode } from "@/lib/types";
 import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
 import { isFoot } from "@/lib/foot";
+import { isPart, itemKeys, nextPart, PART_LABEL, partLog, partSession } from "@/lib/parts";
+import type { PartId } from "@/lib/program";
 
 export default function SeancePage() {
   const data = useData();
@@ -37,6 +39,8 @@ export default function SeancePage() {
   const [coach, setCoach] = useState<CoachMode | null>(null);
   const [alt, setAlt] = useState(false);
   const [write, setWrite] = useState(false);
+  const partParam = useQueryParam("part");
+  const [partSel, setPartSel] = useState<PartId | null>(null);
 
   useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
   const coachParam = useQueryParam("coach");
@@ -45,15 +49,27 @@ export default function SeancePage() {
   useEffect(() => {
     if (!today) return;
     const d = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
-    if (loadLive(d)) setFocus(true);
+    const l = loadLive(d);
+    if (l) { if (l.part) setPartSel(l.part); setFocus(true); }
   }, [today, dateParam]);
 
   if (!today) return <TopBar />;
 
   const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
-  const plan = sessionFor(data, date);
+  const day = sessionFor(data, date);
+  // journée en double : deux séances (matin, soir) qui se lancent, se terminent et se relient à Strava à part
+  const part = day.parts?.length ? (partSel ?? (isPart(partParam) ? partParam : nextPart(data, date, day))) : undefined;
+  const plan = partSession(day, part);
   const checks = data.checks[date] ?? {};
-  const logged = data.sessions.find((s) => s.date === date && s.source !== "strava");
+  const logged = partLog(data, date, day, part);
+  const keys = itemKeys(plan);
+  // activité Strava déjà rattachée à l'autre séance du jour
+  const otherLinks = new Map<number, string>();
+  day.parts?.filter((p) => p.id !== part).forEach((p) => {
+    const id = partLog(data, date, day, p.id)?.stravaId;
+    if (id) otherLinks.set(id, `Séance du ${PART_LABEL[p.id].toLowerCase()}`);
+  });
+  const pickPart = (id: PartId) => { setPartSel(id); setShowDone(false); setAlt(false); setPrefill(undefined); };
   const strava = data.sessions.filter((s) => s.date === date && s.source === "strava")
     .sort((a, b) => (a.strava?.time ?? "").localeCompare(b.strava?.time ?? ""));
   const footGame = strava.filter(isFoot).sort((a, b) => b.strava!.movingTimeS - a.strava!.movingTimeS)[0];
@@ -76,6 +92,19 @@ export default function SeancePage() {
       <p className="v-sub">
         {formatLong(date)}{plan.block ? ` · ${plan.block.name}, semaine ${plan.week} sur ${blockWeeks(plan.block)}` : ""}{date === today ? "" : date < today ? " · passée" : " · à venir"}
       </p>
+
+      {day.parts?.length && part ? (
+        <div className="v-sgc" role="tablist" aria-label="Séances du jour">
+          {day.parts.map((p) => {
+            const done = !!partLog(data, date, day, p.id);
+            return (
+              <button key={p.id} role="tab" type="button" aria-selected={part === p.id} onClick={() => pickPart(p.id)}>
+                {PART_LABEL[p.id]}{done ? " · faite" : ` · ${p.durationMin} min`}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {coach && (
         <div className="card coach-inline">
@@ -129,11 +158,11 @@ export default function SeancePage() {
 
       {(!logged || showDone) && (
         <>
-          <div className="v-sec"><h2>Le plan</h2>{total > 0 && <span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span>}</div>
+          <div className="v-sec"><h2>{part ? `Le plan du ${PART_LABEL[part].toLowerCase()}` : "Le plan"}</h2>{total > 0 && <span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span>}</div>
           <div className="v-plan"><LiveSession session={plan} checks={checks} /></div>
           {training && !plan.skipped && !logged && (
-            <button className="btn primary block v-finish" onClick={() => setFinish(true)} disabled={!Object.values(checks).some((c) => c.done)}>
-              Terminer la séance
+            <button className="btn primary block v-finish" onClick={() => setFinish(true)} disabled={!Object.entries(checks).some(([k, c]) => c.done && keys.has(k))}>
+              {part ? `Terminer la séance du ${PART_LABEL[part].toLowerCase()}` : "Terminer la séance"}
             </button>
           )}
         </>
@@ -155,6 +184,7 @@ export default function SeancePage() {
           activities={strava}
           plan={plan}
           linkedId={logged?.stravaId}
+          otherLinks={part ? otherLinks : undefined}
           onUse={(p) => {
             // séance d'endurance : l'activité Strava suffit, on coche tout
             if (plan.kind === "endurance") {
@@ -175,6 +205,7 @@ export default function SeancePage() {
 
       {focus && (
         <FocusMode
+          key={part ?? "jour"}
           session={plan}
           checks={checks}
           onClose={() => { clearLive(); setFocus(false); }}

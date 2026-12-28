@@ -10,6 +10,7 @@ import { applyPerfs, LIFTS, type MaxChange } from "@/lib/progress";
 import { getData, uid, update } from "@/lib/store";
 import type { SessionLog } from "@/lib/types";
 import { dayPerfs, syncDay } from "@/lib/day-perfs";
+import { itemKeys, partLog } from "@/lib/parts";
 import { checkSummary, itemKey } from "./LiveSession";
 import type { StravaPrefill } from "./StravaDayCard";
 import { IconLaurel } from "./Icons";
@@ -31,7 +32,8 @@ export default function FinishSheet({ session, onClose, prefill }: {
   useEscape(onClose);
   const data = getData();
   const checks = data.checks[session.date] ?? {};
-  const existing = data.sessions.find((s) => s.date === session.date && s.source !== "strava");
+  // journée en double : la séance de cette partie seulement (matin ou soir)
+  const existing = partLog(data, session.date, session, session.part);
   const [rpe, setRpe] = useState<number | undefined>(existing?.rpe ?? prefill?.rpe);
   const [duration, setDuration] = useState(String(prefill?.durationMin ?? existing?.durationMin ?? session.durationMin ?? ""));
   const [notes, setNotes] = useState(existing?.notes ?? "");
@@ -47,7 +49,12 @@ export default function FinishSheet({ session, onClose, prefill }: {
     const today = todayISO();
     const before = theoreticalRMs(getData(), today);
     // perfs du jour (déjà enregistrées au fil des séries) : on les recalcule une dernière fois
-    const { perfs, exPerfs } = dayPerfs(getData(), session.date);
+    const day = dayPerfs(getData(), session.date);
+    // journée en double : seules les séries de cette séance comptent (l'autre a son propre bilan)
+    const keys = itemKeys(session);
+    const mine = (id: string) => !session.part || [...keys].some((k) => id.startsWith(`ck-${session.date}-${k}-`) || id.startsWith(`cx-${session.date}-${k}-`));
+    const perfs = day.perfs.filter((p) => mine(p.id));
+    const exPerfs = day.exPerfs.filter((p) => mine(p.id));
     const log: SessionLog = {
       id: existing?.id ?? uid(),
       date: session.date,
@@ -65,6 +72,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
       })),
       coach: existing?.coach,
       stravaId: prefill?.stravaId ?? existing?.stravaId,
+      part: session.part ?? existing?.part,
     };
     let result: MaxChange[] = [];
     update((d) => {

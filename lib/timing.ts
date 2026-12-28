@@ -148,16 +148,26 @@ function distanceLaps(item: PlanItem, d: string): Work | null {
 /** Circuit (gainage en tours, EMOM) : chaque mouvement est une étape, avec son nom annoncé. */
 function circuitSeq(item: PlanItem): Work | null {
   if (!item.circuit || !item.steps?.length) return null;
-  const { rounds, work, rest } = item.circuit;
-  const emom = /EMOM/i.test(item.detail);
+  const { rounds, work, rest, whole } = item.circuit;
+  const emom = /EMOM|E2MOM/i.test(item.detail);
   const total = rounds * item.steps.length;
   const segs: Seg[] = [];
+  // intervalles : tous les mouvements dans la même fenêtre, puis la récup
+  if (whole) {
+    const moves = item.steps.map((s) => s.name).join(", ");
+    for (let r = 0; r < rounds; r++) {
+      segs.push({ name: `Tour ${r + 1}/${rounds} · ${moves}`, sec: work, say: `Tour ${r + 1}` });
+      if (r < rounds - 1 && rest > 0) segs.push({ name: "Récup", sec: rest, rest: true });
+    }
+    return { mode: "sequence", segs };
+  }
+  const unit = work === 60 ? "Minute" : "Intervalle";
   let k = 0;
   for (let r = 0; r < rounds; r++) {
     item.steps.forEach((s, j) => {
       k++;
       segs.push({
-        name: emom ? `Minute ${k}/${total} · ${s.name} ${s.detail}` : `${s.name} · tour ${r + 1}/${rounds}`,
+        name: emom ? `${unit} ${k}/${total} · ${s.name} ${s.detail}` : `${s.name} · tour ${r + 1}/${rounds}`,
         sec: work, side: /côté/i.test(s.detail), say: s.name,
       });
       const last = r === rounds - 1 && j === item.steps!.length - 1;

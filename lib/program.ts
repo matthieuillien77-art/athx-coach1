@@ -14,7 +14,7 @@ import { buildSets, fmtRpe, loadsLabel, readiness, refMax, targetRpe, warmupLadd
 // ─────────────────────────────────────────────────────────────
 
 /** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
-import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, metconXSteps, pick, wodItem } from "./wods";
+import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, METCONS_X2, metconXSteps, pick, WODS_LOWER, WODS_UPPER, wodItem } from "./wods";
 
 export const PROGRAM_START = "2026-10-21";
 
@@ -178,7 +178,8 @@ export interface PlanItem {
   /** Étapes déduites du texte du détail (on n'affiche alors plus le texte brut). */
   fromDetail?: boolean;
   /** Circuit chronométré : les étapes s'enchaînent tour après tour (ex. gainage). */
-  circuit?: { rounds: number; work: number; rest: number };
+  /** whole : chaque tour enchaîne tous les mouvements dans la même fenêtre (intervalles « 4 × 3 min, repos 1 min ») */
+  circuit?: { rounds: number; work: number; rest: number; whole?: boolean };
   /** Prescription (% d'un max, séries × reps) : charges calculées série par série selon l'option du jour. */
   rx?: Rx;
   /** Charge et reps de chaque série (calculées). */
@@ -263,9 +264,23 @@ const STEPS: Record<string, { steps: PlanStep[]; circuit?: { rounds: number; wor
   ] },
 };
 
+export type PartId = "matin" | "soir";
+
+/** Une des deux séances d'une journée en double : elle se lance, se termine et se relie à Strava à part. */
+export interface SessionPart {
+  id: PartId;
+  title: string;
+  kind: SessionKind;
+  durationMin: number;
+  /** consigne propre à cette séance (sinon celle de la journée) */
+  focus?: string;
+}
+
 export interface PlanSection {
   title: string;
   items: PlanItem[];
+  /** journée en double : séance à laquelle appartient cette partie */
+  part?: PartId;
 }
 
 export interface PlanSession {
@@ -293,6 +308,10 @@ export interface PlanSession {
   suggest?: DayMode;
   /** nombre d'exercices dont les charges sont calculées */
   rxCount?: number;
+  /** journée en double : les deux séances (matin, soir) */
+  parts?: SessionPart[];
+  /** séance d'une partie seulement (voir lib/parts) */
+  part?: PartId;
 }
 
 type Ctx = {
@@ -314,11 +333,22 @@ const weekNo = (ctx: Ctx) => Math.floor(diffDays("2026-10-19", ctx.date) / 7);
  */
 const V2_FROM = "2026-12-28";
 const more = (ctx: Ctx) => ctx.date >= V2_FROM && !ctx.deload && ["accumulation", "intensification", "specifique"].includes(ctx.block.type);
+/** WODs v2 (variés chaque semaine) : à partir du 28/12, les séances passées gardent leur WOD. */
+const v2 = (ctx: Ctx) => ctx.date >= V2_FROM;
 /** Journée en double : séance courte et facile le matin (ou le midi), la séance principale le soir. */
 const doubled = (ctx: Ctx) => more(ctx) && !isMaxWeek(ctx);
 // La force (et la technique) passe le matin, le cardio facile le soir, 6 h après : le signal de la force n'est
 // pas gêné par celui de l'endurance juste avant (demande du 28/12). Deux journées en double par semaine, pas plus.
 const DOUBLE_NOTE = "Journée en double : la force le matin, le cardio facile le soir, 6 h au moins après. Si tu ne peux en faire qu'une, garde la force.";
+
+/** Journée en double : chaque partie titrée « Soir … » va à la séance du soir, le reste à celle du matin. */
+function splitDay(s: PlanSession, matin: Omit<SessionPart, "id">, soir: Omit<SessionPart, "id">): PlanSession {
+  return {
+    ...s,
+    sections: s.sections.map((sec) => ({ ...sec, part: /^soir\b/i.test(sec.title) ? "soir" as const : "matin" as const })),
+    parts: [{ id: "matin", ...matin }, { id: "soir", ...soir }],
+  };
+}
 
 /** Séries de recul après le lift principal : du volume à charge modérée, peu coûteux en fatigue. */
 function backoff(ctx: Ctx, name: string, key: MaxKey, pct: number): PlanItem[] {
@@ -792,7 +822,7 @@ function lowerBody(ctx: Ctx): PlanSession {
   const sb = ctx.data.settings.sandbagKg;
   const sbScheme = ctx.deload ? "2 × 12" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   const dbl = doubled(ctx);
-  return {
+  const s: PlanSession = {
     date: ctx.date, kind: "force", title: dbl ? "Force bas du corps + footing" : "Force bas du corps", durationMin: 70 + (more(ctx) ? 10 : 0) + (dbl ? 30 : 0),
     focus: (dbl ? `${DOUBLE_NOTE} ` : "") + (ff && ff.ratio >= 1.3
       ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : prends l'option allégée si les jambes sont lourdes, et échauffe les ischios plus longtemps.`
@@ -808,7 +838,7 @@ function lowerBody(ctx: Ctx): PlanSession {
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
-        : { title: "WOD", items: [wodItem(pick(FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
+        : { title: "WOD", items: [wodItem(pick(v2(ctx) ? WODS_LOWER : FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
       { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
       ...(dbl ? [{ title: "Soir · footing (30 min)", items: [{
         name: "Footing zone 2",
@@ -816,6 +846,7 @@ function lowerBody(ctx: Ctx): PlanSession {
       }] }] : []),
     ],
   };
+  return dbl ? splitDay(s, { title: "Force bas du corps", kind: "force", durationMin: s.durationMin - 30 }, { title: "Footing zone 2", kind: "endurance", durationMin: 30, focus: "Footing facile, au moins 6 h après la force du matin : une allure où tu peux parler." }) : s;
 }
 
 /** Allure cible entre parenthèses, si l'historique Strava ou un test 3 km permet de la calculer. */
@@ -890,7 +921,7 @@ function upperBody(ctx: Ctx): PlanSession {
   const benchScheme = ctx.deload ? "2 × 15" : acc ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   const dbl = doubled(ctx);
   const z2 = { name: "Rameur, vélo ou course facile", detail: `${dbl ? 40 : 25} min zone 2 (${hrZonesBpm(ctx.data).z2.join("–")} bpm), conversationnel` };
-  return {
+  const s: PlanSession = {
     date: ctx.date, kind: "force", title: `${main} + force haut du corps`, durationMin: 95 + (more(ctx) ? 10 : 0) + (dbl ? 15 : 0),
     focus: dbl
       ? `${DOUBLE_NOTE} Le matin, ${main.toLowerCase()} en principal${acc ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Le soir, 40 min de zone 2.`
@@ -911,10 +942,11 @@ function upperBody(ctx: Ctx): PlanSession {
             { name: "DB bench", detail: `${benchScheme} · ${db} kg · repos 90 s` },
             { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
           ] }
-        : { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
+        : { title: "WOD", items: [wodItem(pick(v2(ctx) ? WODS_UPPER : FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
       dbl ? { title: "Soir · zone 2 (40 min)", items: [z2] } : { title: "Cardio zone 2 (25 min)", items: [z2] },
     ],
   };
+  return dbl ? splitDay(s, { title: `${main} + force haut du corps`, kind: "force", durationMin: s.durationMin - 40 }, { title: "Zone 2", kind: "endurance", durationMin: 40, focus: "Cardio facile, au moins 6 h après la séance du matin : une allure où tu peux parler." }) : s;
 }
 
 /**
@@ -992,7 +1024,7 @@ function posterior(ctx: Ctx): PlanSession {
   // une semaine sur trois : un benchmark CrossFit pour mesurer l'endurance musculaire
   const n = weekNo(ctx);
   const bench = !ctx.deload && n % 3 === 2 ? pick(BENCHMARKS, Math.floor(n / 3)) : null;
-  const metcon = wodItem(bench ?? pick(METCONS_X, n), kit(ctx));
+  const metcon = wodItem(bench ?? pick(v2(ctx) ? METCONS_X2 : METCONS_X, n), kit(ctx));
   return {
     date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70 + (more(ctx) ? 10 : 0),
     focus: `Deadlift ${ctx.block.type === "specifique" ? "format compétition" : p.scheme} puis metcon à allure compétition.`,
@@ -1297,6 +1329,7 @@ function skippedSession(s: PlanSession, reason: string): PlanSession {
   const sick = /malade|douleur|blessure/i.test(reason);
   return {
     ...s,
+    parts: undefined,
     title: "Séance sautée",
     kind: "repos",
     durationMin: 0,

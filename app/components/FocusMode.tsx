@@ -44,12 +44,12 @@ export default function FocusMode({
   );
   const firstTodo = Math.max(0, flat.findIndex((f) => !checks[f.key]?.done));
   // reprise après avoir quitté l'app : même exercice, même série, repos qui a continué de tourner
-  const [saved] = useState(() => loadLive(session.date));
+  const [saved] = useState(() => loadLive(session.date, session.part ?? null));
   const [idx, setIdx] = useState(saved ? Math.min(saved.idx, flat.length - 1) : firstTodo);
   const [setsDone, setSetsDone] = useState<Record<string, number>>(saved?.setsDone ?? {});
   const [restEnd, setRestEnd] = useState<number | null>(saved?.restEnd && saved.restEnd > Date.now() - 60_000 ? saved.restEnd : null);
   const [restLen, setRestLen] = useState(saved?.restLen ?? 0);
-  useEffect(() => { saveLive({ date: session.date, idx, restEnd, restLen, setsDone }); }, [session.date, idx, restEnd, restLen, setsDone]);
+  useEffect(() => { saveLive({ date: session.date, part: session.part, idx, restEnd, restLen, setsDone }); }, [session.date, session.part, idx, restEnd, restLen, setsDone]);
   const [now, setNow] = useState(() => Date.now());
   const [form, setForm] = useState(false);
   /** fin d'exercice : on demande le RPE (valeur de l'exo en attente) */

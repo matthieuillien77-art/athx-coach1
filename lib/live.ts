@@ -8,6 +8,8 @@ const MAX_AGE = 4 * 3600_000; // au-delà, la séance est considérée abandonn�
 
 export interface Live {
   date: string;
+  /** journée en double : séance du matin ou du soir */
+  part?: "matin" | "soir";
   idx: number;
   restEnd: number | null;
   restLen: number;
@@ -15,11 +17,13 @@ export interface Live {
   at: number; // dernière action
 }
 
-export function loadLive(date?: string): Live | null {
+/** Séance en cours (de ce jour, et de cette partie si `part` est donné ; null = journée simple). */
+export function loadLive(date?: string, part?: string | null): Live | null {
   try {
     const l = JSON.parse(localStorage.getItem(KEY) ?? "null") as Live | null;
     if (!l || Date.now() - l.at > MAX_AGE) return null;
     if (date && l.date !== date) return null;
+    if (part !== undefined && (l.part ?? null) !== part) return null;
     return l;
   } catch { return null; }
 }

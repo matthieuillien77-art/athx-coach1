@@ -12,7 +12,7 @@ export interface Wod {
   format: string;
   steps: (k: Kit) => PlanStep[];
   /** EMOM / Tabata : les mouvements s'enchaînent minute par minute (ou intervalle par intervalle) */
-  circuit?: { rounds: number; work: number; rest: number };
+  circuit?: { rounds: number; work: number; rest: number; whole?: boolean };
   stimulus: string;
   testId?: string;
 }
@@ -175,6 +175,218 @@ export const BENCHMARKS: Wod[] = [
       { name: "DB bench press", detail: `15 · ${kg(k.db)}` },
       { name: "Sandbag squats", detail: `15 · ${kg(k.sb)}` },
       { name: "Burpees over bench", detail: "15" },
+    ] },
+];
+
+// ── WODs v2 (demande du 28/12 : « j'en ai marre de faire la même chose ») ──────────────
+// La force et la technique ne bougent pas ; les WODs de fin de séance changent chaque semaine :
+// formats (AMRAP, EMOM, E2MOM, intervalles, Tabata, échelle, chipper, pour le temps), durées de 6 à 18 min,
+// et mouvements proches de ceux de l'ATHX (ergos, haltères, sandbag, burpees, course).
+// Ordre pensé pour que deux semaines de suite n'aient ni le même format ni la même durée.
+
+/** Mardi, après la force bas du corps : le moteur d'abord, les jambes en appoint. */
+export const WODS_LOWER: Wod[] = [
+  { id: "l2-1", name: "WOD · rameur et thrusters", format: "5 tours pour le temps, cap 12 min",
+    stimulus: "Thrusters en une série si possible, rameur à allure 2 km.",
+    steps: (k) => [
+      { name: "Rameur", detail: "15 cal" },
+      { name: "DB thrusters", detail: `12 · 2 × ${kg(k.db / 2)}` },
+    ] },
+  { id: "l2-2", name: "WOD · intervalles 4 × 3 min", format: "4 × 3 min, repos 1 min", circuit: { rounds: 4, work: 180, rest: 60, whole: true },
+    stimulus: "AMRAP dans chaque fenêtre de 3 min. Score : tours complets. Même score à chaque intervalle.",
+    steps: (k) => [
+      { name: "Vélo (ou rameur)", detail: "10 cal" },
+      { name: "Sandbag squats", detail: `10 · ${kg(k.sb)}` },
+      { name: "Burpees", detail: "5" },
+    ] },
+  { id: "l2-3", name: "WOD · AMRAP 15 course", format: "AMRAP 15 min",
+    stimulus: "Allure footing rapide sur la course : c'est une séance de fond, pas un sprint.",
+    steps: (k) => [
+      { name: "Course", detail: "200 m" },
+      { name: "DB swings", detail: `12 · ${kg(k.db)}` },
+      { name: "Goblet squats", detail: `10 · ${kg(k.db)}` },
+    ] },
+  { id: "l2-4", name: "WOD · Tabata ski et squats", format: "Tabata 8 min, 16 × 20 s / 10 s", circuit: { rounds: 8, work: 20, rest: 10 },
+    stimulus: "Les intervalles alternent SkiErg et air squats. Note le plus petit score de chaque.",
+    steps: () => [
+      { name: "SkiErg", detail: "max cal en 20 s" },
+      { name: "Air squats", detail: "max en 20 s" },
+    ] },
+  { id: "l2-5", name: "WOD · E2MOM 16", format: "E2MOM 16 min, toutes les 2 min", circuit: { rounds: 4, work: 120, rest: 0 },
+    stimulus: "Toutes les 2 min, A puis B en alternance. Garde 30 s de repos à chaque fois.",
+    steps: (k) => [
+      { name: "A · Rameur 250 m + step-ups box", detail: "250 m + 10 (5/jambe)" },
+      { name: "B · DB snatch alternés + sandbag carry", detail: `12 · ${kg(k.db)} + 30 m · ${kg(k.sb)}` },
+    ] },
+  { id: "l2-6", name: "WOD · échelle fentes et burpees", format: "pour le temps, cap 10 min",
+    stimulus: "Échelle 2-4-6-8-10-12 : 2 fentes + 2 burpees, puis 4 + 4… Descends l'échelle sans pause.",
+    steps: (k) => [
+      { name: "Fentes marchées sandbag", detail: `2-4-6-8-10-12 · ${kg(k.sb)}` },
+      { name: "Burpees box jump over", detail: "2-4-6-8-10-12" },
+    ] },
+  { id: "l2-7", name: "WOD · sprint 6 min", format: "AMRAP 6 min",
+    stimulus: "Court et dur : vise 6 tours et plus.",
+    steps: (k) => [
+      { name: "DB devil press", detail: `5 · 2 × ${kg(k.db / 2)}` },
+      { name: "SkiErg", detail: "10 cal" },
+    ] },
+  { id: "l2-8", name: "WOD · course et sandbag", format: "3 tours pour le temps, cap 15 min",
+    stimulus: "Course sous fatigue des jambes, comme les transitions de l'ATHX.",
+    steps: (k) => [
+      { name: "Course", detail: "400 m" },
+      { name: "Sandbag squats", detail: `15 · ${kg(k.sb)}` },
+      { name: "Burpees over bench", detail: "10" },
+    ] },
+  { id: "l2-9", name: "WOD · EMOM 12 trois stations", format: "EMOM 12 min", circuit: { rounds: 4, work: 60, rest: 0 },
+    stimulus: "Chaque minute en 40 s au plus.",
+    steps: (k) => [
+      { name: "SkiErg", detail: "12 cal" },
+      { name: "DB box step-overs", detail: `10 · 2 × ${kg(k.db / 2)}` },
+      { name: "Burpees", detail: "8" },
+    ] },
+  { id: "l2-10", name: "WOD · 30-20-10", format: "pour le temps, cap 12 min",
+    stimulus: "30 de chaque, puis 20, puis 10. Le vélo pour respirer, pas pour sprinter.",
+    steps: (k) => [
+      { name: "Vélo (ou rameur)", detail: "30-20-10 cal" },
+      { name: "DB deadlifts", detail: `30-20-10 · 2 × ${kg(k.db / 2)}` },
+      { name: "Wall balls", detail: "30-20-10 · 9 kg" },
+    ] },
+  { id: "l2-11", name: "WOD · sprints rameur", format: "6 × (250 m rameur + 10 air squats), repos 1 min",
+    stimulus: "Chaque 250 m à la même allure, à 2 s près. Note ton temps à chaque tour.",
+    steps: () => [
+      { name: "Rameur", detail: "250 m" },
+      { name: "Air squats", detail: "10" },
+    ] },
+  { id: "l2-12", name: "WOD · chipper court", format: "pour le temps, cap 14 min",
+    stimulus: "Une seule fois chaque mouvement, du début à la fin. Découpe les wall balls en séries de 10.",
+    steps: (k) => [
+      { name: "Rameur", detail: "30 cal" },
+      { name: "Wall balls", detail: "30 · 9 kg" },
+      { name: "Fentes DB", detail: `20 (10/jambe) · 2 × ${kg(k.db / 2)}` },
+      { name: "Burpees", detail: "15" },
+      { name: "SkiErg", detail: "20 cal" },
+    ] },
+];
+
+/** Jeudi, après la technique et la force haut du corps : épaules et tirage en appoint, le cardio d'abord. */
+export const WODS_UPPER: Wod[] = [
+  { id: "u2-1", name: "WOD · snatch et rameur", format: "AMRAP 12 min",
+    stimulus: "Allure régulière : le même temps à chaque tour.",
+    steps: (k) => [
+      { name: "DB snatch alternés", detail: `10 · ${kg(k.db)}` },
+      { name: "Rameur", detail: "12 cal" },
+      { name: "Pompes", detail: "8" },
+    ] },
+  { id: "u2-2", name: "WOD · Tabata pompes et ski", format: "Tabata 8 min, 16 × 20 s / 10 s", circuit: { rounds: 8, work: 20, rest: 10 },
+    stimulus: "Les intervalles alternent pompes et SkiErg. Pompes sur les genoux dès que la forme casse.",
+    steps: () => [
+      { name: "Pompes", detail: "max en 20 s" },
+      { name: "SkiErg", detail: "max cal en 20 s" },
+    ] },
+  { id: "u2-3", name: "WOD · intervalles 5 × 2 min", format: "5 × 2 min, repos 1 min", circuit: { rounds: 5, work: 120, rest: 60, whole: true },
+    stimulus: "Dans chaque fenêtre : les burpees puis max de calories au rameur. Score : total des calories.",
+    steps: () => [
+      { name: "Burpees", detail: "8" },
+      { name: "Rameur", detail: "max cal" },
+    ] },
+  { id: "u2-4", name: "WOD · course et pompes", format: "4 tours pour le temps, cap 16 min",
+    stimulus: "Course à allure seuil, pompes en séries cassées tôt.",
+    steps: (k) => [
+      { name: "Course", detail: "400 m" },
+      { name: "Pompes", detail: "15" },
+      { name: "DB push press", detail: `10 · 2 × ${kg(k.db / 2)}` },
+    ] },
+  { id: "u2-5", name: "WOD · sprint 7 min", format: "AMRAP 7 min",
+    stimulus: "7 et 7, sans t'arrêter. Vise 7 tours.",
+    steps: (k) => [
+      { name: "DB thrusters", detail: `7 · 2 × ${kg(k.db / 2)}` },
+      { name: "Burpees over DB", detail: "7" },
+    ] },
+  { id: "u2-6", name: "WOD · EMOM 14 alterné", format: "EMOM 14 min", circuit: { rounds: 7, work: 60, rest: 0 },
+    stimulus: "Minutes impaires : push press. Minutes paires : SkiErg. 15 s de repos au moins.",
+    steps: (k) => [
+      { name: "DB push press", detail: `10 · 2 × ${kg(k.db / 2)}` },
+      { name: "SkiErg", detail: "12 cal" },
+    ] },
+  { id: "u2-7", name: "WOD · devil press et ski", format: "pour le temps, cap 10 min",
+    stimulus: "15-12-9 de chaque : le devil press reste propre, dos plat.",
+    steps: (k) => [
+      { name: "DB devil press", detail: `15-12-9 · 2 × ${kg(k.db / 2)}` },
+      { name: "SkiErg", detail: "15-12-9 cal" },
+    ] },
+  { id: "u2-8", name: "WOD · AMRAP 16 aérobie", format: "AMRAP 16 min",
+    stimulus: "Une séance de fond : respiration contrôlée, jamais dans le rouge.",
+    steps: (k) => [
+      { name: "Rameur", detail: "300 m" },
+      { name: "Wall balls", detail: "10 · 9 kg" },
+      { name: "Relevés de genoux suspendu", detail: "8" },
+      { name: "DB hang clean", detail: `8 · 2 × ${kg(k.db / 2)}` },
+    ] },
+  { id: "u2-9", name: "WOD · bench et carry", format: "4 tours pour le temps, cap 12 min",
+    stimulus: "Le bench du Metcon X, puis les avant-bras sur le carry.",
+    steps: (k) => [
+      { name: "DB bench press", detail: `15 · ${kg(k.db)}` },
+      { name: "Farmer carry", detail: `40 m · 2 × ${kg(k.db)}` },
+      { name: "Vélo (ou rameur)", detail: "12 cal" },
+    ] },
+  { id: "u2-10", name: "WOD · échelle EMOM", format: "EMOM 10 min", circuit: { rounds: 10, work: 60, rest: 0 },
+    stimulus: "Minute 1 : 2 de chaque, minute 2 : 4, puis +2 chaque minute. Quand tu ne finis plus la minute, reste au dernier palier.",
+    steps: (k) => [
+      { name: "DB push press + burpees", detail: `2, 4, 6… · 2 × ${kg(k.db / 2)}` },
+    ] },
+  { id: "u2-11", name: "WOD · 3 × 4 min", format: "3 × 4 min, repos 1 min 30", circuit: { rounds: 3, work: 240, rest: 90, whole: true },
+    stimulus: "AMRAP dans chaque fenêtre de 4 min. Même nombre de tours à chaque fois.",
+    steps: (k) => [
+      { name: "SkiErg", detail: "12 cal" },
+      { name: "DB push press", detail: `10 · 2 × ${kg(k.db / 2)}` },
+      { name: "Tractions (ou ring rows)", detail: "6" },
+    ] },
+  { id: "u2-12", name: "WOD · chipper haut du corps", format: "pour le temps, cap 15 min",
+    stimulus: "Une fois chaque mouvement. Les tractions en séries de 5.",
+    steps: (k) => [
+      { name: "SkiErg", detail: "25 cal" },
+      { name: "DB bench press", detail: `25 · ${kg(k.db)}` },
+      { name: "Tractions (ou ring rows)", detail: "20" },
+      { name: "Wall balls", detail: "25 · 9 kg" },
+      { name: "Rameur", detail: "25 cal" },
+    ] },
+];
+
+/** Vendredi : toujours les mouvements du Metcon X, mais plus de formats et de durées. */
+export const METCONS_X2: Wod[] = [
+  ...METCONS_X.slice(0, 2),
+  { id: "mx5", name: "Metcon · 4 × 4 min", format: "4 × 4 min, repos 1 min", circuit: { rounds: 4, work: 240, rest: 60, whole: true },
+    stimulus: "AMRAP dans chaque fenêtre. Allure compétition : même score sur les 4.",
+    steps: (k) => [
+      { name: "Rameur", detail: "12 cal" },
+      { name: "DB ground to overhead", detail: `10 · ${kg(k.db)}` },
+      { name: "Sandbag squats", detail: `10 · ${kg(k.sb)}` },
+    ] },
+  METCONS_X[2],
+  { id: "mx6", name: "Metcon · chipper inversé", format: "pour le temps, cap 15 min",
+    stimulus: "Le Metcon X à l'envers : les burpees frais, le rameur fatigué.",
+    steps: (k) => [
+      { name: "Burpees over bench", detail: "20" },
+      { name: "Sandbag squats", detail: `20 · ${kg(k.sb)}` },
+      { name: "DB bench press", detail: `20 · ${kg(k.db)}` },
+      { name: "DB ground to overhead", detail: `20 · ${kg(k.db)}` },
+      { name: "Rameur", detail: "25 cal" },
+    ] },
+  METCONS_X[3],
+  { id: "mx7", name: "Metcon · E2MOM 16", format: "E2MOM 16 min, toutes les 2 min", circuit: { rounds: 4, work: 120, rest: 0 },
+    stimulus: "Toutes les 2 min, A puis B en alternance. Chaque bloc en 1 min 30 au plus.",
+    steps: (k) => [
+      { name: "A · Rameur + DB bench", detail: `15 cal + 10 · ${kg(k.db)}` },
+      { name: "B · Sandbag carry + burpees over bench", detail: `30 m · ${kg(k.sb)} + 10` },
+    ] },
+  { id: "mx8", name: "Metcon · AMRAP 18", format: "AMRAP 18 min",
+    stimulus: "Long et régulier : c'est la durée du Metcon X. Ne pars pas trop vite.",
+    steps: (k) => [
+      { name: "Rameur", detail: "10 cal" },
+      { name: "DB ground to overhead", detail: `8 · ${kg(k.db)}` },
+      { name: "DB bench press", detail: `8 · ${kg(k.db)}` },
+      { name: "Sandbag squats", detail: `8 · ${kg(k.sb)}` },
+      { name: "Burpees over bench", detail: "8" },
     ] },
 ];
 
