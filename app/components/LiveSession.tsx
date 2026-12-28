@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { itemKeys } from "@/lib/parts";
 import type { PlanItem, PlanSession } from "@/lib/program";
 import { update } from "@/lib/store";
 import { syncDay } from "@/lib/day-perfs";
@@ -49,19 +50,32 @@ export function setItemCheck(date: string, key: string, value: ItemCheck | null)
 export default function LiveSession({
   session,
   checks,
+  embedded,
+  locked,
+  action,
 }: {
   session: PlanSession;
   checks: Record<string, ItemCheck>;
+  /** posé dans la carte de la séance (qui porte déjà le titre) : pas de carte dans la carte */
+  embedded?: boolean;
+  /** séance déjà notée : plus d'option à choisir */
+  locked?: boolean;
+  /** bouton de lancement, entre l'option du jour et les exercices */
+  action?: ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [addAt, setAddAt] = useState<string | null>(null);
   const total = session.sections.reduce((t, s) => t + s.items.length, 0);
   // la séance est repliée à l'arrivée : un tap pour la découvrir (dépliée d'office si elle est commencée)
-  const started = Object.values(checks).some((c) => c.done);
+  // (journée en double : seuls les exercices de cette séance comptent)
+  const keys = itemKeys(session);
+  const done = Object.entries(checks).filter(([k, c]) => c.done && keys.has(k)).length;
+  const started = done > 0;
   const [shown, setShown] = useState(started);
-  const expanded = shown || started;
-  const done = Object.values(checks).filter((c) => c.done).length;
+  // un ou deux exercices : rien à replier
+  const short = !!embedded && total <= 2;
+  const expanded = shown || started || short || !!locked;
 
   const [rest, setRest] = useState<{ id: number; seconds: number; label: string } | null>(null);
   const setCheck = (key: string, value: ItemCheck | null, item?: PlanItem) => {
@@ -75,9 +89,16 @@ export default function LiveSession({
     }
   };
 
+  const addToggle = expanded && session.kind !== "competition" && !locked && (
+    <button type="button" className={`add-toggle ${editing ? "on" : ""}`} onClick={() => { setEditing((v) => !v); setAddAt(null); }}>
+      {editing ? "✓ Terminer les ajouts" : "＋ Ajouter un exo dans la séance"}
+    </button>
+  );
+  const Tag = embedded ? "div" : "article";
+
   return (
-    <article className="card session" style={{ ["--kind" as string]: kindColor(session.kind) }}>
-      <div className={`session-head ${expanded ? "" : "folded"}`} role="button" tabIndex={0} aria-expanded={expanded}
+    <Tag className={embedded ? "session v-inplan" : "card session"} style={{ ["--kind" as string]: kindColor(session.kind) }}>
+      {!embedded && <div className={`session-head ${expanded ? "" : "folded"}`} role="button" tabIndex={0} aria-expanded={expanded}
         onClick={() => !started && setShown((v) => !v)}
         onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !started) { e.preventDefault(); setShown((v) => !v); } }}>
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
@@ -100,9 +121,16 @@ export default function LiveSession({
             <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
           </div>
         )}
-      </div>
+      </div>}
 
-      {session.kind !== "competition" && session.kind !== "test" && <div className="mode-wrap"><DayModePicker session={session} /></div>}
+      {!locked && session.kind !== "competition" && session.kind !== "test" && <div className="mode-wrap"><DayModePicker session={session} /></div>}
+      {action}
+      {embedded && started && !locked && (
+        <div className="v-prog">
+          <span>{done === total ? "Tout est fait" : `${done} sur ${total} faits`}</span>
+          <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
+        </div>
+      )}
       {!expanded && (
         <button type="button" className="session-reveal" onClick={() => setShown(true)}>
           <ul className="session-outline">
@@ -113,14 +141,10 @@ export default function LiveSession({
           <span className="session-reveal-go">Voir les exercices <span aria-hidden>▾</span></span>
         </button>
       )}
-      {expanded && !started && (
+      {expanded && !started && !short && !locked && (
         <button type="button" className="session-fold" onClick={() => setShown(false)}>Replier la séance <span aria-hidden>▴</span></button>
       )}
-      {expanded && session.kind !== "competition" && (
-        <button type="button" className={`add-toggle ${editing ? "on" : ""}`} onClick={() => { setEditing((v) => !v); setAddAt(null); }}>
-          {editing ? "✓ Terminer les ajouts" : "＋ Ajouter un exo dans la séance"}
-        </button>
-      )}
+      {!embedded && addToggle}
       {expanded && session.sections.map((sec, si) => (
         <div className="session-block" key={`${sec.title}-${si}`}>
           <div className="eyebrow">{sec.title}</div>
@@ -154,8 +178,9 @@ export default function LiveSession({
           })}
         </div>
       ))}
-      {rest && <><RestBar key={rest.id} seconds={rest.seconds} label={rest.label} onClose={() => setRest(null)} /><div style={{ height: 84 }} aria-hidden /></>}
-    </article>
+      {embedded && addToggle}
+      {rest && <><RestBar key={rest.id} seconds={rest.seconds} label={rest.label} onClose={() => setRest(null)} />{!embedded && <div style={{ height: 84 }} aria-hidden />}</>}
+    </Tag>
   );
 }
 

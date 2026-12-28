@@ -2101,15 +2101,16 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 /* ── Journées en double : « Matin » / « Soir » (accueil, programme, séance) ── */
 .v-when { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--bg); color: var(--text); font: 650 12px var(--body, inherit); flex: none; }
 .v-main .v-when { min-width: 0; background: color-mix(in srgb, var(--kind) 18%, transparent); }
-.v-slot.is-part + .v-slot.is-part { margin-top: 30px; }
+.v-slot + .v-slot { margin-top: 14px; }
 .v-days .kb.two { display: flex; flex-direction: column; gap: 3px; background: none; }
 .v-days .kb.two i { flex: 1; border-radius: 2px; }
-.v-parts { display: grid; gap: 8px; }
+.v-parts { display: grid; grid-auto-rows: 1fr; gap: 8px; }
 .v-parts .pl { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .v-parts .pt { flex: 1; min-width: 0; padding-top: 1px; }
 .v-parts .pr { flex: none; padding-top: 1px; color: var(--muted); font-size: 15px; font-weight: 400; white-space: nowrap; }
 .v-parts .pl.is-done .pr { color: var(--done); font-weight: 600; }
-.v-today2 { padding: 14px 16px 2px; }
+/* deux séances : deux lignes de la même hauteur */
+.v-today2 { display: grid; grid-template-rows: auto; grid-auto-rows: 1fr; padding: 14px 16px 2px; }
 .v-tp { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .v-today2 > .v-k + .v-tp { border-top: 0; }
 .v-tp .kb { width: 3px; align-self: stretch; border-radius: 2px; flex: none; }
@@ -2131,3 +2132,13 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 .v-ask-yes:active, .v-ask-no:active { transform: scale(.97); }
 .v-ask-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: 600 14px var(--body, inherit); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .v-ask-yes, .v-ask-no { transition: none; } }
+
+/* ── Séance : le plan est dans la carte de la séance (une séance = un bloc) ── */
+.v-inplan { border: 0; background: none; box-shadow: none; }
+.v-inplan .mode-wrap:has(.mode-box) { padding: 0 0 14px; border-bottom: 0; }
+.v-inplan .mode-box { margin-top: 0; }
+.v-inplan .session-reveal { padding: 10px 0 0; }
+.v-inplan .session-outline li { padding: 12px 0; }
+.v-inplan .session-fold { padding: 12px 0; border-bottom: 0; }
+.v-inplan .add-toggle { width: 100%; margin: 10px 0 0; border: 0; border-radius: 12px; background: var(--bg); font-weight: 600; }
+.v-prog { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--muted); }

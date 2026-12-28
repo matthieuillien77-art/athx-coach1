@@ -196,7 +196,7 @@ export default function SeancePage() {
   );
 }
 
-/** Carte d'une séance (titre, consigne, lancer / faite) puis son plan. Matin et soir ont chacun la leur. */
+/** Une séance = une carte : consigne, option du jour, lancer, exercices, terminer. Matin et soir ont chacun la leur. */
 function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
   slot: Slot;
   plan: PlanSession;
@@ -209,6 +209,7 @@ function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
   const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
   const keys = itemKeys(plan);
+  const started = Object.entries(checks).some(([k, c]) => c.done && keys.has(k));
   const startable = training && total > 0 && !logged && !plan.skipped;
   const when = slot === "jour" ? "" : PART_LABEL[slot].toLowerCase();
   return (
@@ -221,7 +222,6 @@ function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
         </span>
         <h2>{plan.title}</h2>
         {plan.focus && <p className="v-note">{plan.focus}</p>}
-        {startable && <HoldButton label={when ? `Maintenir pour lancer le ${when}` : "Maintenir pour lancer"} onDone={onStart} />}
         {logged && (
           <>
             <button type="button" className="v-done" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
@@ -235,19 +235,16 @@ function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
             {logged.coach && <p className="v-note" style={{ marginTop: 12 }}><b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}</p>}
           </>
         )}
+        {(!logged || showDone) && total > 0 && (
+          <LiveSession embedded locked={!!logged} session={plan} checks={checks}
+            action={startable && <HoldButton label={when ? `Maintenir pour lancer le ${when}` : "Maintenir pour lancer"} onDone={onStart} />} />
+        )}
+        {startable && started && (
+          <button className="btn primary block v-finish" onClick={onFinish}>
+            {when ? `Terminer la séance du ${when}` : "Terminer la séance"}
+          </button>
+        )}
       </article>
-
-      {(!logged || showDone) && total > 0 && (
-        <>
-          <div className="v-sec"><h2>{when ? `Le plan du ${when}` : "Le plan"}</h2><span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span></div>
-          <div className="v-plan"><LiveSession session={plan} checks={checks} /></div>
-          {training && !plan.skipped && !logged && (
-            <button className="btn primary block v-finish" onClick={onFinish} disabled={!Object.entries(checks).some(([k, c]) => c.done && keys.has(k))}>
-              {when ? `Terminer la séance du ${when}` : "Terminer la séance"}
-            </button>
-          )}
-        </>
-      )}
     </section>
   );
 }
