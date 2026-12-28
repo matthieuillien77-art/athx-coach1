@@ -316,7 +316,9 @@ const V2_FROM = "2026-12-28";
 const more = (ctx: Ctx) => ctx.date >= V2_FROM && !ctx.deload && ["accumulation", "intensification", "specifique"].includes(ctx.block.type);
 /** Journée en double : séance courte et facile le matin (ou le midi), la séance principale le soir. */
 const doubled = (ctx: Ctx) => more(ctx) && !isMaxWeek(ctx);
-const DOUBLE_NOTE = "Journée en double : la partie du matin est facile, 6 h au moins avant celle du soir. Si tu ne peux en faire qu'une, garde celle du soir.";
+// La force (et la technique) passe le matin, le cardio facile le soir, 6 h après : le signal de la force n'est
+// pas gêné par celui de l'endurance juste avant (demande du 28/12). Deux journées en double par semaine, pas plus.
+const DOUBLE_NOTE = "Journée en double : la force le matin, le cardio facile le soir, 6 h au moins après. Si tu ne peux en faire qu'une, garde la force.";
 
 /** Séries de recul après le lift principal : du volume à charge modérée, peu coûteux en fatigue. */
 function backoff(ctx: Ctx, name: string, key: MaxKey, pct: number): PlanItem[] {
@@ -791,16 +793,12 @@ function lowerBody(ctx: Ctx): PlanSession {
   const sbScheme = ctx.deload ? "2 × 12" : ctx.block.type === "accumulation" ? "4 × 15" : ctx.block.type === "intensification" ? "3 × 20" : "2 × 30";
   const dbl = doubled(ctx);
   return {
-    date: ctx.date, kind: "force", title: dbl ? "Footing + force bas du corps" : "Force bas du corps", durationMin: 70 + (more(ctx) ? 10 : 0) + (dbl ? 30 : 0),
+    date: ctx.date, kind: "force", title: dbl ? "Force bas du corps + footing" : "Force bas du corps", durationMin: 70 + (more(ctx) ? 10 : 0) + (dbl ? 30 : 0),
     focus: (dbl ? `${DOUBLE_NOTE} ` : "") + (ff && ff.ratio >= 1.3
       ? `Gros match hier (charge ${ff.effort}, ${Math.round(ff.ratio * 100)} % de ta moyenne) : prends l'option allégée si les jambes sont lourdes, et échauffe les ischios plus longtemps.`
       : `Squat ${p.scheme} cette semaine. Choisis ton option du jour : les charges se calent série par série.${ff ? ` Match d'hier dans ta moyenne (charge ${ff.effort}).` : ""}`),
     sections: [
-      ...(dbl ? [{ title: "Matin · footing (30 min)", items: [{
-        name: "Footing zone 2",
-        detail: `30 min (${hrZonesBpm(ctx.data).z2.join("–")} bpm)${pace(ctx, "easy")}, conversationnel, sur du plat`,
-      }] }] : []),
-      { title: dbl ? "Soir · force" : "Force", items: [
+      { title: dbl ? "Matin · force" : "Force", items: [
         warmup(ctx, "Back squat", "squat", p.pct),
         lift(ctx, "Back squat", "squat", p.pct, p.scheme),
         ...backoff(ctx, "Back squat", "squat", p.pct),
@@ -812,6 +810,10 @@ function lowerBody(ctx: Ctx): PlanSession {
         ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
         : { title: "WOD", items: [wodItem(pick(FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
       { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
+      ...(dbl ? [{ title: "Soir · footing (30 min)", items: [{
+        name: "Footing zone 2",
+        detail: `30 min (${hrZonesBpm(ctx.data).z2.join("–")} bpm)${pace(ctx, "easy")}, conversationnel, sur du plat`,
+      }] }] : []),
     ],
   };
 }
@@ -891,11 +893,10 @@ function upperBody(ctx: Ctx): PlanSession {
   return {
     date: ctx.date, kind: "force", title: `${main} + force haut du corps`, durationMin: 95 + (more(ctx) ? 10 : 0) + (dbl ? 15 : 0),
     focus: dbl
-      ? `${DOUBLE_NOTE} Le matin, 40 min de zone 2 ; le soir, ${main.toLowerCase()} en principal${acc ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH.`
+      ? `${DOUBLE_NOTE} Le matin, ${main.toLowerCase()} en principal${acc ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Le soir, 40 min de zone 2.`
       : `${main} en principal cette semaine${acc && !ctx.deload ? `, ${second.toLowerCase()} derrière` : ""} : le jerk est ton plus gros levier sur le S2OH. Puis le cardio facile.`,
     sections: [
-      ...(dbl ? [{ title: "Matin · zone 2 (40 min)", items: [z2] }] : []),
-      { title: dbl ? "Soir · technique" : "Technique", items: [{ name: "Drills split jerk", detail: "8 min barre à vide : dip & drive, réception en fente (pied avant à plat, genou arrière souple), jerk balance" }] },
+      { title: dbl ? "Matin · technique" : "Technique", items: [{ name: "Drills split jerk", detail: "8 min barre à vide : dip & drive, réception en fente (pied avant à plat, genou arrière souple), jerk balance" }] },
       { title: "Force", items: [
         warmup(ctx, main, "s2oh", acc ? p.pct : p.pct),
         lift(ctx, main, "s2oh", p.pct, acc ? "5 × 3" : p.scheme),
@@ -911,7 +912,7 @@ function upperBody(ctx: Ctx): PlanSession {
             { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
           ] }
         : { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
-      ...(dbl ? [] : [{ title: "Cardio zone 2 (25 min)", items: [z2] }]),
+      dbl ? { title: "Soir · zone 2 (40 min)", items: [z2] } : { title: "Cardio zone 2 (25 min)", items: [z2] },
     ],
   };
 }
