@@ -14,7 +14,7 @@ import { buildSets, fmtRpe, loadsLabel, readiness, refMax, targetRpe, warmupLadd
 // ─────────────────────────────────────────────────────────────
 
 /** Premier jour du programme (le bloc 0 garde ses semaines du lundi au dimanche). */
-import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, metconXSteps, pick, wodItem } from "./wods";
+import { BENCHMARKS, FINISH_LOWER, FINISH_UPPER, METCONS_X, METCONS_X2, metconXSteps, pick, WODS_LOWER, WODS_UPPER, wodItem } from "./wods";
 
 export const PROGRAM_START = "2026-10-21";
 
@@ -178,7 +178,8 @@ export interface PlanItem {
   /** Étapes déduites du texte du détail (on n'affiche alors plus le texte brut). */
   fromDetail?: boolean;
   /** Circuit chronométré : les étapes s'enchaînent tour après tour (ex. gainage). */
-  circuit?: { rounds: number; work: number; rest: number };
+  /** whole : chaque tour enchaîne tous les mouvements dans la même fenêtre (intervalles « 4 × 3 min, repos 1 min ») */
+  circuit?: { rounds: number; work: number; rest: number; whole?: boolean };
   /** Prescription (% d'un max, séries × reps) : charges calculées série par série selon l'option du jour. */
   rx?: Rx;
   /** Charge et reps de chaque série (calculées). */
@@ -332,6 +333,8 @@ const weekNo = (ctx: Ctx) => Math.floor(diffDays("2026-10-19", ctx.date) / 7);
  */
 const V2_FROM = "2026-12-28";
 const more = (ctx: Ctx) => ctx.date >= V2_FROM && !ctx.deload && ["accumulation", "intensification", "specifique"].includes(ctx.block.type);
+/** WODs v2 (variés chaque semaine) : à partir du 28/12, les séances passées gardent leur WOD. */
+const v2 = (ctx: Ctx) => ctx.date >= V2_FROM;
 /** Journée en double : séance courte et facile le matin (ou le midi), la séance principale le soir. */
 const doubled = (ctx: Ctx) => more(ctx) && !isMaxWeek(ctx);
 // La force (et la technique) passe le matin, le cardio facile le soir, 6 h après : le signal de la force n'est
@@ -835,7 +838,7 @@ function lowerBody(ctx: Ctx): PlanSession {
       ]},
       ctx.deload
         ? { title: "Endurance musculaire", items: [{ name: "Sandbag squats", detail: `${sbScheme} · ${sb} kg, repos 90 s` }] }
-        : { title: "WOD", items: [wodItem(pick(FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
+        : { title: "WOD", items: [wodItem(pick(v2(ctx) ? WODS_LOWER : FINISH_LOWER, weekNo(ctx)), kit(ctx))] },
       { title: "Gainage", items: [{ name: "Gainage : planche, hollow, side plank", detail: "3 tours de 40 s, repos 30 s" }] },
       ...(dbl ? [{ title: "Soir · footing (30 min)", items: [{
         name: "Footing zone 2",
@@ -939,7 +942,7 @@ function upperBody(ctx: Ctx): PlanSession {
             { name: "DB bench", detail: `${benchScheme} · ${db} kg · repos 90 s` },
             { name: "Rowing haltère", detail: "3 × 12/côté · repos 60 s" },
           ] }
-        : { title: "WOD", items: [wodItem(pick(FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
+        : { title: "WOD", items: [wodItem(pick(v2(ctx) ? WODS_UPPER : FINISH_UPPER, weekNo(ctx)), kit(ctx))] },
       dbl ? { title: "Soir · zone 2 (40 min)", items: [z2] } : { title: "Cardio zone 2 (25 min)", items: [z2] },
     ],
   };
@@ -1021,7 +1024,7 @@ function posterior(ctx: Ctx): PlanSession {
   // une semaine sur trois : un benchmark CrossFit pour mesurer l'endurance musculaire
   const n = weekNo(ctx);
   const bench = !ctx.deload && n % 3 === 2 ? pick(BENCHMARKS, Math.floor(n / 3)) : null;
-  const metcon = wodItem(bench ?? pick(METCONS_X, n), kit(ctx));
+  const metcon = wodItem(bench ?? pick(v2(ctx) ? METCONS_X2 : METCONS_X, n), kit(ctx));
   return {
     date: ctx.date, kind: "mixte", title: "Force postérieure + metcon", durationMin: 70 + (more(ctx) ? 10 : 0),
     focus: `Deadlift ${ctx.block.type === "specifique" ? "format compétition" : p.scheme} puis metcon à allure compétition.`,
