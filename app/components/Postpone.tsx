@@ -42,7 +42,7 @@ export default function Postpone({ data, date, today, startOpen, onCancel }: {
     <div className="postpone">
       <div className="item-name">Décaler « {plan.title} » à demain ?</div>
       <p className="caption muted" style={{ margin: "4px 0 10px" }}>
-        Aujourd&apos;hui devient un jour de récup. La suite de la semaine glisse d&apos;un jour ; le foot du lundi ne bouge pas.
+        Aujourd&apos;hui devient un jour de récup. La suite de la semaine glisse d&apos;un jour ; les compétitions ne bougent pas.
       </p>
       <div className="postpone-list">
         {changed.map((s) => (
