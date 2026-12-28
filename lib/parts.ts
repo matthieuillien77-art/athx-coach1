@@ -20,7 +20,11 @@ export function partSession(plan: PlanSession, id?: PartId | null): PlanSession 
     durationMin: meta.durationMin,
     focus: meta.focus ?? plan.focus,
     // une partie ajoutée en cours de route (sans étiquette) va à la dernière séance
-    sections: plan.sections.filter((sec) => (sec.part ?? last) === meta.id),
+    // « Matin · force » devient « Force » : la carte dit déjà Matin
+    sections: plan.sections.filter((sec) => (sec.part ?? last) === meta.id)
+      .map((sec) => ({ ...sec, title: sec.title.replace(/^(matin|soir) · (.)/i, (_, _w, c: string) => c.toUpperCase()) })),
+    // le soir a sa propre option (durée) ; celle du matin règle les charges
+    ...(meta.id === "soir" ? { mode: meta.mode ?? "prevu", suggest: undefined, rxCount: undefined } : {}),
     part: meta.id,
   };
 }

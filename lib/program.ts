@@ -274,6 +274,10 @@ export interface SessionPart {
   durationMin: number;
   /** consigne propre à cette séance (sinon celle de la journée) */
   focus?: string;
+  /** repère court pour l'accueil : allure, cardio */
+  note?: string;
+  /** option choisie pour cette séance (le soir a la sienne, elle règle la durée) */
+  mode?: DayMode;
 }
 
 export interface PlanSection {
@@ -347,6 +351,29 @@ function splitDay(s: PlanSession, matin: Omit<SessionPart, "id">, soir: Omit<Ses
     ...s,
     sections: s.sections.map((sec) => ({ ...sec, part: /^soir\b/i.test(sec.title) ? "soir" as const : "matin" as const })),
     parts: [{ id: "matin", ...matin }, { id: "soir", ...soir }],
+  };
+}
+
+/** Écart de durée du cardio du soir selon l'option choisie : l'allure, elle, reste facile. */
+export const EVENING_STEP = 10;
+/** Clé de l'option du soir dans dayMode (celle du matin est la date seule). */
+export const eveningKey = (date: string) => `${date}:soir`;
+
+/** Option du soir : 10 min de moins (allégée) ou de plus (en forme), sans toucher aux charges du matin. */
+function withEvening(data: AppData, s: PlanSession): PlanSession {
+  const soir = s.parts?.find((p) => p.id === "soir");
+  if (!soir) return s;
+  const mode: DayMode = data.dayMode?.[eveningKey(s.date)]?.mode ?? "prevu";
+  const delta = mode === "leger" ? -EVENING_STEP : mode === "fort" ? EVENING_STEP : 0;
+  const min = soir.durationMin + delta;
+  const swap = (t: string) => t.replace(`${soir.durationMin} min`, `${min} min`);
+  return {
+    ...s,
+    durationMin: s.durationMin + delta,
+    parts: s.parts!.map((p) => (p.id === "soir" ? { ...p, durationMin: min, mode } : p)),
+    sections: s.sections.map((sec) => (sec.part === "soir"
+      ? { ...sec, title: swap(sec.title), items: sec.items.map((it) => (it.added ? it : { ...it, detail: swap(it.detail) })) }
+      : sec)),
   };
 }
 
@@ -846,7 +873,7 @@ function lowerBody(ctx: Ctx): PlanSession {
       }] }] : []),
     ],
   };
-  return dbl ? splitDay(s, { title: "Force bas du corps", kind: "force", durationMin: s.durationMin - 30 }, { title: "Footing zone 2", kind: "endurance", durationMin: 30, focus: "Footing facile, au moins 6 h après la force du matin : une allure où tu peux parler." }) : s;
+  return dbl ? splitDay(s, { title: "Force bas du corps", kind: "force", durationMin: s.durationMin - 30, focus: s.focus.replace(`${DOUBLE_NOTE} `, "") }, { title: "Footing zone 2", kind: "endurance", durationMin: 30, focus: "Au moins 6 h après la force, à une allure où tu peux parler. Pas le temps ? Saute celle-ci, pas la force.", note: [pace(ctx, "easy").replace(/[()]/g, "").trim(), `${hrZonesBpm(ctx.data).z2.join("–")} bpm`].filter(Boolean).join(" · ") }) : s;
 }
 
 /** Allure cible entre parenthèses, si l'historique Strava ou un test 3 km permet de la calculer. */
@@ -946,7 +973,7 @@ function upperBody(ctx: Ctx): PlanSession {
       dbl ? { title: "Soir · zone 2 (40 min)", items: [z2] } : { title: "Cardio zone 2 (25 min)", items: [z2] },
     ],
   };
-  return dbl ? splitDay(s, { title: `${main} + force haut du corps`, kind: "force", durationMin: s.durationMin - 40 }, { title: "Zone 2", kind: "endurance", durationMin: 40, focus: "Cardio facile, au moins 6 h après la séance du matin : une allure où tu peux parler." }) : s;
+  return dbl ? splitDay(s, { title: `${main} + force haut du corps`, kind: "force", durationMin: s.durationMin - 40, focus: s.focus.replace(`${DOUBLE_NOTE} Le matin, `, "").replace(" Le soir, 40 min de zone 2.", "").replace(/^./, (c) => c.toUpperCase()) }, { title: "Zone 2", kind: "endurance", durationMin: 40, focus: "Au moins 6 h après la séance du matin, à une allure où tu peux parler. Pas le temps ? Saute celle-ci, pas la force.", note: `Rameur, vélo ou course · ${hrZonesBpm(ctx.data).z2.join("–")} bpm` }) : s;
 }
 
 /**
@@ -1276,7 +1303,7 @@ export function sessionFor(data: AppData, date: string): PlanSession {
   s ??= baseSessionFor(data, date);
   const sk = data.skipped?.[date];
   if (sk && !sk.off && !s.postponed) s = skippedSession(s, sk.reason);
-  return withRx(data, withAdded(data, s));
+  return withEvening(data, withRx(data, withAdded(data, s)));
 }
 
 /**

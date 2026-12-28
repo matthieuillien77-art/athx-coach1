@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MODE_LABEL, type DayMode } from "@/lib/coach-rx";
 import { setDayMode } from "@/lib/day-options";
-import type { PlanItem, PlanSession } from "@/lib/program";
+import { EVENING_STEP, eveningKey, type PlanItem, type PlanSession } from "@/lib/program";
 import type { SetRx } from "@/lib/coach-rx";
 
 const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
@@ -60,10 +60,17 @@ export function SetPlanChips({ plan, done }: { plan: SetRx[]; done?: number }) {
   );
 }
 
+const EVENING_HINT: Record<DayMode, string> = {
+  leger: `${EVENING_STEP} min de moins, même allure facile`,
+  prevu: "La durée du programme, à allure facile",
+  fort: `${EVENING_STEP} min de plus, même allure facile`,
+};
+
 /** Option du jour : allégée / prévue / en forme, + ce que le coach a lu dans tes dernières perfs. */
 export function DayModePicker({ session, locked }: { session: PlanSession; locked?: boolean }) {
   const [open, setOpen] = useState(false);
-  if (!session.rxCount) return null;
+  const evening = session.part === "soir";
+  if (!session.rxCount && !evening) return null;
   const mode = session.mode ?? "prevu";
   const notes = session.sections.flatMap((s) => s.items).filter((i) => i.coachNote).map((i) => ({ name: i.name, note: i.coachNote! }));
   return (
@@ -71,14 +78,14 @@ export function DayModePicker({ session, locked }: { session: PlanSession; locke
       <div className="mode-pick" role="radiogroup" aria-label="Option de la séance">
         {(["leger", "prevu", "fort"] as DayMode[]).map((m) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={locked && mode !== m}
-            className={`mode-opt ${m} ${mode === m ? "on" : ""}`} onClick={() => setDayMode(session.date, m)}>
+            className={`mode-opt ${m} ${mode === m ? "on" : ""}`} onClick={() => setDayMode(evening ? eveningKey(session.date) : session.date, m)}>
             <b>{MODE_LABEL[m].label}</b>
             {session.suggest === m && mode !== m && <span className="mode-tip">conseillé</span>}
           </button>
         ))}
       </div>
       <p className="caption muted" style={{ margin: "6px 2px 0" }}>
-        {session.deload && session.mode === "fort" ? "Semaine allégée : même en forme, on garde les charges prévues." : MODE_LABEL[mode].hint}
+        {evening ? EVENING_HINT[mode] : session.deload && session.mode === "fort" ? "Semaine allégée : même en forme, on garde les charges prévues." : MODE_LABEL[mode].hint}
       </p>
       {notes.length > 0 && (
         <>

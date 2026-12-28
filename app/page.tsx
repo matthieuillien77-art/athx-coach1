@@ -118,9 +118,9 @@ function TodayParts({ data, plan }: { data: Data; plan: ReturnType<typeof sessio
       {plan.parts!.map((p) => {
         const s = partSession(plan, p.id);
         const log = partLog(data, plan.date, plan, p.id);
-        const line = oneLine(s);
-        // « Footing zone 2 » sous « Footing zone 2 » : rien à ajouter
-        const sub = log ? `Faite${log.rpe ? ` · RPE ${log.rpe}` : ""}` : line.toLowerCase() === s.title.toLowerCase() ? "" : line;
+        // cardio du soir : l'allure et le cardio à tenir ; sinon les premiers exercices
+        const line = p.note ?? oneLine(s);
+        const sub = log ? `Faite${log.rpe ? ` · RPE ${log.rpe}` : ""}` : line;
         return (
           <Link key={p.id} href="/seance" className={`v-tp press${log ? " is-done" : ""}${!done && next === p.id ? " is-next" : ""}`}
             aria-label={`${PART_LABEL[p.id]} : ${s.title}${log ? ", faite" : ""}`}>
