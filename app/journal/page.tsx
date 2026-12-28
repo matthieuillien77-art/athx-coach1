@@ -12,7 +12,6 @@ import { IconPlus, IconSync } from "../components/Icons";
 import LogSheet from "../components/LogSheet";
 import { KIND_LABEL, kindColor } from "../components/SessionCard";
 import TopBar from "../components/TopBar";
-import StravaWrite from "../components/StravaWrite";
 
 export default function JournalPage() {
   const data = useData();
@@ -21,7 +20,6 @@ export default function JournalPage() {
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone?: "warn" | "err" } | null>(null);
   const [shownWeeks, setShownWeeks] = useState(8);
-  const [write, setWrite] = useState(false);
   const [filter, setFilter] = useState<SessionKind | null>(null);
 
   async function importStrava() {
@@ -66,16 +64,11 @@ export default function JournalPage() {
             <div><b>Strava</b><small>{importing ? "import en cours…" : lastStrava ? `dernière activité : ${formatShort(lastStrava)}` : "pas encore synchronisé"}</small></div>
             <button className="v-btn2" type="button" onClick={importStrava} disabled={importing}><IconSync size={16} /> Synchroniser</button>
           </div>
-          <div className="v-acts">
-            <button className="v-btn2" type="button" onClick={() => setWrite(true)} disabled={!today}>Écrire une activité</button>
-            <button className="v-btn2" type="button" onClick={() => setSheet({})} disabled={!today}><IconPlus size={16} /> Séance libre</button>
-          </div>
         </div>
       )}
       {data.settings.guest && (
         <button className="btn primary block" onClick={() => setSheet({})} disabled={!today}><IconPlus size={18} /> Séance libre</button>
       )}
-      {write && today && <StravaWrite date={today} onClose={() => setWrite(false)} />}
       {message && <div className={`notice ${message.tone ?? ""}`} style={{ marginTop: 10 }}>{message.text}</div>}
       {!data.settings.guest && today && <StravaQuestions data={data} today={today} />}
 

@@ -28,24 +28,27 @@ const fmtDur = (s: number) => {
 };
 
 export default function StravaDayCard({
-  data, activities, plan, linkedId, otherLinks, onUse,
+  data, activities, plan, linkedId, links, allLinked, useLabel, onUse,
 }: {
   data: AppData;
   activities: SessionLog[];
   plan: PlanSession;
+  /** journée simple : l'activité rattachée à la séance */
   linkedId?: number;
-  /** journée en double : activités déjà rattachées à l'autre séance (id → « Séance du matin ») */
-  otherLinks?: Map<number, string>;
-  onUse: (p: StravaPrefill) => void;
+  /** journée en double : activités rattachées, et à quelle séance (id → « Séance du matin ») */
+  links?: Map<number, string>;
+  /** toutes les séances du jour ont leur activité : les autres sont en plus */
+  allLinked?: boolean;
+  useLabel?: (a: SessionLog) => string;
+  onUse: (p: StravaPrefill, a: SessionLog) => void;
 }) {
   const max = fcMax(data);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }}>
       {activities.map((a) => {
+        const other = a.strava ? links?.get(a.strava.id) : undefined;
         const linked = linkedId === a.strava?.id;
-        const other = a.strava ? otherLinks?.get(a.strava.id) : undefined;
-        // journée en double : une activité libre peut encore revenir à l'une ou l'autre séance
-        const extra = !otherLinks && !!linkedId && !linked;
+        const extra = !!(allLinked ?? linkedId) && !linked && !other;
         return (
           <section key={a.id} className="card strava-card" style={{ margin: 0 }}>
             <div className="between" style={{ marginBottom: 4 }}>
@@ -54,8 +57,8 @@ export default function StravaDayCard({
               </span>
               {a.strava?.time ? <span className="faint" style={{ fontSize: 13 }}>{a.strava.time.replace(":", "h")}</span> : null}
             </div>
-            <Activity a={a} max={max} plan={plan} linked={linked || !!other} extra={extra} onUse={onUse}
-              locked={!!otherLinks && !!linkedId && !linked} />
+            <Activity a={a} max={max} plan={plan} linked={linked || !!other} extra={extra}
+              label={useLabel?.(a) ?? "Valider avec Strava"} onUse={(p) => onUse(p, a)} />
           </section>
         );
       })}
@@ -63,10 +66,8 @@ export default function StravaDayCard({
   );
 }
 
-function Activity({ a, max, plan, linked, extra, onUse, locked }: {
-  a: SessionLog; max: number; plan: PlanSession; linked: boolean; extra: boolean; onUse: (p: StravaPrefill) => void;
-  /** journée en double : cette séance a déjà son activité (celle-ci se relie depuis l'autre séance) */
-  locked?: boolean;
+function Activity({ a, max, plan, linked, extra, label, onUse }: {
+  a: SessionLog; max: number; plan: PlanSession; linked: boolean; extra: boolean; label: string; onUse: (p: StravaPrefill) => void;
 }) {
   const s = a.strava!;
   const [open, setOpen] = useState(false);
@@ -78,7 +79,7 @@ function Activity({ a, max, plan, linked, extra, onUse, locked }: {
   }
 
   const rpe = suggestRpe(s.avgHr, max, plan.kind);
-  const canUse = plan.kind !== "competition" && !locked;
+  const canUse = plan.kind !== "competition";
 
   return (
     <div className="strava-act">
@@ -110,7 +111,7 @@ function Activity({ a, max, plan, linked, extra, onUse, locked }: {
         ) : canUse ? (
           <button className="btn small primary"
             onClick={() => onUse({ stravaId: s.id, durationMin: Math.round(s.movingTimeS / 60), rpe, avgHr: s.avgHr })}>
-            Valider avec Strava
+            {label}
           </button>
         ) : <span />}
       </div>

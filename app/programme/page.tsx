@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, diffDays, formatShort, mondayOf, toDate } from "@/lib/dates";
 import { BLOCKS, blockFor, blockWeeks, PROGRAM_START, sessionFor, testComp, type Block, type BlockType, type PlanSession } from "@/lib/program";
-import { dayDone } from "@/lib/parts";
+import { dayDone, partLog } from "@/lib/parts";
+import { PartsBar, PartsLines, sessionCount } from "../components/DayParts";
 import { useData } from "@/lib/store";
 import type { AppData } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
@@ -83,7 +84,9 @@ export default function ProgrammePage() {
               const wIdx = Math.min(mondays.length - 1, Math.max(0, weekSel[b.id] ?? curWeek));
               const week = list.filter((x) => mondayOf(x.date) === mondays[wIdx]);
               const planned = week.filter((x) => x.kind !== "repos" && x.kind !== "competition");
-              const doneN = planned.filter((x) => loggedDates.has(x.date)).length;
+              // journée en double : deux séances à faire, comptées chacune
+              const plannedN = planned.reduce((n, x) => n + sessionCount(x), 0);
+              const doneN = planned.reduce((n, x) => n + (x.parts?.length ? x.parts.filter((p) => partLog(data, x.date, x, p.id)).length : loggedDates.has(x.date) ? 1 : 0), 0);
               return (
                 <div key={b.id} className={`v-block${b === current ? " now" : ""}${done ? " past" : ""}`}>
                   <button type="button" className="v-li" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : b.id)}>
@@ -110,7 +113,7 @@ export default function ProgrammePage() {
                         })}
                       </div>
                       {week[0] && week[0].date <= today && planned.length > 0 && (
-                        <p className="v-wkdone">{doneN}/{planned.length} séances faites cette semaine-là</p>
+                        <p className="v-wkdone">{doneN}/{plannedN} séances faites cette semaine-là</p>
                       )}
                       <div className="v-days v-days-in">
                         {week.map((x) => {
@@ -122,6 +125,20 @@ export default function ProgrammePage() {
                             <Link key={x.date} href={`/seance?date=${x.date}`}
                               className={`v-li${x.date === today ? " today" : ""}${x.date < today ? " past" : ""}`}>
                               <span className="dn"><small>{WD[(d.getUTCDay() + 6) % 7]}</small><b>{d.getUTCDate()}</b></span>
+                              {x.parts?.length ? (
+                                <>
+                                  <PartsBar plan={x} />
+                                  <span className="t">
+                                    <PartsLines data={data} plan={x} check />
+                                    {(x.swappedWith || x.movedFrom || extras.length > 0) && (
+                                      <small>
+                                        {x.swappedWith ? "⇄ échangée" : x.movedFrom ? "↷ décalée" : ""}
+                                        {extras.length > 0 ? `${x.swappedWith || x.movedFrom ? " · " : ""}+ ${extras.map((e) => e.title).join(", ")}` : ""}
+                                      </small>
+                                    )}
+                                  </span>
+                                </>
+                              ) : (<>
                               <span className="kb" aria-hidden style={{ background: kindColor(x.kind) }} />
                               <span className="t">
                                 {x.skipped ? x.skipped.title : x.title}
@@ -134,6 +151,7 @@ export default function ProgrammePage() {
                               <span className="r">
                                 {loggedDates.has(x.date) ? <span style={{ color: "var(--done)" }}><IconCheck size={16} /></span> : x.durationMin > 0 && !x.postponed && !x.skipped ? `${x.durationMin} min` : ""}
                               </span>
+                              </>)}
                             </Link>
                           );
                         })}
