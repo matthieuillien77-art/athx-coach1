@@ -15,7 +15,7 @@ import LiveSession from "../components/LiveSession";
 import LogSheet from "../components/LogSheet";
 import StravaDayCard, { type StravaPrefill } from "../components/StravaDayCard";
 import TopBar from "../components/TopBar";
-import DayOptions, { MissedYesterday } from "../components/DayOptions";
+import DayOptions from "../components/DayOptions";
 import CoachPanel from "../components/CoachPanel";
 import AltPicker from "../components/AltPicker";
 import StravaWrite from "../components/StravaWrite";
@@ -24,25 +24,32 @@ import { clearLive, loadLive } from "@/lib/live";
 import FootMatch from "../components/FootMatch";
 import { isFoot } from "@/lib/foot";
 import { isPart, itemKeys, nextPart, PART_LABEL, partLog, partSession } from "@/lib/parts";
-import type { PartId } from "@/lib/program";
+import { markDone, targetOf } from "@/lib/strava-link";
+import type { PartId, PlanSession } from "@/lib/program";
+import type { ItemCheck, SessionLog } from "@/lib/types";
+
+/** Une séance de la journée : la journée entière, ou le matin / le soir d'une journée en double. */
+type Slot = PartId | "jour";
 
 export default function SeancePage() {
   const data = useData();
   const today = useToday();
   const dateParam = useQueryParam("date");
   const focusParam = useQueryParam("focus");
+  const finishParam = useQueryParam("finish");
+  const partParam = useQueryParam("part");
   const [sheet, setSheet] = useState(false);
-  const [finish, setFinish] = useState(false);
-  const [focus, setFocus] = useState(false);
+  // séance ouverte en mode focus / en train d'être terminée (« auto » : la prochaine à faire)
+  const [finish, setFinish] = useState<Slot | "auto" | null>(null);
+  const [focus, setFocus] = useState<Slot | "auto" | null>(null);
   const [prefill, setPrefill] = useState<StravaPrefill | undefined>();
-  const [showDone, setShowDone] = useState(false);
   const [coach, setCoach] = useState<CoachMode | null>(null);
   const [alt, setAlt] = useState(false);
   const [write, setWrite] = useState(false);
-  const partParam = useQueryParam("part");
-  const [partSel, setPartSel] = useState<PartId | null>(null);
 
-  useEffect(() => { if (focusParam === "1") setFocus(true); }, [focusParam]);
+  useEffect(() => { if (focusParam === "1") setFocus(isPart(partParam) ? partParam : "auto"); }, [focusParam, partParam]);
+  // « Je l'ai faite » depuis l'accueil : on arrive directement sur le ressenti
+  useEffect(() => { if (finishParam === "1") setFinish("auto"); }, [finishParam]);
   const coachParam = useQueryParam("coach");
   useEffect(() => { if (coachParam === "seance" || coachParam === "question" || coachParam === "idee") setCoach(coachParam); }, [coachParam]);
   // séance en cours quand tu as quitté l'app : on rouvre le mode focus là où tu étais
@@ -50,61 +57,57 @@ export default function SeancePage() {
     if (!today) return;
     const d = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
     const l = loadLive(d);
-    if (l) { if (l.part) setPartSel(l.part); setFocus(true); }
+    if (l) setFocus(l.part ?? "jour");
   }, [today, dateParam]);
 
   if (!today) return <TopBar />;
 
   const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
   const day = sessionFor(data, date);
-  // journée en double : deux séances (matin, soir) qui se lancent, se terminent et se relient à Strava à part
-  const part = day.parts?.length ? (partSel ?? (isPart(partParam) ? partParam : nextPart(data, date, day))) : undefined;
-  const plan = partSession(day, part);
+  // journée en double : la séance du matin puis celle du soir, l'une sous l'autre ; chacune se lance,
+  // se termine et se relie à Strava à part
+  const slots: Slot[] = day.parts?.length ? day.parts.map((p) => p.id) : ["jour"];
+  const planOf = (s: Slot) => (s === "jour" ? day : partSession(day, s));
+  const logOf = (s: Slot) => partLog(data, date, day, s === "jour" ? undefined : s);
+  const pending = (day.parts?.length ? nextPart(data, date, day) : undefined) ?? slots[0];
+  const resolve = (s: Slot | "auto") => (s === "auto" ? pending : s);
+  const next = planOf(pending);
+  const nextLog = logOf(pending);
+  const anyLogged = slots.some((s) => !!logOf(s));
   const checks = data.checks[date] ?? {};
-  const logged = partLog(data, date, day, part);
-  const keys = itemKeys(plan);
-  // activité Strava déjà rattachée à l'autre séance du jour
-  const otherLinks = new Map<number, string>();
-  day.parts?.filter((p) => p.id !== part).forEach((p) => {
-    const id = partLog(data, date, day, p.id)?.stravaId;
-    if (id) otherLinks.set(id, `Séance du ${PART_LABEL[p.id].toLowerCase()}`);
-  });
-  const pickPart = (id: PartId) => { setPartSel(id); setShowDone(false); setAlt(false); setPrefill(undefined); };
+
   const strava = data.sessions.filter((s) => s.date === date && s.source === "strava")
     .sort((a, b) => (a.strava?.time ?? "").localeCompare(b.strava?.time ?? ""));
   const footGame = strava.filter(isFoot).sort((a, b) => b.strava!.movingTimeS - a.strava!.movingTimeS)[0];
-  const training = plan.kind !== "competition";
-  const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
+  const training = day.kind !== "competition";
 
-  const startable = training && total > 0 && !logged && !plan.skipped;
-  const rows: { label: string; sub?: string; act: () => void; href?: string }[] = training && !plan.skipped ? [
-    ...(!logged ? [{ label: alt ? "Garder la séance prévue" : "Faire une autre séance à la place", act: () => { setAlt((v) => !v); setCoach(null); } }] : []),
+  // activités Strava déjà rattachées : à quelle séance
+  const links = new Map<number, string>();
+  if (day.parts?.length) day.parts.forEach((p) => {
+    const id = logOf(p.id)?.stravaId;
+    if (id) links.set(id, `Séance du ${PART_LABEL[p.id].toLowerCase()}`);
+  });
+  const allLinked = slots.every((s) => !!logOf(s)?.stravaId);
+
+  const rows: { label: string; sub?: string; act: () => void; href?: string }[] = training && !day.skipped ? [
+    ...(!anyLogged ? [{ label: alt ? "Garder la séance prévue" : "Faire une autre séance à la place", act: () => { setAlt((v) => !v); setCoach(null); } }] : []),
     { label: "Dicter au coach", sub: "à la voix, pendant ou après", act: () => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     { label: "Ajouter une photo", sub: "écran du rameur, tableau", act: () => {}, href: `/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}` },
-    { label: "Saisir les séries à la main", act: () => setSheet(true) },
+    { label: "Saisir les séries à la main", sub: next.part ? `séance du ${PART_LABEL[next.part].toLowerCase()}` : undefined, act: () => setSheet(true) },
     { label: "Poser une question au coach", act: () => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-    ...(!data.settings.guest && !logged?.stravaId ? [{ label: "Écrire sur Strava", act: () => setWrite(true) }] : []),
+    ...(!data.settings.guest && !nextLog?.stravaId ? [{ label: "Écrire sur Strava", sub: next.part ? `séance du ${PART_LABEL[next.part].toLowerCase()}` : undefined, act: () => setWrite(true) }] : []),
   ] : [];
+
+  const focusSlot = focus ? resolve(focus) : null;
+  const finishSlot = finish ? resolve(finish) : null;
 
   return (
     <div className="v11">
       <TopBar title="Séance" />
       <p className="v-sub">
-        {formatLong(date)}{plan.block ? ` · ${plan.block.name}, semaine ${plan.week} sur ${blockWeeks(plan.block)}` : ""}{date === today ? "" : date < today ? " · passée" : " · à venir"}
+        {formatLong(date)}{day.block ? ` · ${day.block.name}, semaine ${day.week} sur ${blockWeeks(day.block)}` : ""}{date === today ? "" : date < today ? " · passée" : " · à venir"}
+        {day.parts?.length ? ` · ${day.parts.length} séances` : ""}
       </p>
-
-      {day.parts?.length && part ? (
-        <div className="v-sgc" role="tablist" aria-label="Séances du jour">
-          {day.parts.map((p) => {
-            const done = !!partLog(data, date, day, p.id);
-            return (
-              <button key={p.id} role="tab" type="button" aria-selected={part === p.id} onClick={() => pickPart(p.id)}>
-                {PART_LABEL[p.id]}{done ? " · faite" : ` · ${p.durationMin} min`}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
 
       {coach && (
         <div className="card coach-inline">
@@ -116,56 +119,27 @@ export default function SeancePage() {
         </div>
       )}
 
-      {date === today && !logged && <div className="card v-missed"><MissedYesterday data={data} today={today} /></div>}
-
-      <article className="card v-main" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
-        <span className="v-k"><i style={{ background: kindColor(plan.kind) }} />{KIND_LABEL[plan.kind]}{plan.durationMin > 0 ? ` · ≈ ${plan.durationMin} min` : ""}</span>
-        <h2>{plan.title}</h2>
-        {plan.focus && <p className="v-note">{plan.focus}</p>}
-        {startable && <HoldButton label="Maintenir pour lancer" onDone={() => setFocus(true)} />}
-        {logged && (
-          <>
-            <button type="button" className="v-done" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
-              <span className="v-done-ic"><IconCheck size={16} /></span>
-              <span>Faite · {logged.title}{logged.rpe ? ` · RPE ${logged.rpe}` : ""}</span>
-            </button>
-            <div className="v-acts">
-              <button className="v-btn2" type="button" onClick={() => setShowDone((v) => !v)}>{showDone ? "Masquer le détail" : "Voir le détail"}</button>
-              <button className="v-btn2" type="button" onClick={() => setFinish(true)}>Modifier le ressenti</button>
-            </div>
-            {logged.coach && <p className="v-note" style={{ marginTop: 12 }}><b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}</p>}
-          </>
-        )}
-      </article>
+      {slots.map((slot) => (
+        <SlotBlock key={slot} slot={slot} plan={planOf(slot)} logged={logOf(slot)} checks={checks}
+          onStart={() => setFocus(slot)} onFinish={() => setFinish(slot)} />
+      ))}
 
       {alt && !coach && (
         <AltPicker data={data} date={date} onPicked={() => { setAlt(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           onCoach={() => { setAlt(false); setCoach("idee"); }} />
       )}
 
-      {plan.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
-      {plan.kind === "foot" && !footGame && <div className="notice" style={{ marginTop: 12 }}>Match pas encore importé de Strava.</div>}
+      {day.kind === "foot" && footGame && <FootMatch data={data} activity={footGame} />}
+      {day.kind === "foot" && !footGame && <div className="notice" style={{ marginTop: 12 }}>Match pas encore importé de Strava.</div>}
 
-      {plan.custom && (
+      {day.custom && (
         <div className="notice" style={{ marginTop: 12 }}>
-          {plan.reason ?? "Séance remplacée."}{" "}
+          {day.reason ?? "Séance remplacée."}{" "}
           <button className="btn small ghost"
             onClick={() => update((d) => { const o = { ...d.overrides }; delete o[date]; return { ...d, overrides: o }; })}>
             Revenir au plan
           </button>
         </div>
-      )}
-
-      {(!logged || showDone) && (
-        <>
-          <div className="v-sec"><h2>{part ? `Le plan du ${PART_LABEL[part].toLowerCase()}` : "Le plan"}</h2>{total > 0 && <span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span>}</div>
-          <div className="v-plan"><LiveSession session={plan} checks={checks} /></div>
-          {training && !plan.skipped && !logged && (
-            <button className="btn primary block v-finish" onClick={() => setFinish(true)} disabled={!Object.entries(checks).some(([k, c]) => c.done && keys.has(k))}>
-              {part ? `Terminer la séance du ${PART_LABEL[part].toLowerCase()}` : "Terminer la séance"}
-            </button>
-          )}
-        </>
       )}
 
       <div className="v-sec"><h2>Changer</h2></div>
@@ -182,44 +156,98 @@ export default function SeancePage() {
         <StravaDayCard
           data={data}
           activities={strava}
-          plan={plan}
-          linkedId={logged?.stravaId}
-          otherLinks={part ? otherLinks : undefined}
-          onUse={(p) => {
+          plan={day}
+          linkedId={day.parts?.length ? undefined : logOf("jour")?.stravaId}
+          links={links}
+          allLinked={allLinked}
+          useLabel={(a) => {
+            const t = day.parts?.length ? targetOf(data, a)?.part : undefined;
+            return t ? `Valider le ${PART_LABEL[t].toLowerCase()}` : "Valider avec Strava";
+          }}
+          onUse={(p, a) => {
+            const t: Slot = (day.parts?.length ? targetOf(data, a)?.part : undefined) ?? "jour";
+            const target = planOf(t);
             // séance d'endurance : l'activité Strava suffit, on coche tout
-            if (plan.kind === "endurance") {
-              update((d) => {
-                const day: Record<string, { done: boolean }> = { ...(d.checks[date] ?? {}) };
-                plan.sections.forEach((sec, si) => sec.items.forEach((it, ii) => {
-                  const k = it.key ?? `${si}-${ii}`;
-                  day[k] = { ...(day[k] ?? {}), done: true };
-                }));
-                return { ...d, checks: { ...d.checks, [date]: day } };
-              });
-            }
+            if (target.kind === "endurance") markDone(date, target);
             setPrefill(p);
-            setFinish(true);
+            setFinish(t);
           }}
         />
       )}
 
-      {focus && (
+      {focusSlot && (
         <FocusMode
-          key={part ?? "jour"}
-          session={plan}
+          key={focusSlot}
+          session={planOf(focusSlot)}
           checks={checks}
-          onClose={() => { clearLive(); setFocus(false); }}
-          onFinish={() => { clearLive(); setFocus(false); setFinish(true); }}
+          onClose={() => { clearLive(); setFocus(null); }}
+          onFinish={() => { clearLive(); setFocus(null); setFinish(focusSlot); }}
         />
       )}
 
-      {finish && (
-        <FinishSheet session={plan} prefill={prefill} onClose={() => { setFinish(false); setPrefill(undefined); }} />
+      {finishSlot && (
+        <FinishSheet session={planOf(finishSlot)} prefill={prefill} onClose={() => { setFinish(null); setPrefill(undefined); }} />
       )}
 
-      {write && <StravaWrite date={date} log={logged} plan={plan} checks={checks} onClose={() => setWrite(false)} />}
+      {write && <StravaWrite date={date} log={nextLog} plan={next} checks={checks} onClose={() => setWrite(false)} />}
 
-      {sheet && <LogSheet date={date} plan={plan} existing={logged} onClose={() => setSheet(false)} />}
+      {sheet && <LogSheet date={date} plan={next} existing={nextLog} onClose={() => setSheet(false)} />}
     </div>
+  );
+}
+
+/** Carte d'une séance (titre, consigne, lancer / faite) puis son plan. Matin et soir ont chacun la leur. */
+function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
+  slot: Slot;
+  plan: PlanSession;
+  logged?: SessionLog;
+  checks: Record<string, ItemCheck>;
+  onStart: () => void;
+  onFinish: () => void;
+}) {
+  const [showDone, setShowDone] = useState(false);
+  const training = plan.kind !== "competition";
+  const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
+  const keys = itemKeys(plan);
+  const startable = training && total > 0 && !logged && !plan.skipped;
+  const when = slot === "jour" ? "" : PART_LABEL[slot].toLowerCase();
+  return (
+    <section className={`v-slot${slot === "jour" ? "" : " is-part"}`} aria-label={when ? `Séance du ${when}` : undefined}>
+      <article className="card v-main" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
+        <span className="v-k">
+          <i style={{ background: kindColor(plan.kind) }} />
+          {slot !== "jour" && <b className="v-when">{PART_LABEL[slot]}</b>}
+          {KIND_LABEL[plan.kind]}{plan.durationMin > 0 ? ` · ≈ ${plan.durationMin} min` : ""}
+        </span>
+        <h2>{plan.title}</h2>
+        {plan.focus && <p className="v-note">{plan.focus}</p>}
+        {startable && <HoldButton label={when ? `Maintenir pour lancer le ${when}` : "Maintenir pour lancer"} onDone={onStart} />}
+        {logged && (
+          <>
+            <button type="button" className="v-done" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
+              <span className="v-done-ic"><IconCheck size={16} /></span>
+              <span>Faite · {logged.title}{logged.rpe ? ` · RPE ${logged.rpe}` : ""}</span>
+            </button>
+            <div className="v-acts">
+              <button className="v-btn2" type="button" onClick={() => setShowDone((v) => !v)}>{showDone ? "Masquer le détail" : "Voir le détail"}</button>
+              <button className="v-btn2" type="button" onClick={onFinish}>Modifier le ressenti</button>
+            </div>
+            {logged.coach && <p className="v-note" style={{ marginTop: 12 }}><b style={{ color: "var(--text)" }}>Coach · {logged.coach.score}/100</b> — {logged.coach.resume}</p>}
+          </>
+        )}
+      </article>
+
+      {(!logged || showDone) && total > 0 && (
+        <>
+          <div className="v-sec"><h2>{when ? `Le plan du ${when}` : "Le plan"}</h2><span className="v-sec-r">{plan.sections.length} partie{plan.sections.length > 1 ? "s" : ""}</span></div>
+          <div className="v-plan"><LiveSession session={plan} checks={checks} /></div>
+          {training && !plan.skipped && !logged && (
+            <button className="btn primary block v-finish" onClick={onFinish} disabled={!Object.entries(checks).some(([k, c]) => c.done && keys.has(k))}>
+              {when ? `Terminer la séance du ${when}` : "Terminer la séance"}
+            </button>
+          )}
+        </>
+      )}
+    </section>
   );
 }

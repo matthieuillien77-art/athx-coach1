@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { markDone } from "@/lib/strava-link";
 import { canPostpone, previewPostpone, sessionFor, swapOf } from "@/lib/program";
 import { update } from "@/lib/store";
 import type { AppData } from "@/lib/types";
@@ -188,26 +190,35 @@ function Option({ on, onClick, title, sub, children }: { on: boolean; onClick: (
   );
 }
 
-/** Séance d'hier pas faite : la caser aujourd'hui, la valider, ou dire qu'elle a sauté. */
+/**
+ * Accueil : la séance d'hier n'est pas notée, on demande juste si elle a été faite.
+ * Oui : tout est coché et on ouvre le ressenti. Non : elle est marquée non faite.
+ */
 export function MissedYesterday({ data, today }: { data: AppData; today: string }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const s = missedYesterday(data, today);
   if (!s) return null;
   const y = s.date;
   const todayStarted = data.sessions.some((x) => x.date === today && x.source !== "strava") || Object.values(data.checks[today] ?? {}).some((c) => c.done);
-  const canToday = sameWeek(y, today) && !todayStarted && s.kind !== "foot" && !s.custom && new Date(`${y}T12:00:00`).getDay() !== 0;
+  const canToday = sameWeek(y, today) && !todayStarted && s.kind !== "foot" && !s.custom && !s.parts?.length && new Date(`${y}T12:00:00`).getDay() !== 0;
   const prev = open && canToday ? previewPostpone(data, y) : null;
   return (
-    <div className="missed" style={{ ["--k" as string]: kindColor(s.kind) }}>
-      <div className="missed-head">
-        <span className="eyebrow">Séance d&apos;hier, pas notée</span>
-        <b>{s.title}</b>
+    <section className="card v-ask" style={{ ["--k" as string]: kindColor(s.kind) }} aria-labelledby="v-ask-t">
+      <span className="v-k"><i style={{ background: kindColor(s.kind) }} />Hier · pas encore notée</span>
+      <b id="v-ask-t">{s.title}</b>
+      <p>Tu l&apos;as faite ?</p>
+      <div className="v-ask-btns">
+        <button type="button" className="v-ask-yes" onClick={() => { markDone(y, s); router.push(`/seance?date=${y}&finish=1`); }}>
+          Oui, je l&apos;ai faite
+        </button>
+        <button type="button" className="v-ask-no" onClick={() => skipDay(y, "Non faite")}>Non</button>
       </div>
-      <div className="missed-actions">
-        {canToday && <button className={`btn small ${open ? "on" : ""}`} onClick={() => setOpen((v) => !v)}>La faire aujourd&apos;hui</button>}
-        <Link className="btn small" href={`/seance?date=${y}`}>Je l&apos;ai faite</Link>
-        <button className="btn small ghost" onClick={() => skipDay(y, "Non faite")}>Pas faite</button>
-      </div>
+      {canToday && (
+        <button type="button" className="v-ask-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? "Garder la semaine comme elle est" : "La faire aujourd'hui à la place"}
+        </button>
+      )}
       {open && prev && (
         <div className="missed-preview">
           <p className="caption muted" style={{ margin: "0 0 8px" }}>La semaine glisse d&apos;un jour à partir d&apos;hier :</p>
@@ -227,6 +238,6 @@ export function MissedYesterday({ data, today }: { data: AppData; today: string 
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

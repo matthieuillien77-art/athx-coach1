@@ -16,6 +16,9 @@ import { autoLinkStrava } from "@/lib/strava-link";
 import { KIND_LABEL, kindColor } from "./components/SessionCard";
 import TopBar from "./components/TopBar";
 import { GuestSeason, GuestStart } from "./components/GuestProgramme";
+import { PartsBar, PartsLines, sessionCount } from "./components/DayParts";
+import { MissedYesterday } from "./components/DayOptions";
+import { PART_LABEL } from "@/lib/parts";
 
 type Data = ReturnType<typeof useData>;
 
@@ -89,21 +92,50 @@ function oneLine(plan: ReturnType<typeof sessionFor>, n = 3): string {
 /** La séance du jour en une carte : on la touche, on arrive dans Séance (c'est là qu'on la lance). */
 function TodayCard({ data, today }: { data: Data; today: string }) {
   const plan = sessionFor(data, today);
-  const done = dayDone(data, today, plan);
-  const logged = done ? data.sessions.find((s) => s.date === today && s.source !== "strava") : undefined;
-  // journée en double : on dit laquelle des deux séances reste à faire
-  const next = plan.parts?.length && !done ? nextPart(data, today, plan) : undefined;
-  const half = next && partLog(data, today, plan, plan.parts![0].id) ? `Matin faite · reste ${partSession(plan, next).title.toLowerCase()} ce soir` : undefined;
-  const sub = half ?? oneLine(plan);
+  if (plan.parts?.length) return <TodayParts data={data} plan={plan} />;
+  const logged = data.sessions.find((s) => s.date === today && s.source !== "strava");
+  const sub = oneLine(plan);
   return (
     <Link href="/seance" className={`card v-today press${logged ? " done" : ""}`}>
       <span>
         <span className="v-k"><i style={{ background: kindColor(plan.kind) }} />Aujourd&apos;hui · {KIND_LABEL[plan.kind]}{plan.durationMin > 0 ? ` · ${plan.durationMin} min` : ""}</span>
         <b>{plan.title}</b>
-        {logged ? <small className="ok">{plan.parts?.length ? "Matin et soir faits" : `Faite · ${logged.title}`}</small> : sub && <small>{sub}</small>}
+        {logged ? <small className="ok">Faite · {logged.title}</small> : sub && <small>{sub}</small>}
       </span>
       <span className="v-chev" aria-hidden />
     </Link>
+  );
+}
+
+/** Journée en double : une carte, deux séances (matin, soir), chacune sur sa ligne et faite à part. */
+function TodayParts({ data, plan }: { data: Data; plan: ReturnType<typeof sessionFor> }) {
+  const total = plan.parts!.reduce((t, p) => t + p.durationMin, 0);
+  const done = dayDone(data, plan.date, plan);
+  const next = nextPart(data, plan.date, plan);
+  return (
+    <section className={`card v-today2${done ? " done" : ""}`} aria-label="Aujourd'hui, deux séances">
+      <span className="v-k">Aujourd&apos;hui · {plan.parts!.length} séances · {total} min</span>
+      {plan.parts!.map((p) => {
+        const s = partSession(plan, p.id);
+        const log = partLog(data, plan.date, plan, p.id);
+        const line = oneLine(s);
+        // « Footing zone 2 » sous « Footing zone 2 » : rien à ajouter
+        const sub = log ? `Faite${log.rpe ? ` · RPE ${log.rpe}` : ""}` : line.toLowerCase() === s.title.toLowerCase() ? "" : line;
+        return (
+          <Link key={p.id} href="/seance" className={`v-tp press${log ? " is-done" : ""}${!done && next === p.id ? " is-next" : ""}`}
+            aria-label={`${PART_LABEL[p.id]} : ${s.title}${log ? ", faite" : ""}`}>
+            <span className="kb" aria-hidden style={{ background: kindColor(p.kind) }} />
+            <span className="t">
+              <span className="v-when">{PART_LABEL[p.id]}</span>
+              <b>{s.title}</b>
+              {sub && <small className={log ? "ok" : undefined}>{sub}</small>}
+            </span>
+            <span className="r">{log ? "" : `${p.durationMin} min`}</span>
+            <span className="v-chev" aria-hidden />
+          </Link>
+        );
+      })}
+    </section>
   );
 }
 
@@ -243,7 +275,13 @@ function WeekList({ data, today }: { data: Data; today: string }) {
           const { date, plan, logged, d, blocked } = r;
           const label = `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} : ${plan.title}`;
           const sub = plan.swappedWith ? `échangée avec ${short(plan.swappedWith)}` : low(oneLine(plan, 2));
-          const inner = (
+          const inner = plan.parts?.length && !swapping ? (
+            <>
+              <span className="dn"><small>{WD[d.getUTCDay()]}</small><b>{d.getUTCDate()}</b></span>
+              <PartsBar plan={plan} />
+              <span className="t"><PartsLines data={data} plan={plan} /></span>
+            </>
+          ) : (
             <>
               <span className="dn"><small>{WD[d.getUTCDay()]}</small><b>{d.getUTCDate()}</b></span>
               <span className="kb" aria-hidden style={{ background: kindColor(plan.kind) }} />
@@ -288,17 +326,21 @@ const KIND_NAME: Record<string, string> = { force: "Force", endurance: "Enduranc
 
 /** En tête des 7 prochains jours : nombre de séances, temps total, et la répartition par type. */
 function WeekSummary({ rows }: { rows: { plan: ReturnType<typeof sessionFor> }[] }) {
-  const work = rows.filter((r) => r.plan.durationMin > 0 && r.plan.kind !== "repos");
+  // journée en double : deux séances, chacune comptée avec son type (force le matin, endurance le soir)
+  const work = rows.filter((r) => r.plan.durationMin > 0 && r.plan.kind !== "repos").reduce((n, r) => n + sessionCount(r.plan), 0);
   const tot = rows.reduce((a, r) => a + (r.plan.durationMin || 0), 0);
   if (!tot) return null;
   const by: Record<string, number> = {};
-  rows.forEach((r) => { if (r.plan.durationMin) by[r.plan.kind] = (by[r.plan.kind] ?? 0) + r.plan.durationMin; });
+  rows.forEach((r) => {
+    const pieces = r.plan.parts?.length ? r.plan.parts : r.plan.durationMin ? [{ kind: r.plan.kind, durationMin: r.plan.durationMin }] : [];
+    pieces.forEach((p) => { by[p.kind] = (by[p.kind] ?? 0) + p.durationMin; });
+  });
   const kinds = Object.keys(by).sort((a, b) => by[b] - by[a]);
   const tests = rows.filter((r) => r.plan.kind === "test").length;
   return (
     <div className="card v-wsum">
       <div className="l">
-        <b>{work.length} {work.length > 1 ? "séances" : "séance"} · {Math.floor(tot / 60)} h {String(tot % 60).padStart(2, "0")}</b>
+        <b>{work} {work > 1 ? "séances" : "séance"} · {Math.floor(tot / 60)} h {String(tot % 60).padStart(2, "0")}</b>
         {tests > 0 && <span>dont {tests} {tests > 1 ? "tests" : "test"}</span>}
       </div>
       <div className="bar" aria-hidden>{kinds.map((k) => <i key={k} style={{ flex: by[k], background: kindColor(k as Parameters<typeof kindColor>[0]) }} />)}</div>
@@ -362,6 +404,7 @@ export default function TodayPage() {
       <ResumeLive />
       {!guest && <SeasonHero data={data} today={today} />}
       {!guest && <PhaseLine data={data} today={today} />}
+      <MissedYesterday data={data} today={today} />
       <TodayCard data={data} today={today} />
       <WeekList data={data} today={today} />
       {guest && <GuestSeason data={data} today={today} />}

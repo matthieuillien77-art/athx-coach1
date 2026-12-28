@@ -69,6 +69,11 @@ function markAllDone(d: AppData, plan: PlanSession): AppData["checks"] {
   return { ...d.checks, [plan.date]: day };
 }
 
+/** Coche tous les exercices d'une séance (validée par une activité Strava, ou faite sans rien noter). */
+export function markDone(date: string, plan: PlanSession) {
+  update((d) => ({ ...d, checks: markAllDone(d, { ...plan, date }) }));
+}
+
 function logFromActivity(plan: PlanSession, a: SessionLog): SessionLog {
   return {
     id: uid(),
