@@ -200,7 +200,7 @@ export function MissedYesterday({ data, today }: { data: AppData; today: string 
   const s = missedYesterday(data, today);
   if (!s) return null;
   const y = s.date;
-  const todayStarted = data.sessions.some((x) => x.date === today && x.source !== "strava") || Object.values(data.checks[today] ?? {}).some((c) => c.done);
+  const todayStarted = data.sessions.some((x) => x.date === today && x.source !== "strava") || Object.values(data.checks[today] ?? {}).some((c) => c.done || c.skipped);
   const canToday = sameWeek(y, today) && !todayStarted && s.kind !== "foot" && !s.custom && !s.parts?.length && new Date(`${y}T12:00:00`).getDay() !== 0;
   const prev = open && canToday ? previewPostpone(data, y) : null;
   return (

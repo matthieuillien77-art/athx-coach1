@@ -24,7 +24,7 @@ const WD = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 export const dayLabel = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return `${WD[d.getDay()]} ${d.getDate()}`; };
 
 const logged = (data: AppData, date: string) => data.sessions.some((s) => s.date === date && s.source !== "strava");
-const started = (data: AppData, date: string) => Object.values(data.checks[date] ?? {}).some((c) => c.done);
+const started = (data: AppData, date: string) => Object.values(data.checks[date] ?? {}).some((c) => c.done || c.skipped);
 const fixed = (s: PlanSession) => s.kind === "foot" || s.kind === "competition";
 
 export interface SwapChoice { date: string; session: PlanSession; warn?: string }

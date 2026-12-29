@@ -44,6 +44,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
     sec.items.map((it, ii) => ({ it, c: checks[it.key ?? itemKey(si, ii)] })),
   );
   const doneCount = items.filter((x) => x.c?.done).length;
+  const skippedCount = items.filter((x) => x.c?.skipped).length;
 
   function save() {
     const today = todayISO();
@@ -68,7 +69,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
         name: it.name,
         planned: it.load ? `${it.detail} · ${it.load} kg` : it.detail,
         load: c?.load,
-        done: c?.done ? checkSummary(c) || "fait" : "non fait",
+        done: c?.done ? checkSummary(c) || "fait" : (c?.skipped && checkSummary({ ...c, done: true })) || "non fait",
       })),
       coach: existing?.coach,
       stravaId: prefill?.stravaId ?? existing?.stravaId,
@@ -149,7 +150,7 @@ export default function FinishSheet({ session, onClose, prefill }: {
               <button className="btn small ghost" onClick={onClose}>Fermer</button>
             </div>
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-              {doneCount}/{items.length} exercices faits. C'était comment ?
+              {doneCount}/{items.length} exercices faits{skippedCount ? `, ${skippedCount} laissé${skippedCount > 1 ? "s" : ""} de côté` : ""}. C'était comment ?
             </p>
             {prefill && (
               <div className="notice">

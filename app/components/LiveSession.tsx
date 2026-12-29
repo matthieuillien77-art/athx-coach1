@@ -14,6 +14,7 @@ import { chainOf, isErgo, restOf, setsOf, setTimerOf, workOf } from "@/lib/timin
 import { unlockAudio } from "@/lib/sound";
 import ErgoPhoto from "./ErgoPhoto";
 import Steps from "./Steps";
+import EditExerciseForm from "./EditExercise";
 import AddExerciseForm, { addExercise, removeExercise } from "./AddExercise";
 import { bestSet, plannedLoad, plannedReps, setsSummary } from "@/lib/sets";
 import RestBar from "./RestBar";
@@ -40,12 +41,20 @@ export function checkSummary(c?: ItemCheck): string {
 export function setItemCheck(date: string, key: string, value: ItemCheck | null) {
   update((d) => {
     const day = { ...(d.checks[date] ?? {}) };
-    if (value) day[key] = value;
+    // fait : ce n'est plus « ne pas faire »
+    if (value) day[key] = value.done && value.skipped ? { ...value, skipped: undefined } : value;
     else delete day[key];
     // perfs du jour mises à jour à chaque série : RM, courbes et charges suivantes toujours à jour
     return syncDay({ ...d, checks: { ...d.checks, [date]: day } }, date);
   });
 }
+
+/** Réglé : fait, ou laissé de côté exprès. C'est ce qui permet de terminer la séance. */
+export const settled = (c?: ItemCheck) => !!(c?.done || c?.skipped);
+/** « Ne pas faire » : les séries déjà notées restent. */
+export const skipCheck = (c?: ItemCheck): ItemCheck => ({ ...(c ?? {}), done: false, skipped: true });
+/** Retour à faire. */
+export const unskipCheck = (c?: ItemCheck): ItemCheck | null => (c?.sets?.length ? { ...c, skipped: undefined } : null);
 
 export default function LiveSession({
   session,
@@ -71,7 +80,9 @@ export default function LiveSession({
   // (journée en double : seuls les exercices de cette séance comptent)
   const keys = itemKeys(session);
   const done = Object.entries(checks).filter(([k, c]) => c.done && keys.has(k)).length;
-  const started = done > 0;
+  const passed = Object.entries(checks).filter(([k, c]) => c.skipped && keys.has(k)).length;
+  const started = done + passed > 0;
+  const progress = passed ? `${done} fait${done > 1 ? "s" : ""}, ${passed} laissé${passed > 1 ? "s" : ""} de côté, sur ${total}` : done === total ? "Tout est fait" : `${done} sur ${total} faits`;
   const [shown, setShown] = useState(started);
   // un ou deux exercices : rien à replier
   const short = !!embedded && total <= 2;
@@ -118,7 +129,7 @@ export default function LiveSession({
               <span className="muted">{done === total ? "Tout est fait" : "Progression"}</span>
               <span className="num" style={{ fontSize: 16 }}>{done}/{total}</span>
             </div>
-            <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
+            <div className="progress"><span style={{ width: `${((done + passed) / total) * 100}%`, transition: "width .3s" }} /></div>
           </div>
         )}
       </div>}
@@ -127,8 +138,8 @@ export default function LiveSession({
       {action}
       {embedded && started && !locked && (
         <div className="v-prog">
-          <span>{done === total ? "Tout est fait" : `${done} sur ${total} faits`}</span>
-          <div className="progress"><span style={{ width: `${(done / total) * 100}%`, transition: "width .3s" }} /></div>
+          <span>{progress}</span>
+          <div className="progress"><span style={{ width: `${((done + passed) / total) * 100}%`, transition: "width .3s" }} /></div>
         </div>
       )}
       {!expanded && (
@@ -162,6 +173,7 @@ export default function LiveSession({
                 onSave={(v) => { setCheck(key, v, it); setOpen(null); }}
                 onPatch={(v) => setCheck(key, v, it)}
                 interactive={session.kind !== "competition"}
+                date={locked || session.kind === "competition" ? undefined : session.date}
                 onSetEnd={() => { unlockAudio(); setRest({ id: Date.now(), seconds: restOf(it), label: `Après : ${it.name}` }); }}
               />
               {editing && it.added && (
@@ -187,8 +199,10 @@ export default function LiveSession({
 const tracked_ = (item: PlanItem) => !!item.liftKey;
 
 function Row({
-  item, check, open, onOpen, onSave, onPatch, interactive, onSetEnd,
+  item, check, open, onOpen, onSave, onPatch, interactive, onSetEnd, date,
 }: {
+  /** séance en cours : « ne pas faire » et « modifier » possibles */
+  date?: string;
   onSetEnd: () => void;
   item: PlanItem;
   check?: ItemCheck;
@@ -199,55 +213,67 @@ function Row({
   interactive: boolean;
 }) {
   const [timer, setTimer] = useState(false);
+  const [menu, setMenu] = useState<"open" | "edit" | null>(null);
   const work = interactive ? workOf(item) : null;
   const setWork = interactive ? setTimerOf(item) : null; // séries de reps
   const chain = interactive ? chainOf(item) : null; // mobilité en plusieurs mouvements : tout enchaîner
   const multi = tracked_(item) || setsOf(item) > 1;
   const done = !!check?.done;
+  const skipped = !done && !!check?.skipped;
   const tracked = !!item.liftKey;
   // exercice de force ou de muscu : on peut noter charge et reps (facultatif)
   const loadable = !tracked && !item.testId && !item.warmup && (!!item.added || item.load !== undefined || /×|\bkg\b|reps|max/i.test(item.detail));
 
   function toggle() {
     if (done) return onSave(null);
+    if (skipped) return onSave(unskipCheck(check));
     if (tracked) return onOpen();
     onSave({ done: true });
   }
 
   return (
-    <div className={`item live ${done ? "done" : ""}`}>
+    <div className={`item live ${done ? "done" : ""} ${skipped ? "done skipped" : ""}`}>
       <div className="row" style={{ alignItems: "flex-start", gap: 12, minWidth: 0, flex: 1 }}>
         {interactive && (
           <button
-            className={`check ${done ? "on" : ""}`}
+            className={`check ${done ? "on" : ""} ${skipped ? "off" : ""}`}
             onClick={toggle}
-            aria-label={done ? `Décocher ${item.name}` : `Cocher ${item.name}`}
+            aria-label={done ? `Décocher ${item.name}` : skipped ? `Remettre à faire ${item.name}` : `Cocher ${item.name}`}
             aria-pressed={done}
           >
-            {done && <IconCheck size={16} />}
+            {done && <IconCheck size={16} />}{skipped && <span aria-hidden>–</span>}
           </button>
         )}
         <div style={{ minWidth: 0, flex: 1 }}>
-          <button className="item-tap" onClick={(tracked || loadable) && interactive ? onOpen : toggle} disabled={!interactive}>
+          <button className="item-tap" onClick={(tracked || loadable) && interactive && !skipped ? onOpen : toggle} disabled={!interactive}>
             <div className="item-name">
               {item.priority && <span className="prio">Objectif</span>}
               {item.added && <span className="prio added-tag">Ajouté</span>}
+              {item.edited && <span className="prio added-tag">Modifié</span>}
               {item.name}
             </div>
-            {!item.fromDetail && <div className="item-detail">{item.detail}</div>}
-            {item.setPlan && !done && <SetPlanChips plan={item.setPlan} done={check?.sets?.length} />}
-            {item.extra && !done && <div className="rx-extra">En forme : {item.extra}</div>}
-            {item.coachNote && !done && <div className="coach-note">Coach · {item.coachNote}</div>}
+            {!skipped && !item.fromDetail && <div className="item-detail">{item.detail}</div>}
+            {skipped && <div className="item-detail">Pas fait{check?.sets?.length ? ` en entier : ${setsSummary(check.sets)}` : ""}</div>}
+            {!skipped && item.setPlan && !done && <SetPlanChips plan={item.setPlan} done={check?.sets?.length} />}
+            {item.extra && !done && !skipped && <div className="rx-extra">En forme : {item.extra}</div>}
+            {item.coachNote && !done && !skipped && <div className="coach-note">Coach · {item.coachNote}</div>}
             {done && checkSummary(check) && (
               <div className="item-detail" style={{ color: "var(--done)", fontWeight: 600 }}>Fait : {checkSummary(check)}</div>
             )}
           </button>
-          {item.steps && <Steps steps={item.steps} timers={interactive && !done && !item.circuit} />}
-          {item.testId && (
+          {menu === "open" && !done && !skipped && (
+            <div className="item-acts">
+              <button type="button" className="btn small" onClick={() => { setMenu(null); setTimer(false); onSave(skipCheck(check)); }}>Ne pas faire</button>
+              <button type="button" className="btn small" onClick={() => setMenu("edit")}>Modifier</button>
+            </div>
+          )}
+          {menu === "edit" && date && <EditExerciseForm item={item} date={date} onClose={() => setMenu(null)} />}
+          {!skipped && item.steps && <Steps steps={item.steps} timers={interactive && !done && !item.circuit} />}
+          {item.testId && !skipped && (
             <Link href={`/tests?t=${item.testId}`} className="btn small" style={{ marginTop: 8 }}>Saisir le résultat</Link>
           )}
           {open && <LiftForm item={item} check={check} onSave={onSave} optional={!tracked} sets={setsOf(item)} />}
-          {interactive && (work || setWork || chain || isErgo(item)) && (
+          {interactive && !skipped && (work || setWork || chain || isErgo(item)) && (
             <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
               {(work || setWork || chain) && !done && (
                 <button type="button" className={`btn small ${timer ? "primary" : ""}`} onClick={() => setTimer((t) => !t)}>
@@ -274,9 +300,15 @@ function Row({
           )}
         </div>
       </div>
-      {item.load !== undefined && (
+      {item.load !== undefined && !skipped && (
         <div className="load">{item.load.toLocaleString("fr-FR")}<small>kg</small></div>
       )}
+      {date && !done && !skipped && (
+        <button type="button" className="item-more" aria-expanded={!!menu} aria-label={`Ne pas faire ou modifier ${item.name}`} onClick={() => setMenu(menu ? null : "open")}>
+          <i aria-hidden /><i aria-hidden /><i aria-hidden />
+        </button>
+      )}
+      {date && skipped && <button type="button" className="btn small ghost" onClick={toggle}>Remettre</button>}
     </div>
   );
 }

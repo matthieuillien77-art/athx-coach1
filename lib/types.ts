@@ -112,6 +112,8 @@ export interface SetEntry {
 
 export interface ItemCheck {
   done: boolean;
+  /** « Ne pas faire » : exercice laissé de côté exprès (réglé, mais pas compté comme fait) */
+  skipped?: boolean;
   /** meilleure série (ou charge unique) */
   load?: number;
   reps?: number;
@@ -199,6 +201,8 @@ export interface AppData {
   /** Version de l'import complet automatique (toutes les activités, pas seulement course et foot). */
   stravaFullImport?: number;
   /** Exercices ajoutés pendant une séance, par jour. `after` = clé de l'exercice après lequel il s'insère. */
+  /** Exercices modifiés pour une séance : « date|clé » → le nouveau contenu (of : nom prévu ; off : retour au prévu). */
+  edits?: Record<string, { of: string; at: number; off?: boolean; name: string; detail: string; sets?: number; reps?: number; load?: number }>;
   added?: Record<string, { id: string; after: string; name: string; detail: string; sets?: number; load?: number }[]>;
   /** Ce que tu as supprimé exprès (pour que la synchro ne le fasse pas revenir). */
   deleted?: string[];

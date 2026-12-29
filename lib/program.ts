@@ -173,6 +173,8 @@ export interface PlanItem {
   key?: string;
   /** Exercice ajouté pendant la séance (id). */
   added?: string;
+  /** Exercice modifié pour cette séance : son nom prévu au départ. */
+  edited?: string;
   /** Détail mouvement par mouvement quand l'exercice en regroupe plusieurs. */
   steps?: PlanStep[];
   /** Étapes déduites du texte du détail (on n'affiche alors plus le texte brut). */
@@ -1303,7 +1305,30 @@ export function sessionFor(data: AppData, date: string): PlanSession {
   s ??= baseSessionFor(data, date);
   const sk = data.skipped?.[date];
   if (sk && !sk.off && !s.postponed) s = skippedSession(s, sk.reason);
-  return withEvening(data, withRx(data, withAdded(data, s)));
+  return withEdits(data, withEvening(data, withRx(data, withAdded(data, s))));
+}
+
+/** Exercices modifiés pour cette séance : le contenu change, la clé (donc les coches) reste. */
+function withEdits(data: AppData, s: PlanSession): PlanSession {
+  if (!data.edits) return s;
+  return {
+    ...s,
+    sections: s.sections.map((sec) => ({
+      ...sec,
+      items: sec.items.map((it): PlanItem => {
+        const e = data.edits![`${s.date}|${it.key}`];
+        if (!e || e.off || e.of !== it.name) return it;
+        const steps = autoSteps(e.detail);
+        return {
+          name: e.name, detail: e.detail, sets: e.sets, reps: e.reps, load: e.load,
+          key: it.key, added: it.added, warmup: it.warmup, priority: it.priority, edited: it.name,
+          // même mouvement : toujours suivi dans tes RM
+          ...(e.name === it.name ? { liftKey: it.liftKey, testId: it.testId } : {}),
+          ...(steps ? { steps, fromDetail: true } : {}),
+        };
+      }),
+    })),
+  };
 }
 
 /**

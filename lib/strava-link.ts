@@ -15,7 +15,7 @@ import { addDays, diffDays } from "./dates";
 import { partLog, partSession } from "./parts";
 import { sessionFor, type PlanSession } from "./program";
 import { getData, uid, update } from "./store";
-import type { AppData, SessionKind, SessionLog } from "./types";
+import type { AppData, ItemCheck, SessionKind, SessionLog } from "./types";
 
 type Family = "cardio" | "muscu" | "souple" | "marche" | "foot";
 
@@ -61,10 +61,10 @@ function recent(d: AppData, today: string) {
 }
 
 function markAllDone(d: AppData, plan: PlanSession): AppData["checks"] {
-  const day: Record<string, { done: boolean }> = { ...(d.checks[plan.date] ?? {}) };
+  const day: Record<string, ItemCheck> = { ...(d.checks[plan.date] ?? {}) };
   plan.sections.forEach((sec, si) => sec.items.forEach((it, ii) => {
     const k = it.key ?? `${si}-${ii}`;
-    day[k] = { ...(day[k] ?? {}), done: true };
+    if (!day[k]?.skipped) day[k] = { ...(day[k] ?? {}), done: true }; // « ne pas faire » reste pas fait
   }));
   return { ...d.checks, [plan.date]: day };
 }
