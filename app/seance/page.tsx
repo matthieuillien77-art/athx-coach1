@@ -46,6 +46,7 @@ export default function SeancePage() {
   const [coach, setCoach] = useState<CoachMode | null>(null);
   const [alt, setAlt] = useState(false);
   const [write, setWrite] = useState(false);
+  const [more, setMore] = useState(false);
 
   useEffect(() => { if (focusParam === "1") setFocus(isPart(partParam) ? partParam : "auto"); }, [focusParam, partParam]);
   // « Je l'ai faite » depuis l'accueil : on arrive directement sur le ressenti
@@ -89,9 +90,9 @@ export default function SeancePage() {
   });
   const allLinked = slots.every((s) => !!logOf(s)?.stravaId);
 
-  const rows: { label: string; sub?: string; act: () => void; href?: string }[] = training && !day.skipped ? [
+  // « Changer » : modifier, reporter (DayOptions) et dicter restent visibles, le reste est derrière « Plus d'options »
+  const rows: Row[] = training && !day.skipped ? [
     ...(!anyLogged ? [{ label: alt ? "Garder la séance prévue" : "Faire une autre séance à la place", act: () => { setAlt((v) => !v); setCoach(null); } }] : []),
-    { label: "Dicter au coach", sub: "à la voix, pendant ou après", act: () => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     { label: "Ajouter une photo", sub: "écran du rameur, tableau", act: () => {}, href: `/seance?coach=seance&photo=1${date !== today ? `&date=${date}` : ""}` },
     { label: "Saisir les séries à la main", sub: next.part ? `séance du ${PART_LABEL[next.part].toLowerCase()}` : undefined, act: () => setSheet(true) },
     { label: "Poser une question au coach", act: () => { setCoach("question"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
@@ -145,11 +146,15 @@ export default function SeancePage() {
       <div className="v-sec"><h2>Changer</h2></div>
       <div className="v-list">
         <DayOptions data={data} date={date} today={today} />
-        {rows.map((r) => r.href ? (
-          <Link key={r.label} className="v-li" href={r.href}><div>{r.label}{r.sub && <small>{r.sub}</small>}</div><span className="v-chev" aria-hidden /></Link>
-        ) : (
-          <button key={r.label} type="button" className="v-li" onClick={r.act}><div>{r.label}{r.sub && <small>{r.sub}</small>}</div><span className="v-chev" aria-hidden /></button>
-        ))}
+        {rows.length > 0 && (
+          <>
+            <RowItem r={{ label: "Dicter au coach", sub: "à la voix, pendant ou après", act: () => { setCoach("seance"); window.scrollTo({ top: 0, behavior: "smooth" }); } }} />
+            <button type="button" className="v-li" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+              <div>{more ? "Moins d'options" : "Plus d'options"}{!more && <small>{anyLogged ? "photo, saisie à la main, question" : "autre séance, photo, saisie à la main, question"}</small>}</div><span className="v-chev" aria-hidden />
+            </button>
+            {more && rows.map((r) => <RowItem key={r.label} r={r} />)}
+          </>
+        )}
       </div>
 
       {strava.length > 0 && (
@@ -186,13 +191,50 @@ export default function SeancePage() {
       )}
 
       {finishSlot && (
-        <FinishSheet session={planOf(finishSlot)} prefill={prefill} onClose={() => { setFinish(null); setPrefill(undefined); }} />
+        <FinishSheet session={planOf(finishSlot)} prefill={prefill} onClose={() => {
+          // séance notée : son bloc se replie, on remonte vers celle qui reste
+          if (finishSlot !== "jour" && logOf(finishSlot)) window.scrollTo({ top: 0 });
+          setFinish(null); setPrefill(undefined);
+        }} />
       )}
 
       {write && <StravaWrite date={date} log={nextLog} plan={next} checks={checks} onClose={() => setWrite(false)} />}
 
       {sheet && <LogSheet date={date} plan={next} existing={nextLog} onClose={() => setSheet(false)} />}
     </div>
+  );
+}
+
+type Row = { label: string; sub?: string; act: () => void; href?: string };
+
+function RowItem({ r }: { r: Row }) {
+  const inside = <><div>{r.label}{r.sub && <small>{r.sub}</small>}</div><span className="v-chev" aria-hidden /></>;
+  return r.href ? <Link className="v-li" href={r.href}>{inside}</Link> : <button type="button" className="v-li" onClick={r.act}>{inside}</button>;
+}
+
+/** Journée en double, séance déjà faite : une ligne, qui s'ouvre sur l'avis du coach et le détail. */
+function DoneLine({ part, plan, log, checks, onFinish }: { part: PartId; plan: PlanSession; log: SessionLog; checks: Record<string, ItemCheck>; onFinish: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="v-slot is-part" aria-label={`Séance du ${PART_LABEL[part].toLowerCase()}, faite`}>
+      <article className="card v-main is-line" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
+        <button type="button" className="v-doneline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span className="v-done-ic"><IconCheck size={16} /></span>
+          <span className="t">
+            <b>{plan.title}</b>
+            <small>{PART_LABEL[part]} · faite{log.rpe ? ` · RPE ${log.rpe}` : ""}{log.coach ? ` · coach ${log.coach.score}/100` : ""}</small>
+          </span>
+          <span className="v-chev" aria-hidden />
+        </button>
+        {open && (
+          <div className="v-donein">
+            {log.coach && <p className="v-note">{log.coach.resume}</p>}
+            <button className="v-btn2" type="button" onClick={onFinish}>Modifier le ressenti</button>
+            <LiveSession embedded locked session={plan} checks={checks} />
+          </div>
+        )}
+      </article>
+    </section>
   );
 }
 
@@ -212,6 +254,7 @@ function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
   const started = Object.entries(checks).some(([k, c]) => c.done && keys.has(k));
   const startable = training && total > 0 && !logged && !plan.skipped;
   const when = slot === "jour" ? "" : PART_LABEL[slot].toLowerCase();
+  if (logged && slot !== "jour") return <DoneLine part={slot} plan={plan} log={logged} checks={checks} onFinish={onFinish} />;
   return (
     <section className={`v-slot${slot === "jour" ? "" : " is-part"}`} aria-label={when ? `Séance du ${when}` : undefined}>
       <article className="card v-main" style={{ ["--kind" as string]: kindColor(plan.kind) }}>
