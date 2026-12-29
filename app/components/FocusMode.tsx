@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlanItem, PlanSession } from "@/lib/program";
 import type { ItemCheck, SetEntry } from "@/lib/types";
 import { IconCheck, IconChevron, IconClose } from "./Icons";
-import { checkSummary, itemKey, LiftForm, setItemCheck } from "./LiveSession";
+import EditExerciseForm from "./EditExercise";
+import { checkSummary, itemKey, LiftForm, setItemCheck, settled, skipCheck, unskipCheck } from "./LiveSession";
 import { go as beepGo, tick, unlockAudio } from "@/lib/sound";
 import { chainOf, isErgo, mmss, restOf, setsOf, setTimerOf, workOf } from "@/lib/timing";
 import { bestSet, loadStep, plannedLoad, plannedReps, withSet } from "@/lib/sets";
@@ -42,7 +43,7 @@ export default function FocusMode({
     () => session.sections.flatMap((sec, si) => sec.items.map((item, ii) => ({ key: item.key ?? itemKey(si, ii), section: sec.title, item }))),
     [session],
   );
-  const firstTodo = Math.max(0, flat.findIndex((f) => !checks[f.key]?.done));
+  const firstTodo = Math.max(0, flat.findIndex((f) => !settled(checks[f.key])));
   // reprise après avoir quitté l'app : même exercice, même série, repos qui a continué de tourner
   const [saved] = useState(() => loadLive(session.date, session.part ?? null));
   const [idx, setIdx] = useState(saved ? Math.min(saved.idx, flat.length - 1) : firstTodo);
@@ -55,6 +56,7 @@ export default function FocusMode({
   /** fin d'exercice : on demande le RPE (valeur de l'exo en attente) */
   const [ask, setAsk] = useState<{ key: string; value: ItemCheck } | null>(null);
   const [adding, setAdding] = useState(false);
+  const [modifying, setModifying] = useState(false);
   const [setChrono, setSetChrono] = useState(false);
   const [chain, setChain] = useState(false);
   /** charge et reps de la prochaine série, par exercice */
@@ -79,7 +81,7 @@ export default function FocusMode({
     return () => clearTimeout(t);
   }, [editSet]);
   // nouvel exercice : chronos repliés
-  useEffect(() => { setSetChrono(false); setChain(false); }, [idx]);
+  useEffect(() => { setSetChrono(false); setChain(false); setModifying(false); }, [idx]);
   // petit écran : le repos qui démarre est ramené dans le champ de vision
   useEffect(() => {
     if (restEnd === null) return;
@@ -126,11 +128,14 @@ export default function FocusMode({
   }, [remaining, restEnd]);
 
   const cur = flat[idx];
-  const allDone = flat.every((f) => checks[f.key]?.done);
+  const allDone = flat.every((f) => settled(checks[f.key]));
   if (!cur) return null;
 
   const check = checks[cur.key];
   const done = !!check?.done;
+  const skipped = !done && !!check?.skipped;
+  /** réglé : plus rien à lancer sur cet exercice */
+  const off = done || skipped;
   const sets = setsOf(cur.item);
   const setN = done ? sets : Math.min(Math.max(setsDone[cur.key] ?? 0, check?.sets?.length ?? 0), sets);
   const tracked = !!cur.item.liftKey;
@@ -171,10 +176,10 @@ export default function FocusMode({
     setItemCheck(session.date, cur.key, value);
     setForm(false);
     // exo ajouté entre deux séries : on revient finir les séries de l'exo d'avant
-    const back = returnTo.current && returnTo.current !== cur.key ? flat.findIndex((f) => f.key === returnTo.current && !checks[f.key]?.done) : -1;
+    const back = returnTo.current && returnTo.current !== cur.key ? flat.findIndex((f) => f.key === returnTo.current && !settled(checks[f.key])) : -1;
     returnTo.current = null;
-    let nx = back >= 0 ? back : flat.findIndex((f, i) => i > idx && !checks[f.key]?.done && f.key !== cur.key);
-    if (nx < 0) nx = flat.findIndex((f) => !checks[f.key]?.done && f.key !== cur.key);
+    let nx = back >= 0 ? back : flat.findIndex((f, i) => i > idx && !settled(checks[f.key]) && f.key !== cur.key);
+    if (nx < 0) nx = flat.findIndex((f) => !settled(checks[f.key]) && f.key !== cur.key);
     if (nx >= 0) {
       setIdx(nx);
       if (rest) startRest(rest);
@@ -222,6 +227,13 @@ export default function FocusMode({
     complete({ ...value, done: true }, hasRest || sets > 1 ? restOf(cur.item) : undefined);
   }
 
+  /** « Ne pas faire » : l'exercice est réglé sans être compté, on passe au suivant. */
+  function skip() {
+    setAsk(null); setEditSet(null); setLastDone(null); setModifying(false); setRestEnd(null);
+    setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} : pas fait` });
+    complete(skipCheck(check));
+  }
+
   /** Annule la dernière validation : la série (ou l'exo) redevient à faire, le repos s'arrête, on revient dessus. */
   function undoLast() {
     const u = undo;
@@ -233,7 +245,7 @@ export default function FocusMode({
       const best = bestSet(kept);
       v = { ...v, sets: kept, load: best?.load, reps: best?.reps };
     }
-    if (v && u.completed) { v.done = false; delete v.timeS; delete v.note; }
+    if (v && u.completed) { v.done = false; delete v.timeS; delete v.note; delete v.skipped; }
     if (v && !v.done && !v.sets?.length) v = null;
     setItemCheck(session.date, u.key, v);
     if (u.set) setSetsDone((x) => ({ ...x, [u.key]: Math.max(0, (x[u.key] ?? 1) - 1) }));
@@ -255,7 +267,7 @@ export default function FocusMode({
       role="dialog"
       aria-modal="true"
       aria-label="Mode focus"
-      onTouchStart={(e) => { touchX.current = (e.target as HTMLElement).closest("input, .stepper") ? null : e.touches[0].clientX; }}
+      onTouchStart={(e) => { touchX.current = (e.target as HTMLElement).closest("input, textarea, .stepper") ? null : e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current === null || form) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
@@ -270,7 +282,7 @@ export default function FocusMode({
         </div>
         <div className="focus-dots" style={{ marginTop: 10 }} aria-hidden>
           {flat.map((f, i) => (
-            <i key={f.key} className={i === idx ? "cur" : checks[f.key]?.done ? "done" : ""} />
+            <i key={f.key} className={i === idx ? "cur" : checks[f.key]?.done ? "done" : checks[f.key]?.skipped ? "skip" : ""} />
           ))}
         </div>
 
@@ -278,7 +290,7 @@ export default function FocusMode({
           {cur.item.priority && <span className="prio" style={{ alignSelf: "flex-start" }}>Objectif</span>}
           <h2 className="focus-name">{cur.item.name}</h2>
           {!cur.item.fromDetail && <div className="focus-detail">{cur.item.detail}</div>}
-          {cur.item.steps && !chain && <Steps steps={cur.item.steps} big timers={!done && !cur.item.circuit} />}
+          {cur.item.steps && !chain && <Steps steps={cur.item.steps} big timers={!off && !cur.item.circuit} />}
           {cur.item.testId && (
             <Link href={`/tests?t=${cur.item.testId}`} className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }}>
               Saisir le résultat
@@ -286,7 +298,7 @@ export default function FocusMode({
           )}
 
           {/* charge de la prochaine série : modifiable */}
-          {weighted && !done && !form && !ask ? (
+          {weighted && !off && !form && !ask ? (
             <div className="setpanel">
               <div className="setpanel-head">
                 <span className="eyebrow">{sets > 1 ? `Série ${Math.min(setN + 1, sets)} / ${sets}` : "Ta série"}</span>
@@ -334,6 +346,20 @@ export default function FocusMode({
             </div>
           )}
 
+          {skipped && (
+            <div className="focus-skipped">
+              <span>Pas fait</span>
+              <button type="button" className="btn small" onClick={() => { setUndo(null); setItemCheck(session.date, cur.key, unskipCheck(check)); }}>Remettre à faire</button>
+            </div>
+          )}
+          {modifying && !off && (
+            <EditExerciseForm key={cur.key} item={cur.item} date={session.date} onClose={() => {
+              setModifying(false);
+              // la nouvelle charge remplace celle qui était réglée
+              setDraft((d) => { const n = { ...d }; delete n[cur.key]; return n; });
+            }} />
+          )}
+
           {/* correction d'une série : la dernière faite (pendant le repos) ou celle touchée */}
           {editing?.item && editing.check?.sets?.[editing.i] && !form && (
             <SetEdit
@@ -348,13 +374,13 @@ export default function FocusMode({
             />
           )}
 
-          {work && !done && restEnd === null && (
+          {work && !off && restEnd === null && (
             <div style={{ marginTop: 16 }}>
               <WorkTimer key={cur.key} work={work} label={cur.item.name}
                 onDone={(timeS, note) => { setUndo({ key: cur.key, set: false, completed: true, label: `${cur.item.name} validé` }); complete({ ...(check ?? {}), done: true, ...(timeS ? { timeS } : {}), ...(note ? { note } : {}) }, hasRest ? restOf(cur.item) : undefined); }} />
             </div>
           )}
-          {chained && !done && restEnd === null && (
+          {chained && !off && restEnd === null && (
             chain ? (
               <div style={{ marginTop: 16 }}>
                 <WorkTimer key={`${cur.key}-chain`} work={chained} label={cur.item.name}
@@ -365,7 +391,7 @@ export default function FocusMode({
               <button type="button" className="btn small" style={{ marginTop: 12, alignSelf: "flex-start" }} onClick={() => setChain(true)}>⏱ Tout enchaîner</button>
             )
           )}
-          {!work && setTimerOf(cur.item) && !done && restEnd === null && !form && !ask && (
+          {!work && setTimerOf(cur.item) && !off && restEnd === null && !form && !ask && (
             setChrono ? (
               <div style={{ marginTop: 16 }}>
                 <WorkTimer key={`${cur.key}-${setN}`} work={setTimerOf(cur.item)!} title="Chrono de série"
@@ -375,7 +401,7 @@ export default function FocusMode({
               <button type="button" className="btn small ghost" style={{ marginTop: 12, alignSelf: "flex-start" }} onClick={() => setSetChrono(true)}>⏱ Chrono</button>
             )
           )}
-          {isErgo(cur.item) && (
+          {isErgo(cur.item) && !skipped && (
             <div style={{ marginTop: 12 }}>
               <ErgoPhoto key={cur.key} item={cur.item} block
                 onResult={(note, timeS) => setItemCheck(session.date, cur.key, { ...(checks[cur.key] ?? {}), done: true, note, ...(timeS ? { timeS } : {}) })} />
@@ -438,10 +464,12 @@ export default function FocusMode({
             </div>
           );
         })()}
-        {!form && !ask && (
+        {!form && !ask && !modifying && (
           <div className="stack">
             {allDone ? (
               <button className="btn primary block" onClick={onFinish}>Terminer la séance</button>
+            ) : skipped ? (
+              <button className="btn primary block" onClick={() => complete(check!)}>Exercice suivant</button>
             ) : done ? (
               <button className="btn block" onClick={() => setItemCheck(session.date, cur.key, null)}>Décocher</button>
             ) : sets > 1 && setN >= sets ? (
@@ -456,6 +484,12 @@ export default function FocusMode({
               <button className="btn primary block focus-go" onClick={itemDone}>
                 {tracked ? "Noter ma série" : "Fait"}
               </button>
+            )}
+            {!off && (
+              <div className="focus-alt">
+                <button type="button" className="btn" onClick={skip}>Ne pas faire</button>
+                <button type="button" className="btn" onClick={() => { setAdding(false); setModifying(true); }}>Modifier</button>
+              </div>
             )}
             <div className="focus-nav">
               <button className="btn" onClick={() => go(-1)} disabled={idx === 0} aria-label="Précédent"><IconChevron dir="left" size={18} /> Préc.</button>

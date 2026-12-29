@@ -2153,3 +2153,13 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 /* titre + deux liens : tient sur la ligne, passe à la ligne sur les petits écrans */
 .v-sec { flex-wrap: wrap; }
 @media (max-width: 400px) { .v-sec { gap: 4px 8px; } .v-sec h2 { font-size: 18px; } .v-sec-r { gap: 12px; } }
+
+/* ── « Ne pas faire » et « Modifier » un exercice ── */
+.item-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; width: 44px; height: 44px; margin: -10px -12px -10px -8px; border: 0; background: none; cursor: pointer; }
+.item-more i { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
+.item-more[aria-expanded="true"] i { background: var(--accent); }
+.item-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.check.off { color: var(--muted); font-weight: 700; border-style: dashed; }
+.focus-dots i.skip { background: var(--muted); opacity: .55; }
+.focus-skipped { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--muted); font-weight: 700; }
+.focus-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

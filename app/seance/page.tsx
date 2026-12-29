@@ -251,7 +251,7 @@ function SlotBlock({ slot, plan, logged, checks, onStart, onFinish }: {
   const training = plan.kind !== "competition";
   const total = plan.sections.reduce((t, s) => t + s.items.length, 0);
   const keys = itemKeys(plan);
-  const started = Object.entries(checks).some(([k, c]) => c.done && keys.has(k));
+  const started = Object.entries(checks).some(([k, c]) => (c.done || c.skipped) && keys.has(k));
   const startable = training && total > 0 && !logged && !plan.skipped;
   const when = slot === "jour" ? "" : PART_LABEL[slot].toLowerCase();
   if (logged && slot !== "jour") return <DoneLine part={slot} plan={plan} log={logged} checks={checks} onFinish={onFinish} />;

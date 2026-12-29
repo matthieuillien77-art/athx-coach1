@@ -38,6 +38,7 @@ function describe(log?: SessionLog, plan?: PlanSession, checks?: Record<string, 
   const lines: string[] = [];
   if (log?.items?.length) {
     for (const it of log.items) {
+      if (it.done === "non fait" && log.items.some((x) => x.done && x.done !== "non fait")) continue; // pas fait : pas publié
       const done = it.done?.trim() || it.planned || "";
       lines.push(`• ${it.name}${done ? ` : ${done}` : ""}${it.load ? ` @ ${it.load} kg` : ""}`);
     }
