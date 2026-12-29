@@ -17,8 +17,10 @@ const FONT = (px: number) => `700 ${px}px "Archivo Variable", "Inter Variable", 
 
 // Réglages du prototype V1.11 (texte de 124 px découpé tous les 5 px, cubes espacés de ~0,038), mais des cubes plus fins
 // (0,026 au lieu de 0,036) : un joint bien visible entre chaque cube, même quand ils gonflent avec la vague
-const GW = 420, GH = 140, GPX = 124, STEP = 5, K0 = 0.0076, CS = 0.026, BREATH = 0.18, TOP = 0.36, BAR = -0.34, LAB = -0.47, SUB = -0.8;
+const GW = 420, GH = 140, GPX = 124, STEP = 5, K0 = 0.0076, CS = 0.026, BREATH = 0.18, TOP = 0.36, BAR = -0.34, LAB = -0.47, SUB = -0.72;
 const MAX = 2000;
+// cadrage serré : même caméra que le prototype, mais on ne montre que la hauteur utile (chiffre, frise, sous-titre)
+const FOV = 24, MIN_ASPECT = 1.25;
 
 /** Les cases pleines du texte, en px du canvas du prototype, centrées. */
 function glyph(text: string) {
@@ -64,7 +66,7 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
 
     const scene = new THREE.Scene();
     lights(scene);
-    const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+    const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
     const root = new THREE.Group();
     scene.add(root);
     const im = cubes(MAX);
@@ -110,9 +112,9 @@ export default function SeasonHero({ data, today }: { data: AppData; today: stri
       r.setSize(W, H, false);
       cam.aspect = W / H;
       // caméra du prototype ; si la carte est plus étroite que la sienne, on recule pour garder les marges
-      const z = 4.3 * Math.max(1, (314 / 339) / cam.aspect);
-      cam.position.set(0, 0.12, z);
-      cam.lookAt(0, 0, 0);
+      const z = 4.3 * Math.max(1, MIN_ASPECT / cam.aspect);
+      cam.position.set(0, 0.04, z);
+      cam.lookAt(0, -0.05, 0);
       cam.updateProjectionMatrix();
     };
     // étiquettes HTML (toi, Paris, Madrid) posées sous leur cube, même quand le chiffre se balance

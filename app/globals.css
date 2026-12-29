@@ -2086,9 +2086,9 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 /* J-xx en 3D : les étiquettes suivent leur cube (position calculée à chaque image) */
 .vhero-labels span { top: 0; left: 0; will-change: transform; }
 .vhero-flat { position: absolute; inset: 0 0 20% 0; display: grid; place-items: center; font: 800 64px/1 "Archivo Variable", system-ui, sans-serif; color: var(--accent); }
-/* J-xx : mêmes proportions que la carte du prototype ; le sous-titre est posé dans la scène */
+/* J-xx : bandeau bas, pour voir la séance du jour sans défiler ; le sous-titre est posé dans la scène */
 .vhero { padding: 0; }
-.vhero-stage { aspect-ratio: 314 / 339; }
+.vhero-stage { aspect-ratio: auto; height: 208px; }
 .vhero-labels .vhero-sub { position: absolute; top: 0; left: 0; margin: 0; white-space: nowrap; font-size: 15px; font-weight: 400; will-change: transform; }
 /* Intervertir : glisser-déposer */
 .v-days.is-swapping li { position: relative; transition: background .15s; }
@@ -2142,3 +2142,14 @@ a, button, summary, [role="button"] { touch-action: manipulation; }
 .v-inplan .session-fold { padding: 12px 0; border-bottom: 0; }
 .v-inplan .add-toggle { width: 100%; margin: 10px 0 0; border: 0; border-radius: 12px; background: var(--bg); font-weight: 600; }
 .v-prog { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+/* séance du matin (ou du soir) déjà faite : une ligne */
+.v-main.is-line { padding: 0 18px; }
+.v-doneline { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.v-doneline .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.v-doneline b { font-size: 17px; font-weight: 650; }
+.v-doneline small { font-size: 14px; color: var(--muted); }
+.v-doneline[aria-expanded="true"] .v-chev { transform: rotate(45deg); }
+.v-donein { padding: 2px 0 18px; }
+/* titre + deux liens : tient sur la ligne, passe à la ligne sur les petits écrans */
+.v-sec { flex-wrap: wrap; }
+@media (max-width: 400px) { .v-sec { gap: 4px 8px; } .v-sec h2 { font-size: 18px; } .v-sec-r { gap: 12px; } }
